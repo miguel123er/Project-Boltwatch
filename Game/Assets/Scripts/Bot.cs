@@ -6,20 +6,21 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// Plays the fight by itself for silent tests. Only runs when the game is started with -autotest.
+/// Add -realtime to run on the real clock, the way a player gets it.
 /// Game.exe -batchmode -autotest careful|average|careless|block -runs 5 -out folder [-shots]
 public class Bot : MonoBehaviour
 {
-    static string style, outDir; static int runs, run; static bool shots; static readonly StringBuilder log = new StringBuilder(); static bool on, parsed;
+    static string style, outDir; static int runs, run; static bool shots, live; static readonly StringBuilder log = new StringBuilder(); static bool on, parsed;
     Game g; float react, decide, clock, shotT, held, handled = -9; string plan = ""; Clip seen; System.Random r; int frame, errors; readonly List<string> events = new List<string>(); RenderTexture rt; HashSet<string> taken = new HashSet<string>(); float minSlam = 9, maxGap;
 
     public static void Setup(Game game)
     {
         if (!parsed)
         {
-            parsed = true; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-autotest"); on = i >= 0; if (!on) return; style = a[i + 1]; runs = Arg(a, "-runs", 3); outDir = Text(a, "-out", "."); shots = Array.IndexOf(a, "-shots") >= 0; Directory.CreateDirectory(outDir);
+            parsed = true; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-autotest"); on = i >= 0; if (!on) return; style = a[i + 1]; runs = Arg(a, "-runs", 3); outDir = Text(a, "-out", "."); shots = Array.IndexOf(a, "-shots") >= 0; live = Array.IndexOf(a, "-realtime") >= 0; Directory.CreateDirectory(outDir);
             Sound.Mute = true; Application.logMessageReceived += (m, s, t) => { if (t == LogType.Error || t == LogType.Exception) log.AppendLine("ERROR " + m + " " + s); };
         }
-        if (!on) return; Time.captureDeltaTime = 1f / 60; var b = game.gameObject.AddComponent<Bot>(); b.g = game; b.r = new System.Random(run * 77 + 5); game.mason.Seed(run * 31 + 7); UnityEngine.Random.InitState(run + 1); game.bot = b; b.react = style == "careful" ? .24f : style == "block" ? .15f : .34f;
+        if (!on) return; if (!live) Time.captureDeltaTime = 1f / 60; else Application.targetFrameRate = 60; var b = game.gameObject.AddComponent<Bot>(); b.g = game; b.r = new System.Random(run * 77 + 5); game.mason.Seed(run * 31 + 7); UnityEngine.Random.InitState(run + 1); game.bot = b; b.react = style == "careful" ? .24f : style == "block" ? .15f : .34f;
     }
     static int Arg(string[] a, string n, int d) { int i = Array.IndexOf(a, n); return i >= 0 ? int.Parse(a[i + 1]) : d; }
     static string Text(string[] a, string n, string d) { int i = Array.IndexOf(a, n); return i >= 0 ? a[i + 1] : d; }
