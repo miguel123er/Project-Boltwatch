@@ -1,32 +1,28 @@
 using UnityEngine;
 
 /// The Mason. Lays paving until someone walks onto its floor.
-public class Mason : Actor
+public class Mason : Foe
 {
-    public const float StrainMax = 100;
-    public float strain; public int phase = 1; public string lastAttack = "";
+    public int phase = 1; public string lastAttack = "";
     public int[] landed = new int[8];
     public Renderer plate, emblem; public Transform leash;
-    [HideInInspector] public Hero hero; [HideInInspector] public Rig rig; [HideInInspector] public bool awake;
-    public System.Action<string> Happened;
-
     bool raged;
     enum Mind { Work, Notice, Stalk, Attack, Charge, Stuck, Stagger, Kneel, Opened, Dying, Dead }
     Mind mind; float wait, kneelT, strainRest, circle, chargeT, hugT, stepT, chargeHit; bool struck, finalPull, fromHalf, sawTonic; int chain; float hold, awayT, tonicT, lean, leanV, sparkT; Vector3 leanDir; Stack jam; Vector3 lastTip, lastGrip; Vector2 loco;
     Material eyes, core; float glow = 1, glowTo = 1; TrailRenderer trail; System.Random dice = new System.Random();
 
-    public bool Loose => mind == Mind.Kneel || mind == Mind.Stagger && t > .75f;
-    public bool Gone => mind == Mind.Dead;
-    public bool Ending => mind == Mind.Dying || mind == Mind.Dead;
-    public bool Attacking => mind == Mind.Attack || mind == Mind.Charge;
-    public bool Recovering => mind == Mind.Stuck || mind == Mind.Attack && (cur.active.Length == 2 ? t > cur.active[1] + .05f : t > .3f);
-    public bool Unblockable => cur != null && (cur.name.StartsWith("charge") || cur.name == "stomp");
+    public override bool Loose => mind == Mind.Kneel || mind == Mind.Stagger && t > .75f;
+    public override bool Gone => mind == Mind.Dead;
+    public override bool Ending => mind == Mind.Dying || mind == Mind.Dead;
+    public override bool Attacking => mind == Mind.Attack || mind == Mind.Charge;
+    public override bool Recovering => mind == Mind.Stuck || mind == Mind.Attack && (cur.active.Length == 2 ? t > cur.active[1] + .05f : t > .3f);
+    public override bool Unblockable => cur != null && (cur.name.StartsWith("charge") || cur.name == "stomp");
     /// Seconds until the current attack can hurt, or -1.
-    public float Incoming => mind == Mind.Charge ? (cur.name == "charge" ? Mathf.Max(0, (Flat(hero.Pos - Pos).magnitude - 1.9f) / 7f) : 9) : mind == Mind.Attack && cur.active.Length == 2 && t < cur.active[1] ? Mathf.Max(0, cur.active[0] - t) / Speed + Mathf.Max(0, hold) : -1;
+    public override float Incoming => mind == Mind.Charge ? (cur.name == "charge" ? Mathf.Max(0, (Flat(hero.Pos - Pos).magnitude - 1.9f) / 7f) : 9) : mind == Mind.Attack && cur.active.Length == 2 && t < cur.active[1] ? Mathf.Max(0, cur.active[0] - t) / Speed + Mathf.Max(0, hold) : -1;
     float Speed => phase == 2 ? 1.18f : 1.04f;
     public void Seed(int s) => dice = new System.Random(s);
     float Roll() => (float)dice.NextDouble();
-    static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
+    public override float Arena => 9.8f; public override Vector3 Middle => leash.position;
 
     // Body volumes the wrench can hit: bone, start and length along it, radius
     static readonly (string bone, float a, float b, float r)[] Body =
@@ -54,7 +50,7 @@ public class Mason : Actor
         trail.time = .2f; trail.minVertexDistance = .08f; trail.widthCurve = AnimationCurve.Linear(0, .6f, 1, 0); trail.sharedMaterial = FX.Soft; trail.startColor = new Color(.80f, .82f, .74f, .28f); trail.endColor = new Color(.7f, .72f, .66f, 0); trail.emitting = false;
     }
 
-    public void Tick(float dt)
+    public override void Tick(float dt)
     {
         glow = Mathf.MoveTowards(glow, glowTo, dt * (glowTo > glow ? 9 : 4)); if (eyes) eyes.SetColor("_Emission", new Color(.005f, 1.0f, .045f) * (mind == Mind.Dead ? 0 : glow * 1.25f)); if (core) core.SetColor("_Emission", new Color(.85f, .07f, .05f) * (phase == 2 && mind != Mind.Dead ? 1.1f + .5f * Mathf.Sin(Time.time * 9) : .05f));
         dt = Step(dt); if (dt <= 0) return;
@@ -216,19 +212,24 @@ public class Mason : Actor
     }
 
     /// What the wrench met: "plate", "core" or "joint".
-    public bool Touch(Vector3 a, Vector3 b, float r, out Vector3 at, out string what)
+    public override bool Touch(Vector3 a, Vector3 b, float r, out Vector3 at, out string what)
     {
         at = default; what = "joint"; if (mind == Mind.Dying || mind == Mind.Dead || mind == Mind.Opened && cur.name == "unbolted") return false; float best = 9;
         foreach (var v in Body) { var bn = Bone(v.bone); float d = SegmentDistance(a, b, bn.position + bn.up * v.a, bn.position + bn.up * v.b, out var on) - v.r; if (d < best) { best = d; what = v.bone != "chest" ? "joint" : Vector3.Dot(transform.forward, Flat(hero.Pos - Pos).normalized) < .5f || phase == 1 ? "plate" : "core"; at = on + ((a + b) / 2 - on).normalized * v.r; } }
         return best < r;
     }
 
-    public void Struck(float dmg, float str, Vector3 at, bool heavy, string what)
+    public override void Struck(float dmg, float str, Vector3 at, bool heavy, string what)
     {
         Wake(); bool core = phase == 2 && Vector3.Dot(transform.forward, Flat(hero.Pos - Pos).normalized) > .5f; if (core) dmg *= 1.3f; if (Loose) dmg *= 1.4f;
         bool opening = Recovering; if (opening) str *= 1.35f;
         health = Mathf.Max(phase == 1 ? maxHealth * .34f : 1, health - dmg); strain += Loose ? 0 : str; strainRest = 3.5f; Blink(new Color(.16f, .17f, .16f)); leanDir = Flat(Pos - hero.Pos).normalized; leanV += heavy ? 95 : 48;
         Sound.At(what == "plate" ? "hit_plate" : what == "core" ? "hit_core" : "hit", at, heavy ? .9f : .8f, Random.Range(.94f, 1.06f)); if (heavy) Sound.At("hit_heavy", at, .9f); FX.Sparks(at, heavy ? 18 : 9); if (what == "core") FX.Arc(at, heavy ? 22 : 12); FX.Chips(at, heavy ? 6 : 3); CheckStrain();
+    }
+
+    public override void Shocked(float dmg, float str)
+    {
+        if (Ending || Loose) return; Wake(); health = Mathf.Max(phase == 1 ? maxHealth * .34f : 1, health - dmg); strain += str; strainRest = 3.5f; Blink(new Color(.10f, .20f, .18f)); FX.Arc(Bone("chest").position, 20); CheckStrain();
     }
 
     void CheckStrain()
@@ -239,7 +240,7 @@ public class Mason : Actor
     }
 
     /// The hero has the wrench on a bolt.
-    public void Unbolt()
+    public override void Unbolt()
     {
         bool end = phase == 2 && (finalPull || health <= maxHealth * .2f); health = end ? 1 : Mathf.Max(phase == 1 ? maxHealth * .30f : 1, health - maxHealth * .18f); strain = 0; Happened?.Invoke(end ? "final" : "unbolt");
         mind = end ? Mind.Dying : Mind.Opened; Do(end ? "death" : "unbolted", .12f);

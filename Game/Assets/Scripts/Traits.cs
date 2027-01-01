@@ -1,0 +1,62 @@
+using System;
+using UnityEngine;
+
+/// The four stats and everything they change. All numbers for builds live here; with no bolts fitted the hero is exactly the one of the first fight.
+public static class Traits
+{
+    public const int Count = 4, Max = 5;
+    public static readonly string[] Names = { "Strength", "Endurance", "Dexterity", "Intellect" };
+    public static int[] Fitted = new int[Count];
+    static int Str => Fitted[0]; static int End => Fitted[1]; static int Dex => Fitted[2]; static int Int => Fitted[3];
+    public static int Total => Str + End + Dex + Int;
+
+    public static float Health => 100 + 4 * Total;                     // every bolt helps a little
+    public static float Damage => 1 + .08f * Str;
+    public static float Strain => 1 + .06f * Str;
+    public static float Stamina => 100 + 10 * End;
+    public static float Guard => 1 - .07f * End;                       // stamina a blocked hit costs
+    public static float Sprint => 6 * (1 + .035f * Dex);
+    public static float RollCost => 20 - 1.6f * Dex;
+    public static float Window => 1 + .15f * Dex;                      // time to answer with a counter
+    public static bool Jolt => Int > 0;
+    public static float JoltDamage => 8 + 5 * Int;
+    public static float JoltStrain => 14 + 7 * Int;
+    public static float JoltReach => 3.1f + .25f * Int;
+
+    public static string Says(int i, int n)
+    {
+        n = Mathf.Max(n, 1);
+        switch (i)
+        {
+            case 0: return $"The wrench hits {8 * n}% harder and buckles robots {6 * n}% sooner. Heavy weapons will need it.";
+            case 1: return $"{10 * n} more stamina, and a blocked hit costs {7 * n}% less of it.";
+            case 2: return $"Sprint {3.5f * n:0.#}% faster, roll for {1.6f * n:0.#} less stamina, and {15 * n}% more time to counter.";
+            default: return $"The jolt: landed hits charge the coil on your wrench. A full coil shocks everything within {3.1f + .25f * n:0.0} m.";
+        }
+    }
+}
+
+/// What a run remembers. Written when you clock in, find something or open something for good.
+[Serializable]
+public class Save
+{
+    public const int Version = 1;
+    public int version = Version, place, bolts, falls; public float seconds; public int[] fitted = new int[Traits.Count]; public string[] done = { };
+    public static Save Now = new Save(); public static bool OnDisk = true;         // the test bot keeps it in memory
+    static string File => System.IO.Path.Combine(Application.persistentDataPath, "save.json");
+
+    public bool Has(string what) => Array.IndexOf(done, what) >= 0;
+    public void Add(string what) { if (Has(what)) return; Array.Resize(ref done, done.Length + 1); done[done.Length - 1] = what; }
+    public static bool Exists => OnDisk && System.IO.File.Exists(File);
+    public static void Fresh() { Now = new Save(); Traits.Fitted = Now.fitted; }
+    public static void Load()
+    {
+        Fresh(); if (!Exists) return;
+        try { var s = JsonUtility.FromJson<Save>(System.IO.File.ReadAllText(File)); if (s == null || s.version < 1 || s.version > Version) return; if (s.fitted == null || s.fitted.Length != Traits.Count) Array.Resize(ref s.fitted, Traits.Count); if (s.done == null) s.done = new string[0]; Now = s; Traits.Fitted = s.fitted; }
+        catch (Exception e) { Debug.LogWarning("Save not readable: " + e.Message); }
+    }
+    public static void Write()
+    {
+        if (!OnDisk) return; try { var t = File + ".new"; System.IO.File.WriteAllText(t, JsonUtility.ToJson(Now, true)); if (System.IO.File.Exists(File)) System.IO.File.Replace(t, File, null); else System.IO.File.Move(t, File); } catch (Exception e) { Debug.LogWarning("Save not written: " + e.Message); }
+    }
+}

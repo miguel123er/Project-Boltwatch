@@ -1,0 +1,24 @@
+using System;
+using UnityEngine;
+
+/// One room: where it is, what belongs to it, which rooms can be seen from it and the light and haze inside.
+[Serializable]
+public class Room { public string name; public Bounds space; public GameObject root; public string[] sees; public Color sky, side, ground, haze; public float thick; }
+
+/// Shows only the rooms that can be seen, and eases light and haze from one room to the next.
+public class World : MonoBehaviour
+{
+    public Room[] rooms; public Light sun; public Room now; Color a, b, c, h; float d; bool ready;
+
+    public Room At(Vector3 p) { Room best = null; float near = 1e9f; foreach (var r in rooms) { float k = r.space.SqrDistance(p); if (k < near || k == near && r == now) { near = k; best = r; } } return best; }
+
+    public void Tick(Vector3 hero, float dt)
+    {
+        var r = At(hero + Vector3.up); if (r != now || !ready) { now = r; foreach (var q in rooms) if (q.root) { bool on = q == r || Array.IndexOf(r.sees, q.name) >= 0; if (q.root.activeSelf != on) q.root.SetActive(on); } sun.enabled = r.name == "Hall" || r.name == "Stairs"; }
+        float k = ready ? 1 - Mathf.Exp(-2.2f * dt) : 1; ready = true; a = Color.Lerp(a, r.sky, k); b = Color.Lerp(b, r.side, k); c = Color.Lerp(c, r.ground, k); h = Color.Lerp(h, r.haze, k); d = Mathf.Lerp(d, r.thick, k);
+        Shader.SetGlobalColor("_AmbSky", a); Shader.SetGlobalColor("_AmbSide", b); Shader.SetGlobalColor("_AmbGround", c); RenderSettings.fogColor = h; RenderSettings.fogDensity = d; FX.Floor(r.name == "Hall" ? 0 : hero.y);
+    }
+    /// The light of the room around a point, without hiding the others.
+    public void Peek(Vector3 p) { var r = At(p); Shader.SetGlobalColor("_AmbSky", r.sky); Shader.SetGlobalColor("_AmbSide", r.side); Shader.SetGlobalColor("_AmbGround", r.ground); RenderSettings.fogColor = r.haze; RenderSettings.fogDensity = r.thick; now = null; }
+    public void Jump() => ready = false;
+}

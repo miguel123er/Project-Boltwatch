@@ -15,12 +15,12 @@ using UnityEngine.Rendering.Universal;
 /// 1) Unity -batchmode -quit -executeMethod Build.Setup    2) Unity -batchmode -quit -executeMethod Build.All -buildOut folder
 public static class Build
 {
-    const string Gen = "Assets/Generated/", World = "Assets/Art/World/Hall.fbx", Who = "Assets/Art/Characters/";
+    const string Gen = "Assets/Generated/", World = "Assets/Art/World/Hall.fbx", Below = "Assets/Art/World/Lab.fbx", Who = "Assets/Art/Characters/";
     const int Solid = 6;
 
     public static void Setup()
     {
-        PlayerSettings.companyName = "Miguel"; PlayerSettings.productName = "Boltwatch First Fight"; PlayerSettings.bundleVersion = "0.4"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;
+        PlayerSettings.companyName = "Miguel"; PlayerSettings.productName = "Boltwatch"; PlayerSettings.bundleVersion = "0.5"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         var o = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]); o.FindProperty("activeInputHandler").intValue = 1; o.ApplyModifiedPropertiesWithoutUndo();
         EditorSettings.serializationMode = SerializationMode.ForceText; Directory.CreateDirectory(Gen); Pipeline(); AssetDatabase.SaveAssets(); Debug.Log("SETUP DONE");
@@ -41,10 +41,10 @@ public static class Build
         s.ApplyModifiedPropertiesWithoutUndo(); GraphicsSettings.defaultRenderPipeline = rp; for (int i = 0; i < QualitySettings.names.Length; i++) { QualitySettings.SetQualityLevel(i, false); QualitySettings.renderPipeline = rp; }
     }
 
-    static readonly Dictionary<string, Color> Plain = new Dictionary<string, Color> { { "pupil", new Color(.03f, .028f, .026f) }, { "eye", new Color(.03f, .10f, .05f) }, { "core", new Color(.16f, .03f, .03f) }, { "lamp", new Color(.62f, .68f, .62f) }, { "lamp_dead", new Color(.17f, .19f, .17f) }, { "col", Color.magenta }, { "eyewhite", new Color(.75f, .74f, .70f) }, { "mouth", new Color(.44f, .29f, .27f) } };
+    static readonly Dictionary<string, Color> Plain = new Dictionary<string, Color> { { "pupil", new Color(.03f, .028f, .026f) }, { "eye", new Color(.03f, .10f, .05f) }, { "core", new Color(.16f, .03f, .03f) }, { "lamp", new Color(.62f, .68f, .62f) }, { "lamp_warm", new Color(.70f, .55f, .36f) }, { "lamp_dead", new Color(.17f, .19f, .17f) }, { "col", Color.magenta }, { "eyewhite", new Color(.75f, .74f, .70f) }, { "mouth", new Color(.44f, .29f, .27f) } };
 
     // Character paints that carry baked contact shadow
-    static readonly HashSet<string> Skin = new HashSet<string> { "enamel", "patina", "steel", "steel_rust", "limestone_plain", "rust", "cloth_coat", "cloth_trousers", "leather", "skin", "hair", "rag" };
+    static readonly HashSet<string> Skin = new HashSet<string> { "enamel", "enamel_small", "patina", "steel", "steel_rust", "limestone_plain", "rust", "cloth_coat", "cloth_trousers", "leather", "skin", "hair", "rag" };
 
     static Dictionary<string, Material> Materials()
     {
@@ -52,7 +52,7 @@ public static class Build
         foreach (var n in names)
         {
             var m = new Material(sh) { name = n }; if (Plain.TryGetValue(n, out var c)) m.SetColor("_Color", c); else m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/" + n + ".png"));
-            if (n == "emblem" || n.Contains("decal") || n.StartsWith("ivy") || n == "fern") { m.SetFloat("_Cutoff", .5f); m.renderQueue = 2450; if (!n.Contains("decal") && n != "emblem") m.SetFloat("_Cull", 0); } if (n == "lamp") m.SetColor("_Emission", new Color(.75f, .95f, .88f) * .9f); if (n == "eye") m.SetColor("_Emission", new Color(.005f, 1, .045f) * 1.25f); if (Skin.Contains(n)) Save(new Material(m) { name = n + "_worn" }, n + "_worn.mat").SetFloat("_Baked", 1); all[n] = Save(m, n + ".mat");
+            if (n == "emblem" || n.Contains("decal") || n.StartsWith("ivy") || n == "fern") { m.SetFloat("_Cutoff", .5f); m.renderQueue = 2450; if (!n.Contains("decal") && n != "emblem") m.SetFloat("_Cull", 0); } if (n == "lamp") m.SetColor("_Emission", new Color(.75f, .95f, .88f) * .9f); if (n == "lamp_warm") m.SetColor("_Emission", new Color(1f, .66f, .32f) * 1.1f); if (n == "eye") m.SetColor("_Emission", new Color(.005f, 1, .045f) * 1.25f); if (Skin.Contains(n)) Save(new Material(m) { name = n + "_worn" }, n + "_worn.mat").SetFloat("_Baked", 1); all[n] = Save(m, n + ".mat");
         }
         var w = new Material(Shader.Find("Boltwatch/Water")) { name = "water" }; all["water"] = Save(w, "water.mat"); return all;
     }
@@ -99,28 +99,70 @@ public static class Build
 
     static Material Effect(string name, Texture2D tex, Color c, bool add, bool shaft = false) { var m = new Material(Shader.Find("Boltwatch/Glow")) { name = name }; if (tex) m.SetTexture("_MainTex", tex); m.SetColor("_Color", c); m.SetFloat("_Dst", add ? 1 : 10); m.SetFloat("_Shaft", shaft ? 1 : 0); return Save(m, name + ".mat"); }
 
-    static Mesh Shaft(Vector3 dir)
+    static Mesh Shaft(Vector3 dir, float foot = 3.9f, float head = 3.3f, float tall = 13, string name = "Shaft")
     {
         const int n = 40; var v = new List<Vector3>(); var nn = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
-        for (int j = 0; j <= 1; j++) for (int i = 0; i <= n; i++) { float a = Mathf.PI * 2 * i / n; var r = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); v.Add((j == 0 ? Vector3.up * .05f : -dir * 13f) + r * (j == 0 ? 3.9f : 3.3f)); nn.Add(r); uv.Add(new Vector2(0, j)); }
-        for (int i = 0; i < n; i++) tri.AddRange(new[] { i, i + n + 1, i + 1, i + 1, i + n + 1, i + n + 2 }); var m = new Mesh { name = "Shaft" }; m.SetVertices(v); m.SetNormals(nn); m.SetUVs(0, uv); m.SetTriangles(tri, 0); return Save(m, "Shaft.asset");
+        for (int j = 0; j <= 1; j++) for (int i = 0; i <= n; i++) { float a = Mathf.PI * 2 * i / n; var r = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); v.Add((j == 0 ? Vector3.up * .05f : -dir * tall) + r * (j == 0 ? foot : head)); nn.Add(r); uv.Add(new Vector2(0, j)); }
+        for (int i = 0; i < n; i++) tri.AddRange(new[] { i, i + n + 1, i + 1, i + 1, i + n + 1, i + n + 2 }); var m = new Mesh { name = name }; m.SetVertices(v); m.SetNormals(nn); m.SetUVs(0, uv); m.SetTriangles(tri, 0); return Save(m, name + ".asset");
     }
 
     static Light Lamp(string n, Vector3 at, Color c, float power, float range) { var l = new GameObject(n).AddComponent<Light>(); l.type = LightType.Point; l.transform.position = at; l.color = c; l.intensity = power; l.range = range; l.shadows = LightShadows.None; return l; }
 
     static GameObject Part(GameObject hall, string name) { var t = hall.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == name); if (!t) throw new Exception("Missing in the hall: " + name); return t.gameObject; }
 
-    static void Scene()
+    /// Turns an imported room set into game objects: colliders apart, paints with baked contact shadow, flat things without shadows.
+    static void Paint(GameObject set, Dictionary<Material, Material> baked, Transform solid)
     {
-        AssetDatabase.DeleteAsset(Gen + "Fight.unity"); var mats = Materials(); foreach (var p in new[] { World, Who + "Hero.fbx", Who + "Mason.fbx" }) Remap(p, mats);
-        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var baked = new Dictionary<Material, Material>();
-        var hall = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(World)); PrefabUtility.UnpackPrefabInstance(hall, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); Transform gate = null;
-        foreach (var r in hall.GetComponentsInChildren<MeshRenderer>())
+        foreach (var r in set.GetComponentsInChildren<MeshRenderer>())
         {
-            var g = r.gameObject; if (g.name.StartsWith("COL_")) { g.layer = Solid; g.AddComponent<MeshCollider>().sharedMesh = g.GetComponent<MeshFilter>().sharedMesh; UnityEngine.Object.DestroyImmediate(r); continue; } if (g.name == "Gate") gate = g.transform;
-            if (g.name == "Water") { r.shadowCastingMode = ShadowCastingMode.Off; continue; } if (g.name == "Decals" || g.name == "Growth") { r.shadowCastingMode = ShadowCastingMode.Off; continue; }
+            var g = r.gameObject; if (g.name.StartsWith("COL_")) { g.layer = Solid; g.AddComponent<MeshCollider>().sharedMesh = g.GetComponent<MeshFilter>().sharedMesh; UnityEngine.Object.DestroyImmediate(r); g.transform.SetParent(solid, true); continue; }
+            if (g.name == "Lid") { r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; continue; } if (g.name == "Water" || g.name.StartsWith("Decals") || g.name.StartsWith("Growth")) { r.shadowCastingMode = ShadowCastingMode.Off; continue; }
             r.sharedMaterials = r.sharedMaterials.Select(m => { if (!m) throw new Exception("Missing material on " + g.name); if (!baked.TryGetValue(m, out var b)) { b = new Material(m) { name = m.name + "_hall" }; b.SetFloat("_Baked", 1); baked[m] = Save(b, b.name + ".mat"); } return b; }).ToArray();
         }
+    }
+
+    // What lab.py says about the lab: lamps, things to use, robots, the test route. Its axes are x right, y towards the gate, z up.
+    [Serializable] class Lamp_ { public float[] at, colour; public float power, reach; public string kind, tube; }
+    [Serializable] class Spot_ { public string kind, text, name; public float[] at; public float yaw; }
+    [Serializable] class Foe_ { public string kind, room; public float[] at; public float yaw; }
+    [Serializable] class Room_ { public string name; public float[] lo, hi; }
+    [Serializable] class Point_ { public float[] at; }
+    [Serializable] class View_ { public string name; public float[] eye, look; }
+    [Serializable] class Lab_ { public Lamp_[] lamps; public Spot_[] spots; public Foe_[] foes; public Room_[] rooms; public Point_[] route; public View_[] views; }
+    static Vector3 V3(float[] a) => new Vector3(a[0], a[2], a[1]);
+
+    static void Lab(Game game, GameObject hall, Dictionary<Material, Material> baked, Light sun)
+    {
+        var data = JsonUtility.FromJson<Lab_>(File.ReadAllText("Assets/Art/World/Lab.json")); var lab = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Below)); PrefabUtility.UnpackPrefabInstance(lab, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); lab.name = "Lab"; var solid = new GameObject("Lab solid").transform; solid.SetParent(lab.transform, false); Paint(lab, baked, solid); game.lab = lab;
+        var world = game.gameObject.AddComponent<World>(); game.world = world; world.sun = sun; var rooms = new List<Room>(); var sees = new Dictionary<string, string[]> { { "Cradle", new[] { "Corridor", "Gallery" } }, { "Corridor", new[] { "Cradle", "Gallery" } }, { "Gallery", new[] { "Corridor", "Store", "Canteen", "Stairs", "Cradle" } }, { "Store", new[] { "Gallery", "Corridor" } }, { "Canteen", new[] { "Gallery", "Stairs", "Hall" } }, { "Stairs", new[] { "Canteen", "Gallery", "Hall" } } };
+        Color C(float r, float g, float b) => new Color(r, g, b);
+        foreach (var r in data.rooms)
+        {
+            var root = new GameObject("Room " + r.name); root.transform.SetParent(lab.transform, false); foreach (var p in new[] { "Room_", "Decals_", "Growth_" }) { var t = lab.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == p + r.name); if (t) t.SetParent(root.transform, true); }
+            bool warm = r.name == "Canteen"; var b = new Bounds(); b.SetMinMax(V3(r.lo), V3(r.hi)); rooms.Add(new Room { name = r.name, space = b, root = root, sees = sees[r.name], sky = warm ? C(.20f, .165f, .125f) : C(.125f, .155f, .16f), side = warm ? C(.165f, .135f, .10f) : C(.10f, .122f, .126f), ground = warm ? C(.15f, .12f, .09f) : C(.092f, .095f, .085f), haze = warm ? C(.10f, .078f, .055f) : C(.050f, .072f, .074f), thick = warm ? .010f : .030f });
+        }
+        var hb = new Bounds(); hb.SetMinMax(new Vector3(-13, -1.5f, -12.1f), new Vector3(13, 20, 20)); rooms.Add(new Room { name = "Hall", space = hb, root = hall, sees = new[] { "Stairs" }, sky = C(.165f, .205f, .215f), side = C(.135f, .16f, .165f), ground = C(.125f, .12f, .10f), haze = RenderSettings.fogColor, thick = RenderSettings.fogDensity }); world.rooms = rooms.ToArray();
+        Transform In(Vector3 p) { Room best = null; float near = 1e9f; foreach (var q in rooms) { if (q.name == "Hall") continue; float k = q.space.SqrDistance(p); if (k < near) { near = k; best = q; } } return best.root.transform; }
+        int n = 0; foreach (var l in data.lamps)
+        {
+            var at = V3(l.at); var lamp = Lamp("Lamp", at, new Color(l.colour[0], l.colour[1], l.colour[2]), l.power, l.reach); lamp.transform.SetParent(In(at), true); if (l.kind == "spark") lamp.gameObject.AddComponent<Sparker>().glow = lamp;
+            if (l.kind == "flicker") { var k = lamp.gameObject.AddComponent<Flicker>(); k.lamp = lamp; var tube = Part(lab, l.tube); k.tube = tube.GetComponent<Renderer>(); tube.transform.SetParent(In(at), true); }
+            if (l.kind == "shaft") { bool big = l.reach > 8; var s = new GameObject("Shaft"); s.AddComponent<MeshFilter>().sharedMesh = Shaft(Vector3.down, big ? 1.25f : .62f, big ? 1.0f : .55f, big ? 6.0f : 5.2f, "Shaft" + n++); s.transform.position = new Vector3(at.x, -5.38f, at.z); var sr = s.AddComponent<MeshRenderer>(); sr.sharedMaterial = Effect("Shaft_lab", null, new Color(.78f, .92f, .95f, .075f), true, true); sr.shadowCastingMode = ShadowCastingMode.Off; s.transform.SetParent(In(at), true); }
+        }
+        var spots = new List<Spot>(); foreach (var q in data.spots)
+        {
+            var g = new GameObject("Spot " + q.kind); g.transform.SetPositionAndRotation(V3(q.at), Quaternion.Euler(0, q.yaw, 0)); var s = g.AddComponent<Spot>(); s.kind = q.kind; s.title = q.name; s.text = q.text; g.transform.SetParent(lab.transform, true); if (q.kind == "hatch" || q.kind == "bolt") { s.thing = Part(lab, q.name); if (q.kind == "hatch") { s.thing.layer = Solid; s.thing.AddComponent<BoxCollider>(); } } if (q.kind == "clock") s.reach = 1.5f; if (q.kind == "note" || q.kind == "radio") s.reach = 1.9f; spots.Add(s);
+        }
+        game.spots = spots.ToArray(); game.route = data.route.Select(x => V3(x.at)).ToArray(); game.viewNames = data.views.Select(x => x.name).ToArray(); game.viewFrom = data.views.Select(x => V3(x.eye)).ToArray(); game.viewTo = data.views.Select(x => V3(x.look)).ToArray();
+        var rc = Controller("Polisher"); game.polishers = data.foes.Select(x => { var p = Spawn<Polisher>("Polisher", V3(x.at) + Vector3.up * .03f, x.yaw, .42f, 1.85f, rc, 75); p.transform.SetParent(lab.transform, true); return p; }).ToArray();
+    }
+
+    static void Scene()
+    {
+        AssetDatabase.DeleteAsset(Gen + "Fight.unity"); var mats = Materials(); foreach (var p in new[] { World, Who + "Hero.fbx", Who + "Mason.fbx", Who + "Polisher.fbx", Below }) Remap(p, mats);
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var baked = new Dictionary<Material, Material>();
+        var hall = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(World)); PrefabUtility.UnpackPrefabInstance(hall, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); Transform gate = null;
+        Paint(hall, baked, new GameObject("Hall solid").transform); gate = Part(hall, "Gate").transform; var entrance = Part(hall, "Entrance"); entrance.layer = Solid; entrance.AddComponent<BoxCollider>(); var root = hall.transform;
         int nth = 0; foreach (var (a, r) in new[] { (28f, 7.5f), (-34f, 7.6f), (163f, 7.5f) })      // the same places as in hall.py; edges too tall to step onto
         {
             var g = new GameObject("Stack edge") { layer = Solid }; var q = Quaternion.Euler(0, a, 0); g.transform.SetPositionAndRotation(q * new Vector3(0, .9f, r), q); var box = g.AddComponent<BoxCollider>(); box.size = new Vector3(1.1f, 1.8f, 1.1f);
@@ -132,11 +174,11 @@ public static class Build
         // Two lamps still work and one is failing; the other five are dead
         foreach (var (a, x, power) in new[] { (45f, -3.4f, 1.7f), (225f, 3.4f, 1.7f), (135f, 3.4f, 1.9f) })
         {
-            var l = Lamp("Wall lamp", Quaternion.Euler(0, a, 0) * new Vector3(x, 2.7f, 10.7f), new Color(.80f, .94f, .88f), power, 7); if (a == 135) { var k = l.gameObject.AddComponent<Flicker>(); k.lamp = l; k.tube = Part(hall, "Tube").GetComponent<Renderer>(); }
+            var l = Lamp("Wall lamp", Quaternion.Euler(0, a, 0) * new Vector3(x, 2.7f, 10.7f), new Color(.80f, .94f, .88f), power, 7); l.transform.SetParent(root, true); if (a == 135) { var k = l.gameObject.AddComponent<Flicker>(); k.lamp = l; k.tube = Part(hall, "Tube").GetComponent<Renderer>(); }
         }
         // Torn cables that still spark: the same three places as in hall.py
-        foreach (var (a, x) in new[] { (45f, 2.9f), (225f, -2f), (270f, 1.5f) }) { var l = Lamp("Torn cable", Quaternion.Euler(0, a, 0) * new Vector3(x, 2.5f, 11.2f), new Color(1, .74f, .42f), 0, 5); l.gameObject.AddComponent<Sparker>().glow = l; }
-        var shaft = new GameObject("Shaft"); shaft.AddComponent<MeshFilter>().sharedMesh = Shaft(down); var sr = shaft.AddComponent<MeshRenderer>(); sr.sharedMaterial = Effect("Shaft_light", null, new Color(.93f, .95f, .84f, .085f), true, true); sr.shadowCastingMode = ShadowCastingMode.Off;
+        foreach (var (a, x) in new[] { (45f, 2.9f), (225f, -2f), (270f, 1.5f) }) { var l = Lamp("Torn cable", Quaternion.Euler(0, a, 0) * new Vector3(x, 2.5f, 11.2f), new Color(1, .74f, .42f), 0, 5); l.transform.SetParent(root, true); l.gameObject.AddComponent<Sparker>().glow = l; }
+        var shaft = new GameObject("Shaft"); shaft.AddComponent<MeshFilter>().sharedMesh = Shaft(down); var sr = shaft.AddComponent<MeshRenderer>(); sr.sharedMaterial = Effect("Shaft_light", null, new Color(.93f, .95f, .84f, .085f), true, true); sr.shadowCastingMode = ShadowCastingMode.Off; shaft.transform.SetParent(root, true);
         RenderSettings.skybox = Save(new Material(Shader.Find("Boltwatch/Sky")), "Sky.mat"); RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogColor = new Color(.105f, .15f, .155f); RenderSettings.fogDensity = .021f; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.sun = sun;
 
         var dot = new Texture2D(8, 8, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = "Puff" }; for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) { float d = new Vector2(x - 3.5f, y - 3.5f).magnitude; dot.SetPixel(x, y, new Color(1, 1, 1, d < 2.4f ? 1 : d < 3.4f ? .6f : d < 4.1f ? .25f : 0)); } dot.Apply(); Save(dot, "Puff.asset");
@@ -147,7 +189,7 @@ public static class Build
         var prof = Save(ScriptableObject.CreateInstance<VolumeProfile>(), "Look.asset"); T Add<T>() where T : VolumeComponent { var c = prof.Add<T>(true); AssetDatabase.AddObjectToAsset(c, prof); return c; }
         Add<Tonemapping>().mode.value = TonemappingMode.Neutral; var bl = Add<Bloom>(); bl.intensity.value = .35f; bl.threshold.value = 1.05f; bl.scatter.value = .6f; var vg = Add<Vignette>(); vg.intensity.value = .31f; vg.smoothness.value = .45f; var ca = Add<ColorAdjustments>(); ca.postExposure.value = .05f; ca.contrast.value = 12; ca.saturation.value = 4; EditorUtility.SetDirty(prof); var vol = new GameObject("Look").AddComponent<Volume>(); vol.isGlobal = true; vol.sharedProfile = prof;
 
-        var game = new GameObject("Game").AddComponent<Game>(); game.hero = hero; game.mason = mason; game.rig = rig; game.gate = gate; game.sound = new GameObject("Sound").AddComponent<Sound>(); game.hud = new GameObject("Interface", typeof(RectTransform)).AddComponent<Hud>(); game.hud.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/Jersey15.ttf"); var sp = new GameObject("Speaker").transform; sp.position = Quaternion.Euler(0, 135, 0) * new Vector3(0, 4.5f, 11); game.speaker = sp; game.ambSky = new Color(.165f, .205f, .215f); game.ambSide = new Color(.135f, .16f, .165f); game.ambGround = new Color(.125f, .12f, .10f);
+        var game = new GameObject("Game").AddComponent<Game>(); game.hero = hero; game.mason = mason; game.rig = rig; game.gate = gate; game.sound = new GameObject("Sound").AddComponent<Sound>(); game.hud = new GameObject("Interface", typeof(RectTransform)).AddComponent<Hud>(); game.hud.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/Jersey15.ttf"); var sp = new GameObject("Speaker").transform; sp.position = Quaternion.Euler(0, 135, 0) * new Vector3(0, 4.5f, 11); game.speaker = sp; game.entrance = entrance.transform; Lab(game, hall, baked, sun);
         EditorSceneManager.SaveScene(scene, Gen + "Fight.unity"); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Gen + "Fight.unity", true) }; AssetDatabase.SaveAssets(); Debug.Log("SCENE DONE");
     }
 

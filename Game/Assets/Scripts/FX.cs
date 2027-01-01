@@ -4,14 +4,14 @@ using UnityEngine;
 public class FX : MonoBehaviour
 {
     public static readonly Color Dust = new Color(.66f, .64f, .55f), Foam = new Color(.66f, .80f, .78f);
-    public Material soft, pixel; static FX me; ParticleSystem puff, spark, chip, steam, arc;
+    public Material soft, pixel; static FX me; Transform floor; ParticleSystem puff, spark, chip, steam, arc;
     public static Material Soft => me.soft; public Material behind; public static Material Behind => me.behind;
 
     void Awake()
     {
         me = this; puff = Make("puff", soft, .9f, -.02f, 2.2f, true, 3); spark = Make("spark", pixel, .22f, 1.2f, .5f, false, 0); chip = Make("chip", pixel, .8f, 2.2f, 1, false, 0); steam = Make("steam", soft, 1.3f, -.12f, 2.6f, true, 2); arc = Make("arc", pixel, .7f, 1.1f, 0, false, .6f);
         var h = arc.colorOverLifetime; h.enabled = true; var heat = new Gradient(); heat.SetKeys(new[] { new GradientColorKey(new Color(1, .97f, .86f), 0), new GradientColorKey(new Color(1, .68f, .26f), .25f), new GradientColorKey(new Color(.62f, .16f, .05f), 1) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 1) }); h.color = heat;
-        var hit = arc.collision; hit.enabled = true; hit.type = ParticleSystemCollisionType.Planes; var floor = new GameObject("spark floor").transform; floor.SetParent(transform, false); floor.position = Vector3.up * .02f; hit.SetPlane(0, floor); hit.bounce = .35f; hit.dampen = .4f;
+        var hit = arc.collision; hit.enabled = true; hit.type = ParticleSystemCollisionType.Planes; floor = new GameObject("spark floor").transform; floor.SetParent(transform, false); floor.position = Vector3.up * .02f; hit.SetPlane(0, floor); hit.bounce = .35f; hit.dampen = .4f;
         var a = arc.GetComponent<ParticleSystemRenderer>(); a.renderMode = ParticleSystemRenderMode.Stretch; a.velocityScale = .03f; a.lengthScale = 1;
         var r = spark.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = .035f; r.lengthScale = 1;
     }
@@ -25,6 +25,8 @@ public class FX : MonoBehaviour
         var r = g.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; p.Play(); return p;
     }
 
+    /// Where falling sparks land: the floor the hero stands on.
+    public static void Floor(float y) { if (me) me.floor.position = Vector3.up * (y + .02f); }
     static void Emit(ParticleSystem p, Vector3 at, Vector3 v, Color c, float size, float life) { var e = new ParticleSystem.EmitParams { position = at, velocity = v, startColor = c, startSize = size, startLifetime = life, rotation = 0 }; p.Emit(e, 1); }
 
     public static void Puff(Vector3 at, Color c, int n, float speed) { if (!me) return; for (int i = 0; i < n; i++) { var d = Random.insideUnitCircle; Emit(me.puff, at + new Vector3(d.x, 0, d.y) * .2f, new Vector3(d.x * speed, Random.value * speed * .35f, d.y * speed), c * Random.Range(.85f, 1.05f), Random.Range(.14f, .34f), Random.Range(.5f, 1.1f)); } }

@@ -3,7 +3,7 @@ using UnityEngine;
 /// Third-person camera: free orbit, lock-on that frames a giant, collision, shake and a small zoom on big moments.
 public class Rig : MonoBehaviour
 {
-    public Camera cam; [HideInInspector] public Hero hero; [HideInInspector] public Mason foe;
+    public Camera cam; [HideInInspector] public Hero hero; [HideInInspector] public Foe foe;
     public float yaw, pitch = 10, distance = 4.3f; float shake, punch, dist = 4.3f; float side = 46, sideT, lost, low; bool released, sided; Vector3 pivot; bool ready;
     public static float ShakeScale = 1;
     public void Shake(float a) => shake = Mathf.Max(shake, a);
@@ -35,19 +35,23 @@ public class Rig : MonoBehaviour
         else if (!hero.locked) { yaw += pad.look.x; pitch = Mathf.Clamp(pitch - pad.look.y, -32, 62); }
         var rot = Quaternion.Euler(pitch + lost * (1.2f + low * 4), yaw, 0); Vector3 shoulder = pivot + rot * new Vector3(hero.locked ? .55f : .35f, .25f, 0), back = rot * Vector3.back;
         // The camera stays inside the walls. What it loses in distance it gets back as a wider view
-        dist = Mathf.Lerp(dist, aim, 1 - Mathf.Exp(-5 * dt)); float room = Room(shoulder, back); dist = Mathf.Max(.6f, Mathf.Min(dist, room)); lost = Mathf.Lerp(lost, Mathf.Clamp(aim - room, 0, 3), 1 - Mathf.Exp(-5 * dt));
+        dist = Mathf.Lerp(dist, aim, 1 - Mathf.Exp(-5 * dt)); bool hall = InHall(hero.Pos); if (!hall) shoulder = pivot + (shoulder - pivot).normalized * Clear(pivot, shoulder - pivot, (shoulder - pivot).magnitude); float room = hall ? Room(shoulder, back) : Clear(shoulder, back, 7); dist = Mathf.Max(hall ? .6f : .35f, Mathf.Min(dist, room)); lost = Mathf.Lerp(lost, Mathf.Clamp(aim - room, 0, 3), 1 - Mathf.Exp(-5 * dt));
         shake = Mathf.Max(0, shake - dt * (1.6f + shake * 2)); punch = Mathf.Lerp(punch, 0, 1 - Mathf.Exp(-6 * dt)); float s = shake * shake * 1.3f * ShakeScale, q = Time.time * 27;
-        var eye = shoulder + back * dist; eye.y = Mathf.Max(eye.y, .35f); transform.SetPositionAndRotation(eye, rot * Quaternion.Euler((Mathf.PerlinNoise(q, 0) - .5f) * s * 9, (Mathf.PerlinNoise(0, q) - .5f) * s * 9, (Mathf.PerlinNoise(q, q) - .5f) * s * 6)); cam.fieldOfView = 58 + lost * 4 - punch; var h0 = hero.Pos + Vector3.up * .95f; Shader.SetGlobalVector("_HeroAt", new Vector4(h0.x, h0.y, h0.z, 1));
+        var eye = shoulder + back * dist; eye.y = Mathf.Max(eye.y, hall ? .35f : hero.Pos.y + .2f); transform.SetPositionAndRotation(eye, rot * Quaternion.Euler((Mathf.PerlinNoise(q, 0) - .5f) * s * 9, (Mathf.PerlinNoise(0, q) - .5f) * s * 9, (Mathf.PerlinNoise(q, q) - .5f) * s * 6)); cam.fieldOfView = 58 + lost * 4 - punch; var h0 = hero.Pos + Vector3.up * .95f; Shader.SetGlobalVector("_HeroAt", new Vector4(h0.x, h0.y, h0.z, 1));
     }
 
     const float Inside = 11.35f;
     /// How far the camera can go from a point before it meets the wall.
     static float Room(Vector3 p, Vector3 dir) { float a = dir.x * dir.x + dir.z * dir.z, b = p.x * dir.x + p.z * dir.z, c = p.x * p.x + p.z * p.z - Inside * Inside; return a < .0001f ? 99 : c > 0 ? .6f : (-b + Mathf.Sqrt(b * b - a * c)) / a; }
+    static bool InHall(Vector3 p) => p.y > -.8f && p.x * p.x + p.z * p.z < Inside * Inside;
+    /// The same for rooms of any shape: as far as a small ball can travel.
+    static float Clear(Vector3 p, Vector3 dir, float max) => Physics.SphereCast(p, .22f, dir, out var hit, max, 1 << 6, QueryTriggerInteraction.Ignore) ? hit.distance : max;
+    static float Space(Vector3 p, Vector3 dir) => InHall(p) ? Room(p, dir) : Clear(p + Vector3.up * 1.4f, dir, 7);
     /// The side view of the two fighters with the most space, preferring the one behind the hero's shoulder.
     float Roomier()
     {
         var to = foe.Pos - hero.Pos; to.y = 0; float best = 46, top = -99;
-        foreach (float a in new[] { 46f, -46, 70, -70, 95, -95, 120, -120 }) { float v = Mathf.Min(Room(hero.Pos, Quaternion.Euler(0, a, 0) * -to.normalized), 6) - Mathf.Abs(a) * .012f; if (v > top) { top = v; best = a; } }
+        foreach (float a in new[] { 46f, -46, 70, -70, 95, -95, 120, -120 }) { float v = Mathf.Min(Space(hero.Pos, Quaternion.Euler(0, a, 0) * -to.normalized), 6) - Mathf.Abs(a) * .012f; if (v > top) { top = v; best = a; } }
         return best;
     }
 }

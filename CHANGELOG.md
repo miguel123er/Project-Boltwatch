@@ -1,5 +1,23 @@
 # Changelog
 
+## Boltwatch 0.5 (not built yet)
+
+**The way in**
+- The game now starts where it should: in a cradle in the lab under City Hall. From there a corridor, a long gallery, a store room, the night shift's canteen and a repaired stair lead up to the Mason's hall.
+- Notes to read, a bolted hatch to open, and a find worth a detour.
+
+**A first small robot: the Polisher**
+- A floor machine that still does its rounds. It swings its disc, slaps it down, or spins at you. Only one of them attacks at a time.
+- Hit it until it buckles, then pull its bolt.
+
+**Checkpoint and stats**
+- Clock in at the punch clock in the canteen: it heals you, refills your tonics, saves, and brings the small robots back.
+- City bolts can be fitted to Strength, Endurance, Dexterity or Intellect, and moved again at any punch clock. Every bolt also adds a little health.
+- The first bolt in Intellect gives you the jolt: landed hits charge a coil on the wrench, and a full coil shocks everything around you (C, or the left trigger).
+
+**The Mason**
+- Unchanged. "Straight to the Mason" in the title menu starts his fight alone, without bolts, exactly as in 0.4.
+
 ## First fight 0.4 (January 1, 2027)
 
 - The hero moves with bought, professionally made animation: stance, walk, run, sprint, strafes in every direction, first and third light swing, heavy swing, roll, dodge, hit, broken guard, knockdown and fall. Timing, reach and damage are unchanged.

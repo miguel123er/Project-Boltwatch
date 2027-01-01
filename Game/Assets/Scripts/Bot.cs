@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 /// Add -big for 2560x1440 pictures, and -nofeet to switch the foot lock off for a comparison.
 /// Add -bursts for 16 pictures over one whole slam, 16 over the three light swings, and 12 each of the moves in Series.
 /// Game.exe -batchmode -autotest careful|average|careless|block|show -runs 5 -out folder [-shots]
-public class Bot : MonoBehaviour
+public partial class Bot : MonoBehaviour
 {
     static string style, outDir; static int runs, run; static bool shots, live, bursts, big, loose; static readonly StringBuilder log = new StringBuilder(); static bool on, parsed;
     Game g; float react, decide, clock, shotT, held, handled = -9; string plan = ""; Clip seen; System.Random r; int frame, errors; readonly List<string> events = new List<string>(); RenderTexture rt; HashSet<string> taken = new HashSet<string>(); float minSlam = 9, maxGap;
@@ -33,9 +33,10 @@ public class Bot : MonoBehaviour
 
     public Pad Think(float dt)
     {
-        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) { Burst(); foreach (var q in Series) Serie(q); } Music(); FlaskCheck(); Drift(); LegCheck(); HoldCheck(); ScarfCheck(); GuardCheck();
+        QualitySettings.vSyncCount = 0; if (Lab && !g.mason.awake) { clock += dt; frame++; if (clock > 600) { log.AppendLine("ERROR lab run took too long"); Finish(); return new Pad(); } if (g.state == Game.State.Lost && End(3)) { Finish(); return new Pad(); } return Walk(dt); }
+        clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) { Burst(); foreach (var q in Series) Serie(q); } Music(); FlaskCheck(); Drift(); LegCheck(); HoldCheck(); ScarfCheck(); GuardCheck();
         var tip = m.Along("weapon", 1.35f).y; if (m.cur != null && m.cur.name == "slam" && m.t > 1.26f && m.t < 1.45f) minSlam = Mathf.Min(minSlam, tip);
-        if (clock > 300 || g.state == Game.State.Won && clock > 0 && End(4) || g.state == Game.State.Lost && End(3)) { Finish(); return p; }
+        if (clock > (Lab ? 700 : 300) || g.state == Game.State.Won && clock > 0 && End(4) || g.state == Game.State.Lost && End(3)) { Finish(); return p; }
         if (g.state != Game.State.Play) return p;
         var to = m.Pos - h.Pos; to.y = 0; float d = to.magnitude; if (!h.locked && m.awake) p.lockOn = true;
         if (!m.awake) { var f = g.rig.transform.forward; f.y = 0; var l = Quaternion.Inverse(Quaternion.LookRotation(f)) * to.normalized; p.move = new Vector2(l.x, l.z); p.sprint = sprinting = bursts && run % 2 == 1; return p; } sprinting = false;

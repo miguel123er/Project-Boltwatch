@@ -28,6 +28,15 @@ public static class Stats
         open = null; locked = sprint = block = low = far = real = clock = 0; frames = 0; saved = false;
     }
 
+    /// The walk through the lab is over and the fight begins: start counting from here.
+    public static void Again(Game game) { saved = true; Begin(game); }
+    /// One line per step of a run, in "journey.jsonl": where, when and in what shape.
+    public static void Journey(string what, Game game)
+    {
+        var line = string.Format(CultureInfo.InvariantCulture, "{{\"version\":\"{0}\",\"session\":{1},\"player\":\"{2}\",\"at\":{3:0},\"what\":\"{4}\",\"health\":{5:0},\"tonics\":{6},\"bolts\":{7},\"fitted\":\"{8}\",\"falls\":{9}}}\n", Application.version, session, Bot.Style ?? "human", Save.Now.seconds + game.time, what, game.hero.health, game.hero.flasks, Save.Now.bolts, string.Join(" ", Traits.Fitted), Save.Now.falls);
+        if (Folder != null) Write(Folder, line, "journey.jsonl"); else if (!Write(Path.Combine(Path.GetDirectoryName(Application.dataPath), "Play stats"), line, "journey.jsonl")) Write(Path.Combine(Application.persistentDataPath, "Play stats"), line, "journey.jsonl");
+    }
+
     /// Called once per frame of play.
     public static void Tick(Pad pad, float dt, float frame)
     {
@@ -81,5 +90,5 @@ public static class Stats
         var line = JsonUtility.ToJson(f) + "\n"; if (Folder != null) { Write(Folder, line); return; }
         if (!Write(Path.Combine(Path.GetDirectoryName(Application.dataPath), "Play stats"), line)) Write(Path.Combine(Application.persistentDataPath, "Play stats"), line);
     }
-    static bool Write(string folder, string line) { try { Directory.CreateDirectory(folder); File.AppendAllText(Path.Combine(folder, "fights.jsonl"), line); return true; } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return false; } }
+    static bool Write(string folder, string line, string file = "fights.jsonl") { try { Directory.CreateDirectory(folder); File.AppendAllText(Path.Combine(folder, file), line); return true; } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return false; } }
 }

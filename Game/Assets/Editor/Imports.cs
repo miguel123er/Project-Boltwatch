@@ -5,7 +5,7 @@ using UnityEngine;
 /// Import rules: crisp pixel paint, and characters whose clips follow the timing file beside them.
 public class Imports : AssetPostprocessor
 {
-    public override uint GetVersion() => 4;
+    public override uint GetVersion() => 5;
     void OnPreprocessTexture()
     {
         var t = (TextureImporter)assetImporter; t.textureType = TextureImporterType.Default; t.filterMode = FilterMode.Point; t.textureCompression = TextureImporterCompression.Uncompressed; t.mipmapEnabled = true; t.wrapMode = TextureWrapMode.Repeat; t.alphaIsTransparency = true; t.npotScale = TextureImporterNPOTScale.None; t.anisoLevel = 4;
@@ -21,5 +21,5 @@ public class Imports : AssetPostprocessor
         var m = (ModelImporter)assetImporter; var data = ClipSet.Load(new TextAsset(System.IO.File.ReadAllText(assetPath.Replace(".fbx", "Clips.json")))); var clips = m.defaultClipAnimations;
         foreach (var c in clips) { c.name = c.takeName.Split('|').Last(); c.loopTime = data[c.name].loop; c.keepOriginalOrientation = c.keepOriginalPositionXZ = c.keepOriginalPositionY = true; } m.clipAnimations = clips;
     }
-    void OnPreprocessAudio() { var a = (AudioImporter)assetImporter; var s = a.defaultSampleSettings; bool music = System.Array.IndexOf(new[] { "air", "dread", "fight_a", "fight_b", "release", "static" }, System.IO.Path.GetFileNameWithoutExtension(assetPath)) >= 0; s.compressionFormat = music ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM; s.loadType = music ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad; s.quality = .7f; a.defaultSampleSettings = s; a.forceToMono = !music || assetPath.Contains("static"); }
+    void OnPreprocessAudio() { var a = (AudioImporter)assetImporter; var s = a.defaultSampleSettings; bool music = System.Array.IndexOf(new[] { "air", "dread", "fight_a", "fight_b", "release", "static", "jazz", "brush" }, System.IO.Path.GetFileNameWithoutExtension(assetPath)) >= 0; s.compressionFormat = music ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM; s.loadType = music ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad; s.quality = .7f; a.defaultSampleSettings = s; a.forceToMono = !music || assetPath.Contains("static") || assetPath.Contains("jazz") || assetPath.Contains("brush"); }
 }

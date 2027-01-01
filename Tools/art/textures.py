@@ -114,6 +114,10 @@ img = blend(img, ramp(fbm(29, 8, 3), '5b4636 6d533f'), (w > .55) & (noise(28, 32
 img = blend(img, ramp(fbm(27, 8, 3), RUST), w > 0.70)
 save('enamel', img)
 
+# The same paint on small machines and furniture: mostly whole, chipped at the edges of old knocks, with a few thin runs of rust.
+v = fbm(61, 9, 3); w = fbm(62, 3, 2); chip = v * .6 + w * .4 + (np.tile(BAYER, (N // 4, N // 4)) - .5) * .05; img = ramp(.56 + .30 * (fbm(63, 4, 3) - .5), '8a8672 a19d86 b6b19a c8c3ae'); img = blend(img, ramp(.3 + .5 * v, '4a4c44 5f6056 77766a'), chip > .600); img = blend(img, ramp(fbm(64, 7, 3), RUST), chip > .628)
+save('enamel_small', img)
+
 
 def emblem():
     """City emblem: a construction bolt inside a shield. Transparent outside."""

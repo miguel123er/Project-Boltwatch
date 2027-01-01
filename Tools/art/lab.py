@@ -119,7 +119,7 @@ def dial(c, n, r, face='eyewhite'):
 
 def console(at, yaw, lit=True):
     """Instrument desk: an enamel body with a leaning panel of dials."""
-    G = turn(at, yaw); part((1.7, .72, .84), G(0, 0, .44), 'enamel', yaw, bev=.08, taper=.94); part((1.78, .80, .07), G(0, 0, .88), 'patina', yaw, bev=.03); part((1.6, .18, .62), G(0, .22, 1.20), 'enamel', yaw, pitch=14, bev=.06); part((1.66, .10, .06), G(0, .27, 1.52), 'patina', yaw, bev=.025); f = aim(yaw + 180, 14)
+    G = turn(at, yaw); part((1.7, .72, .84), G(0, 0, .44), 'enamel_small', yaw, bev=.08, taper=.94); part((1.78, .80, .07), G(0, 0, .88), 'patina', yaw, bev=.03); part((1.6, .18, .62), G(0, .22, 1.20), 'enamel_small', yaw, pitch=14, bev=.06); part((1.66, .10, .06), G(0, .27, 1.52), 'patina', yaw, bev=.025); f = aim(yaw + 180, 14)
     for i, (x, z, r) in enumerate(((-.55, 1.27, .12), (-.22, 1.27, .12), (.14, 1.31, .075), (.36, 1.31, .075), (.14, 1.12, .075), (.36, 1.12, .075))): dial(G(x, .125 + (z - 1.2) * .25, z), f, r)
     for i in range(7): c = G(-.62 + .2 * i, -.12, .915); keep(lathe('k', [(.030, 0), (.030, .02), (.022, .045)], c, Ua, 'rust' if i % 3 else 'leather', 12))
     if lit: keep(ball('l', G(.62, .125, 1.24), .045, 'lamp', seg=14))
@@ -134,8 +134,8 @@ def cradle(at, yaw, tilt=18, lid=None, plate=True):
     """Where people slept: a smooth enamel bed, long axis along yaw, with a hinged lid. lid: angle it stands open, None when closed."""
     if not _shell:
         out, inn = (.50, 1.08, .42), (.42, .97, .36); tub = lambda p: np.maximum(np.maximum(ellipsoid(p, (0, 0, 0), out), -ellipsoid(p, (0, 0, .02), inn)), p[:, 2] - .0)
-        _shell['tub'] = sdf_mesh('tub', tub, (-.62, -1.28, -.52), (.62, 1.28, .06), 'enamel', .05); pad = lambda p: np.maximum(np.maximum(ellipsoid(p, (0, 0, 0), (.43, .98, .37)), -ellipsoid(p, (0, 0, .06), (.36, .88, .30))), p[:, 2] + .05); _shell['pad'] = sdf_mesh('pad', pad, (-.55, -1.15, -.47), (.55, 1.15, .02), 'rag', .05)
-        cover = lambda p: np.maximum(np.maximum(ellipsoid(p, (0, 0, 0), (.51, 1.09, .40)), -ellipsoid(p, (0, 0, 0), (.45, 1.02, .345))), -p[:, 2] + .01); _shell['lid'] = sdf_mesh('lid', cover, (-.62, -1.28, -.05), (.62, 1.28, .56), 'enamel', .05)
+        _shell['tub'] = sdf_mesh('tub', tub, (-.62, -1.28, -.52), (.62, 1.28, .06), 'enamel_small', .05); pad = lambda p: np.maximum(np.maximum(ellipsoid(p, (0, 0, 0), (.43, .98, .37)), -ellipsoid(p, (0, 0, .06), (.36, .88, .30))), p[:, 2] + .05); _shell['pad'] = sdf_mesh('pad', pad, (-.55, -1.15, -.47), (.55, 1.15, .02), 'rag', .05)
+        cover = lambda p: np.maximum(np.maximum(ellipsoid(p, (0, 0, 0), (.51, 1.09, .40)), -ellipsoid(p, (0, 0, 0), (.45, 1.02, .345))), -p[:, 2] + .01); _shell['lid'] = sdf_mesh('lid', cover, (-.62, -1.28, -.05), (.62, 1.28, .56), 'enamel_small', .05)
         ring = []
         for i in range(36):
             a, b = 2 * math.pi * i / 36, 2 * math.pi * (i + 1) / 36; ring.append(rod('r', (.495 * sin(a), 1.075 * cos(a), 0), (.495 * sin(b), 1.075 * cos(b), 0), .034, 'patina', seg=8, cap=.1))
@@ -156,8 +156,8 @@ def cradle(at, yaw, tilt=18, lid=None, plate=True):
 def standing(at, yaw, state=0):
     """Upright sleeping tank in the gallery: whole, dark, or broken open."""
     G = turn(at, yaw); a = G(0, 0, 0)
-    keep(lathe('b', [(.60, 0), (.74, .02), (.74, .20), (.66, .30), (.62, .46), (.50, .50)], a, Ua, 'enamel', 28)); keep(lathe('b', [(.60, .44), (.665, .46), (.665, .54), (.60, .56)], a, Ua, 'patina', 28)); keep(lathe('b', [(.45, .5), (.50, .5), (.50, 2.34), (.45, 2.34)], a, Ua, 'pupil' if state else 'lamp_dead', 24))
-    if state != 2: keep(lathe('b', [(.60, 2.26), (.665, 2.28), (.665, 2.36), (.60, 2.38)], a, Ua, 'patina', 28)); keep(lathe('b', [(.50, 2.34), (.62, 2.38), (.66, 2.50), (.58, 2.72), (.38, 2.90), (.12, 2.97)], a, Ua, 'enamel', 28)); keep(rod('p', a + Ua * 2.9, a + Ua * 3.5, .07, 'patina', seg=12))
+    keep(lathe('b', [(.60, 0), (.74, .02), (.74, .20), (.66, .30), (.62, .46), (.50, .50)], a, Ua, 'enamel_small', 28)); keep(lathe('b', [(.60, .44), (.665, .46), (.665, .54), (.60, .56)], a, Ua, 'patina', 28)); keep(lathe('b', [(.45, .5), (.50, .5), (.50, 2.34), (.45, 2.34)], a, Ua, 'pupil' if state else 'lamp_dead', 24))
+    if state != 2: keep(lathe('b', [(.60, 2.26), (.665, 2.28), (.665, 2.36), (.60, 2.38)], a, Ua, 'patina', 28)); keep(lathe('b', [(.50, 2.34), (.62, 2.38), (.66, 2.50), (.58, 2.72), (.38, 2.90), (.12, 2.97)], a, Ua, 'enamel_small', 28)); keep(rod('p', a + Ua * 2.9, a + Ua * 3.5, .07, 'patina', seg=12))
     for i in range(8):
         d = aim(yaw + 22.5 + 45 * i, 0); top = 2.34 if state != 2 else rng.uniform(.9, 2.1); keep(rod('bar', a + d * .56 + Ua * .5, a + d * .56 + Ua * top, .032, 'steel' if state != 2 else 'rust', seg=8))
     dial(G(0, -.70, .22), -aim(yaw, 0) + Ua * .2, .085); col((1.35, 1.35, 3), a + Ua * 1.5, yaw)
@@ -166,9 +166,9 @@ def standing(at, yaw, state=0):
 def lockers(at, yaw, n=3, open_=()):
     G = turn(at, yaw)
     for i in range(n):
-        x = (i - (n - 1) / 2) * .52; part((.50, .50, 1.86), G(x, 0, 1.0), 'enamel', yaw, bev=.05); part((.50, .48, .08), G(x, 0, .05), 'steel', yaw, bev=.01)
+        x = (i - (n - 1) / 2) * .52; part((.50, .50, 1.86), G(x, 0, 1.0), 'enamel_small', yaw, bev=.05); part((.50, .48, .08), G(x, 0, .05), 'steel', yaw, bev=.01)
         for z in (1.55, 1.62, 1.69): part((.26, .02, .025), G(x, -.255, z), 'steel', yaw, bev=.006)
-        if i in open_: part((.46, .03, 1.66), G(x - .22, -.46, 1.0), 'enamel', yaw + 78, bev=.012); part((.42, .03, 1.62), G(x, -.25, 1.0), 'pupil', yaw, bev=0)
+        if i in open_: part((.46, .03, 1.66), G(x - .22, -.46, 1.0), 'enamel_small', yaw + 78, bev=.012); part((.42, .03, 1.62), G(x, -.25, 1.0), 'pupil', yaw, bev=0)
         keep(rod('h', G(x + .17, -.285, .98), G(x + .17, -.285, 1.12), .016, 'patina', seg=8))
     col((n * .52, .52, 1.95), G(0, 0, .97), yaw)
 
@@ -186,7 +186,7 @@ def shelf(at, yaw, full=.8):
             if z < 1.9 and rng.random() < full:
                 c = G(-.72 + .29 * i + rng.uniform(-.03, .03), rng.uniform(-.08, .08), z + .02); k = rng.integers(3)
                 if k == 0: keep(lathe('jar', [(.07, 0), (.095, .02), (.095, .24), (.05, .29), (.05, .34)], c, Ua, 'patina', 14))
-                elif k == 1: part((.22, .30, .22), c + Ua * .11, 'enamel', yaw + rng.uniform(-9, 9), bev=.02)
+                elif k == 1: part((.22, .30, .22), c + Ua * .11, 'enamel_small', yaw + rng.uniform(-9, 9), bev=.02)
                 else: keep(lathe('can', [(.08, 0), (.08, .20), (.07, .21)], c, Ua, 'rust', 14))
     col((1.8, .5, 2.0), G(0, 0, 1.0), yaw)
 
@@ -203,7 +203,7 @@ def wall_lamp(at, yaw, lit='lamp', light=True, power=1.5, reach=6.5, kind='', tu
 
 def pendant(at, drop, power=1.6, reach=6, lit=True):
     """Hanging enamel shade over a warm bulb."""
-    a = np.array(at, float); keep(rod('w', a, a - Ua * drop, .015, 'pupil', seg=6)); b = a - Ua * drop; keep(lathe('shade', [(.03, .05), (.08, .02), (.13, -.06), (.30, -.20), (.34, -.24), (.32, -.245), (.12, -.10), (.04, -.04)], b, Ua, 'enamel', 24)); keep(ball('bulb', b - Ua * .17, .075, 'lamp_warm' if lit else 'lamp_dead', seg=14))
+    a = np.array(at, float); keep(rod('w', a, a - Ua * drop, .015, 'pupil', seg=6)); b = a - Ua * drop; keep(lathe('shade', [(.03, .05), (.08, .02), (.13, -.06), (.30, -.20), (.34, -.24), (.32, -.245), (.12, -.10), (.04, -.04)], b, Ua, 'enamel_small', 24)); keep(ball('bulb', b - Ua * .17, .075, 'lamp_warm' if lit else 'lamp_dead', seg=14))
     if lit: lamp(b - Ua * .45, WARM, power, reach)
 
 
@@ -297,7 +297,7 @@ def gallery():
         for i, st in slots: standing(P3(s * (GX - .78), GY0 + ribs[i] + 2.15), 90 * s, st)
     b0 = len(H.parts); standing((0, 0, 0), 0, 2); o = join(H.parts[b0:], 'fallen'); del H.parts[b0:]; keep(place(o, P3(-3.5, GY0 + ribs[3] + .6, .64), 20, 90)); c0 = cols.pop(); bpy.data.objects.remove(c0); col((1.3, 2.5, 1.2), P3(-3.2, GY0 + ribs[3] + 1.5, .6), 20)
     for x, y_, w_ in ((3.95, GY0 + 6.25, 90), (-3.95, GY1 - 2.2, -92)):
-        G = turn(P3(x, y_), w_); part((1.9, .8, .06), G(0, 0, .86), 'steel_rust', w_, bev=.02); [part((.06, .06, .84), G(a, b, .42), 'steel', w_, bev=.01) for a in (-.85, .85) for b in (-.32, .32)]; part((1.8, .7, .04), G(0, 0, .25), 'steel_rust', w_, bev=.01); part((.44, .36, .30), G(-.55, .08, 1.04), 'enamel', w_ + 7, bev=.05); dial(G(-.55, -.11, 1.06), -aim(w_ + 7, 0), .08); col((1.9, .8, 1), G(0, 0, .5), w_)
+        G = turn(P3(x, y_), w_); part((1.9, .8, .06), G(0, 0, .86), 'steel_rust', w_, bev=.02); [part((.06, .06, .84), G(a, b, .42), 'steel', w_, bev=.01) for a in (-.85, .85) for b in (-.32, .32)]; part((1.8, .7, .04), G(0, 0, .25), 'steel_rust', w_, bev=.01); part((.44, .36, .30), G(-.55, .08, 1.04), 'enamel_small', w_ + 7, bev=.05); dial(G(-.55, -.11, 1.06), -aim(w_ + 7, 0), .08); col((1.9, .8, 1), G(0, 0, .5), w_)
         for i in range(5): keep(lathe('jar', [(.05, 0), (.07, .02), (.07, .16), (.035, .20), (.035, .24)], G(-.1 + .2 * i, rng.uniform(-.2, .2), .89), Ua, ('patina', 'eyewhite', 'rust')[i % 3], 14))
         part((.30, .22, .012), G(.1, -.22, .897), 'rag', w_ + 20, bev=0)
     crate(P3(4.2, GY1 - 3.4), 12, .8, .6); crate(P3(4.25, GY1 - 4.3), -9, .65, .5)
@@ -344,18 +344,18 @@ def canteen():
     for r in (.3, 2.6, 4.9, 7.2):
         for s in (-1, 1): pilaster([s * KX, KY0 + r, Z], 90 * s, KH, .36, .2)
     # counter with urn, cups and the radio
-    part((.72, 3.1, .92), P3(-KX + .62, -32.1, .47), 'enamel', bev=.08, taper=.95); part((.84, 3.24, .07), P3(-KX + .62, -32.1, .95), 'patina', bev=.03); col((.8, 3.2, 1.0), P3(-KX + .62, -32.1, .5)); u = P3(-KX + .55, -32.9, .98); keep(lathe('urn', [(.16, 0), (.19, .02), (.19, .06), (.165, .08), (.175, .42), (.16, .50), (.09, .58), (.03, .60), (.03, .66)], u, Ua, 'steel', 24)); keep(rod('tap', u + [.17, 0, .14], u + [.27, 0, .14], .02, 'patina', seg=8)); keep(rod('tap', u + [.26, 0, .15], u + [.26, 0, .08], .015, 'patina', seg=8))
+    part((.72, 3.1, .92), P3(-KX + .62, -32.1, .47), 'enamel_small', bev=.08, taper=.95); part((.84, 3.24, .07), P3(-KX + .62, -32.1, .95), 'patina', bev=.03); col((.8, 3.2, 1.0), P3(-KX + .62, -32.1, .5)); u = P3(-KX + .55, -32.9, .98); keep(lathe('urn', [(.16, 0), (.19, .02), (.19, .06), (.165, .08), (.175, .42), (.16, .50), (.09, .58), (.03, .60), (.03, .66)], u, Ua, 'steel', 24)); keep(rod('tap', u + [.17, 0, .14], u + [.27, 0, .14], .02, 'patina', seg=8)); keep(rod('tap', u + [.26, 0, .15], u + [.26, 0, .08], .015, 'patina', seg=8))
     for i in range(5): q = P3(-KX + .62 + rng.uniform(-.12, .12), -32.4 + i * .17, .985); keep(lathe('cup', [(.028, 0), (.042, .01), (.048, .09), (.040, .09), (.030, .02)], q, Ua, 'eyewhite', 14))
     R = P3(-KX + .55, -31.05, .985); part((.30, .56, .36), R + Ua * .18, 'leather', bev=.10); part((.03, .44, .20), R + [.145, 0, .19], 'rag', bev=.02); dial(R + [.155, .15, .07], Xa, .035); keep(ball('rl', R + [.155, -.17, .07], .018, 'lamp_warm', seg=10)); spot('radio', R + Ua * .3, 0)
-    for z in (1.7,): part((.34, 2.6, .05), P3(-KX + .22, -32.1, z), 'steel', bev=.015); [keep(lathe('jar', [(.06, 0), (.08, .02), (.08, .18), (.045, .22), (.045, .25)], P3(-KX + .24, -33.2 + i * .27, z + .03), Ua, ('patina', 'enamel', 'rust')[i % 3], 14)) for i in range(9)]
+    for z in (1.7,): part((.34, 2.6, .05), P3(-KX + .22, -32.1, z), 'steel', bev=.015); [keep(lathe('jar', [(.06, 0), (.08, .02), (.08, .18), (.045, .22), (.045, .25)], P3(-KX + .24, -33.2 + i * .27, z + .03), Ua, ('patina', 'enamel_small', 'rust')[i % 3], 14)) for i in range(9)]
     # two round tables with stools
     for x, y, n in ((1.9, -33.6, 3), (2.1, -30.6, 2)):
-        t = P3(x, y); keep(lathe('tab', [(.30, 0), (.30, .03), (.05, .07), (.05, .70), (.20, .73), (.58, .735), (.60, .75), (.60, .78), (.05, .785)], t, Ua, 'enamel', 32)); keep(lathe('rim', [(.59, .73), (.625, .74), (.625, .775), (.59, .785)], t, Ua, 'patina', 32)); col((.95, .95, .8), t + Ua * .4)
+        t = P3(x, y); keep(lathe('tab', [(.30, 0), (.30, .03), (.05, .07), (.05, .70), (.20, .73), (.58, .735), (.60, .75), (.60, .78), (.05, .785)], t, Ua, 'enamel_small', 32)); keep(lathe('rim', [(.59, .73), (.625, .74), (.625, .775), (.59, .785)], t, Ua, 'patina', 32)); col((.95, .95, .8), t + Ua * .4)
         for i in range(n): s = t + aim(40 + i * (300 / n) + rng.uniform(-10, 10), 0) * .98; keep(lathe('st', [(.20, 0), (.20, .02), (.03, .05), (.03, .42), (.17, .44), (.19, .47), (.17, .51), (.04, .52)], s, Ua, 'leather' if i else 'rust', 20)); col((.34, .34, .5), s + Ua * .25)
         keep(lathe('cup', [(.028, 0), (.042, .01), (.048, .09), (.040, .09), (.030, .02)], t + [.2, .1, .785], Ua, 'eyewhite', 14)); part((.26, .19, .012), t + [-.15, -.12, .792], 'rag', 25, bev=0)
     lockers(P3(KX - .28, -35.2), 90, 2)
     # the punch clock, where you clock in
-    k = P3(1.95, KY1 - .03); part((.62, .28, .95), k + [0, -.13, 1.45], 'enamel', bev=.07); part((.70, .33, .09), k + [0, -.14, .97], 'patina', bev=.03); keep(lathe('cf', [(.20, 0), (.31, 0), (.31, .17), (.27, .21)], k + [0, -.14, 2.08], -Fa, 'patina', 32)); keep(lathe('cf', [(.05, .05), (.255, .05), (.255, .218), (.05, .222)], k + [0, -.14, 2.08], -Fa, 'eyewhite', 32))
+    k = P3(1.95, KY1 - .03); part((.62, .28, .95), k + [0, -.13, 1.45], 'enamel_small', bev=.07); part((.70, .33, .09), k + [0, -.14, .97], 'patina', bev=.03); keep(lathe('cf', [(.20, 0), (.31, 0), (.31, .17), (.27, .21)], k + [0, -.14, 2.08], -Fa, 'patina', 32)); keep(lathe('cf', [(.05, .05), (.255, .05), (.255, .218), (.05, .222)], k + [0, -.14, 2.08], -Fa, 'eyewhite', 32))
     for a, l in ((300, .13), (60, .20)): keep(rod('hand', k + [0, -.372, 2.08], k + [-l * sin(rad(a)), -.372, 2.08 + l * cos(rad(a))], .010, 'pupil', seg=6))
     part((.26, .05, .05), k + [0, -.27, 1.62], 'pupil', bev=.01); part((.14, .16, .09), k + [.20, -.30, 1.35], 'rust', bev=.03); keep(ball('gl', k + [-.21, -.275, 1.75], .028, 'lamp_warm', seg=12)); part((.13, .012, .24), k + [0, -.285, 1.70], 'eyewhite', bev=0)
     for s in (-1,):
@@ -395,7 +395,7 @@ def lid():
 def build():
     material('col'); cradle_room(); corridor(); gallery(); store(); canteen(); stairs(); l = lid()
     info['foes'] += [dict(kind='Polisher', at=[.6, -51.2, Z], yaw=200, room='Gallery', post='work'), dict(kind='Polisher', at=[-1.8, -43.2, Z], yaw=30, room='Gallery', post='work'), dict(kind='Polisher', at=[1.3, -40.4, Z], yaw=-60, room='Gallery', post='work'), dict(kind='Polisher', at=[8.9, -49.6, Z], yaw=90, room='Store', post='work')]
-    info['route'] = [[-11.6, -53.95, Z], [-7.5, -53.95, Z], [-3, -53.95, Z], [0, -47, Z], [0, -38.5, Z], [0, -34, Z], [0.9, -30.4, Z], [0, -28.5, Z], [0, -22.2, -2.7], [0, -16, 0], [0, -11, 0]]
+    info['route'] = [[-11.6, -53.95, Z], [-7.5, -53.95, Z], [-3, -53.95, Z], [1.2, -49.65, Z], [5.5, -49.65, Z], [9.6, -49.7, Z], [5.5, -49.65, Z], [1.2, -48, Z], [0, -43, Z], [0, -38.5, Z], [0, -34, Z], [0.9, -30.4, Z], [0, -28.5, Z], [0, -22.2, -2.7], [0, -16, 0], [0, -11, 0]]
     return rooms + H.pieces, l
 
 
@@ -424,4 +424,4 @@ if __name__ == '__main__':
         for n in names: a, b = (Vector(ROT @ P3(*v)) for v in VIEWS[n]); cam.location = a; cam.rotation_euler = (b - a).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = '/tmp/_l%d.png' % os.getpid() + ''; bpy.ops.render.render(write_still=True); ims.append(Image.open('/tmp/_l%d.png' % os.getpid() + '').convert('RGB'))
         s = Image.new('RGB', (1600, 450 * -(-len(ims) // 2))); [s.paste(im, (i % 2 * 800, i // 2 * 450)) for i, im in enumerate(ims)]; s.save(sys.argv[1])
     else:
-        bake(objs); A = os.path.join(TEX, '..', 'World'); export(os.path.join(A, 'Lab.fbx'), anim=False); json.dump(info, open(os.path.join(A, 'Lab.json'), 'w'), indent=1)
+        bake(objs); A = os.path.join(TEX, '..', 'World'); export(os.path.join(A, 'Lab.fbx'), anim=False); info['route'] = [dict(at=q) for q in info['route']]; info['views'] = [dict(name=n, eye=[a[0], a[1], a[2] + Z], look=[b[0], b[1], b[2] + Z]) for n, (a, b) in VIEWS.items()]; json.dump(info, open(os.path.join(A, 'Lab.json'), 'w'), indent=1)

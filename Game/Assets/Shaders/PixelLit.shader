@@ -30,7 +30,7 @@ Shader "Boltwatch/PixelLit"
         void SeeThrough(float3 w, float4 pos)
         {
             if (_HeroAt.w < .5 || _Solid > .5) return; float3 eye = GetCameraPositionWS(), d = _HeroAt.xyz - eye, f = w - eye; float L = length(d); d /= L; float a = dot(f, d); if (a > L - .6 || a < 0) return;
-            if (w.y < .3) return;
+            if (w.y < _HeroAt.y - .65) return;
             // Ledges, pipes and rubble right at the lens vanish; the wall itself always stays
             if (length(f) < 1 && length(w.xz) > 10.4 && length(w.xz) < 11.8) clip(-1);
             float k = length(f - d * a) / (.75 * a / L + .06); if (k >= 1) return; static const float b[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; uint2 q = uint2(pos.xy / 2) % 4; clip((b[q.y * 4 + q.x] + .5) / 16 - saturate((1 - k) * 2.2) * .74);

@@ -16,6 +16,10 @@ public class Sound : MonoBehaviour
         air = Loop("air", 0, .35f); hum = Loop("static", 1, .30f); hum.transform.position = speaker; hum.minDistance = 2; hum.maxDistance = 22; dread = Loop("dread", 0, 0);
         first = Loop("fight_a", 0, 0, false); second = Loop("fight_b", 0, 0, false); Mood("dread");
     }
+    /// A machine's own running noise, tied to it.
+    public static AudioSource Hum(string n, Transform on, float vol) { if (!me || !me.clips.TryGetValue(n, out var c)) return null; var s = on.gameObject.AddComponent<AudioSource>(); s.clip = c; s.loop = true; s.spatialBlend = 1; s.dopplerLevel = 0; s.minDistance = 1.5f; s.maxDistance = 14; s.rolloffMode = AudioRolloffMode.Linear; s.volume = vol; s.time = Random.value * c.length; s.Play(); return s; }
+    /// Calm music from a radio that stands somewhere. Muffled by distance, never louder than talk.
+    public static AudioSource Radio(Transform on) { var s = Hum("jazz", on, .55f); if (s) { s.minDistance = 2.2f; s.maxDistance = 17; } return s; }
     AudioSource Source(string n, float space) { var g = new GameObject(n); g.transform.SetParent(transform, false); var s = g.AddComponent<AudioSource>(); s.playOnAwake = false; s.spatialBlend = space; return s; }
     AudioSource Loop(string n, float space, float vol, bool play = true) { var s = Source(n, space); if (clips.TryGetValue(n, out var c)) { s.clip = c; s.loop = true; s.volume = vol; if (play) s.Play(); } return s; }
 
@@ -27,7 +31,7 @@ public class Sound : MonoBehaviour
     /// dread: before the fight. fight: first stage. fury: second stage, on top of the first. quiet: nothing but the room.
     public static void Mood(string m)
     {
-        if (!me) return; bool fight = m == "fight" || m == "fury"; me.dreadTo = m == "dread" ? .55f : 0; me.firstTo = fight ? .60f : 0; me.secondTo = m == "fury" ? .68f : 0; me.fade = m == "quiet" ? .45f : fight ? .9f : .18f; if (fight) me.duckTo = 1;
+        if (!me) return; bool fight = m == "fight" || m == "fury"; me.dreadTo = m == "dread" ? .55f : m == "lab" ? .30f : 0; me.firstTo = fight ? .60f : 0; me.secondTo = m == "fury" ? .68f : 0; me.fade = m == "quiet" ? .45f : fight ? .9f : .18f; if (fight) me.duckTo = 1;
         if (fight && !me.first.isPlaying) { double at = AudioSettings.dspTime + .08; me.first.PlayScheduled(at); me.second.PlayScheduled(at); }     // the two layers start on the same sample and stay together
     }
     /// Holds the music back for a moment, for the bolt.

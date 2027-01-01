@@ -114,3 +114,9 @@ save('hit_core', hall(mix((0, 1.6, burst(.16, 300, 2600, .001, .035)), (0, 2.8, 
 save('glint', hall(mix((0, 1, metal(1568, .9, BAR, .22, .55)), (.05, .7, metal(2349, .8, BAR, .20, .5))), .4), .45)
 save('crack', hall(mix((0, 4, thump(110, 32, .8, .18)), (0, 2.4, burst(.35, 250, 3200, .001, .07)), *[(at, .8, burst(.09, 500, 3600, .001, .016)) for at in rng.uniform(.02, .75, 18)]), .32), .96)
 t = T(.5); gate_ = np.repeat(rng.random(50) > .42, int(.01 * SR))[:len(t)]; save('zap', filt((np.sign(np.sin(2 * np.pi * 100 * t)) * .5 + noise(.5)) * gate_, 900, 8000) * env(t, .002, .13), .55)
+
+# 0.5: the lab. A polisher's running brush, the punch clock, a found bolt and paper
+n = 3 * SR; t = T(4); whirr = sum(np.sin(2 * np.pi * f * t + .4 * np.sin(2 * np.pi * 7 * t)) * a for f, a in ((118, 1), (236, .5), (354, .35), (590, .2), (1180, .08))); br = filt(noise(4), 700, 4200) * (.55 + .45 * np.sin(2 * np.pi * 9 * t) ** 2); x = filt(whirr * .5 + br * .8, 90, 4600); fade = np.linspace(0, 1, SR); y = x[:n].copy(); y[:SR] = y[:SR] * fade + x[n:n + SR] * (1 - fade); save('brush', y, .5, True)
+save('punch', hall(mix((0, 1.4, burst(.05, 900, 5200, .0005, .008)), (.05, 3.2, thump(190, 70, .3, .05)), (.055, .8, metal(520, .5, PLATE, .08)), (.19, .8, burst(.05, 1200, 6000, .0005, .007)), (.24, .55, metal(1975, 1.4, BELL, .42, .5))), .18), .85)
+save('pickup', hall(mix((0, .8, metal(988, .8, BAR, .16, .5)), (.09, .8, metal(1319, .9, BAR, .20, .5)), (.19, .9, metal(1976, 1.2, BELL, .36, .5))), .4), .55)
+save('paper', filt(noise(.34), 1400, 8000) * (env(T(.34), .01, .05) + .7 * np.roll(env(T(.34), .01, .06), int(.13 * SR))), .4)
