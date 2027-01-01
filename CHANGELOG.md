@@ -1,6 +1,6 @@
 # Changelog
 
-## Boltwatch 0.8 (January 1, 2027)
+## Boltwatch 0.8 (January 2, 2027)
 
 **Two heroes**
 - Choose a woman or a man when you begin, both in their mid twenties and new from head to boots. They play the same and have their own voices. The choice can be changed in the settings at any time.
@@ -12,7 +12,7 @@
 - Bolts from an older save are kept, each worth what a level costs.
 
 **Things break**
-- Bottles, jars, cups, plates, vases, pots, tins, buckets, tin toys, fruit, crates and kegs, in the lab and all over the city, 22 kinds in all. Glass shatters, clay cracks, tins get a dent and fly, fruit bursts, crates come apart and drop what stood on them. Swings, rolls, the jolt and robots all do it.
+- Bottles, jars, cups, plates, vases, pots, tins, buckets, tin toys, fruit, crates and kegs, in the lab and all over the city, 23 kinds in all. Glass shatters, clay cracks, tins get a dent and fly, fruit bursts, crates come apart and drop what stood on them. Swings, rolls, the jolt and robots all do it.
 - The four market stalls have their own goods: fruit, sodas, pottery and souvenirs.
 
 **Solid things are solid**
