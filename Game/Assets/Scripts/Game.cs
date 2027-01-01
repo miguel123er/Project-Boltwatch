@@ -21,7 +21,7 @@ public class Game : MonoBehaviour
     void Enter(Mode m)
     {
         mode = m; story = m == Mode.Story; hero.foe = rig.foe = mason; hero.locked = false; lab.SetActive(story); if (!story) { Traits.Fitted = new int[Traits.Count]; world.Tick(hero.Pos, 0); hero.Rest(); hero.Place(new Vector3(0, .03f, -8.9f), 0); rig.yaw = 0; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0); Sound.Mood("dread"); return; }
-        Traits.Fitted = Save.Now.fitted; var at = Of(Save.Now.place == 0 ? "wake" : "clock"); float yaw = at.transform.eulerAngles.y; if (at.kind == "clock") yaw += 180; hero.Place(at.transform.position + Vector3.up * .03f, yaw); hero.Rest(); rig.yaw = yaw; rig.pitch = 12; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0);
+        Traits.Fitted = Save.Now.fitted; var at = Of(Save.Now.place == 0 ? "wake" : "clock"); float yaw = at.transform.eulerAngles.y; hero.Place(at.transform.position + Vector3.up * .03f, yaw); hero.Rest(); rig.yaw = yaw; rig.pitch = 12; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0);
         foreach (var s in spots) { s.done = (s.kind == "hatch" || s.kind == "bolt") && Save.Now.Has(s.title); if (s.thing) s.thing.SetActive(!s.done); if (s.kind == "radio" && !s.voice) s.voice = Sound.Radio(s.transform); } Sound.Mood("lab");
     }
     Spot Of(string kind) { foreach (var s in spots) if (s.kind == kind) return s; throw new System.Exception("No spot " + kind); }
@@ -61,7 +61,7 @@ public class Game : MonoBehaviour
 
     void ClockIn(Spot s)
     {
-        Sound.At("punch", s.transform.position + Vector3.up * 1.4f, .9f); hero.Rest(); Save.Now.place = 1; Save.Now.seconds += time; time = 0; foreach (var p in polishers) p.Return(); Save.Write(); Stats.Journey("clock", this); state = State.Clock; since = 0; pick = 0; reading = null; if (bot) bot.Note("clocked in");
+        Sound.At("punch", s.transform.position + Vector3.up * 1.4f, .9f); hero.Rest(); Save.Now.place = 1; Save.Now.seconds += time; time = 0; foreach (var p in polishers) p.Return(); Save.Write(); if (Save.Unsaved) Say("The game could not save. Is the disk full?", 8); Stats.Journey("clock", this); state = State.Clock; since = 0; pick = 0; reading = null; if (bot) bot.Note("clocked in");
     }
     /// Moves a bolt in or out of a stat.
     public void Fit(int i, int by)
@@ -115,7 +115,7 @@ public class Game : MonoBehaviour
             hud.Card("The floor is quiet", (story ? "You can see the sky. This build ends here.\n" + (first ? "You take two city bolts from its chest.\n\n" : "\n") : "") + $"Time  {(int)time / 60}:{(int)time % 60:00}        Tries  {tries}        Perfect blocks  {hero.parries}        Hits taken  {hero.hitsTaken}\n\n{K("T", "Y")}  Fight again", a); var k = Keyboard.current; if (!bot && since > 2 && (k != null && k.tKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { Again(false); return; }
         }
         Target(); if (story && state == State.Play) Around(pad, dt);
-        if (pad.lockOn) hero.locked = !hero.locked && CanLock; hero.pad = state == State.Lost || state == State.Clock ? new Pad() : pad; hero.Tick(dt); if (!story || hero.Pos.z > -38) mason.Tick(dt); if (story) foreach (var p in polishers) if (p.isActiveAndEnabled) p.Tick(dt); rig.Tick(pad, dt); if (story) { world.Tick(hero.Pos, dt); hero.Wet = world.now.name == "Hall" && hero.Pos.y < -.12f; hud.Small(rig.cam, polishers, state == State.Play); } else hero.Wet = hero.Pos.y < -.12f;
+        if (pad.lockOn) hero.locked = !hero.locked && CanLock; hero.pad = state == State.Lost || state == State.Clock ? new Pad() : pad; hero.Tick(dt); if (!story || hero.Pos.z > -38) mason.Tick(dt); if (story) foreach (var p in polishers) if (p.isActiveAndEnabled) p.Tick(dt); rig.Tick(pad, dt); if (story) { world.Tick(hero.Pos, dt); World.Ground(hero, polishers); hero.Wet = world.now.name == "Hall" && hero.Pos.y < -.12f; hud.Small(rig.cam, polishers, state == State.Play); } else hero.Wet = hero.Pos.y < -.12f;
         entrance.position = Vector3.MoveTowards(entrance.position, doorShut + Vector3.up * (door ? 3.5f : 0), dt * (door ? 1.5f : 5)); hud.Note(reading ? reading.title : "", reading ? reading.text : "", dt); if (state == State.Play) Stats.Tick(pad, dt, Time.unscaledDeltaTime);
         hud.Tick(hero, mason, mason.awake && !mason.Gone, state == State.Play, Line(dt), dt);
     }

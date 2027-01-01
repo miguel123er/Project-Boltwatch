@@ -49,7 +49,7 @@ public class Save
     public bool Has(string what) => Array.IndexOf(done, what) >= 0;
     public void Add(string what) { if (Has(what)) return; Array.Resize(ref done, done.Length + 1); done[done.Length - 1] = what; }
     public static bool Exists => OnDisk && System.IO.File.Exists(File);
-    static bool unsaved;
+    static bool unsaved; public static bool Unsaved => unsaved;
     public static void Fresh() { Now = new Save(); Traits.Fitted = Now.fitted; }
     public static void Load()
     {

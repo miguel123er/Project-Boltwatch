@@ -1,5 +1,11 @@
 # Changelog
 
+## Next build (not built yet)
+
+- Soft shadows under the hero and the Polishers in the lab, so nobody seems to float.
+- After Continue the camera starts in the open room, looking at the clock.
+- The game says so when it can't save.
+
 ## Boltwatch 0.5 (January 1, 2027)
 
 **The way in**

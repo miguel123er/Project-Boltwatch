@@ -26,7 +26,7 @@ Shader "Boltwatch/PixelLit"
             float4 _BaseMap_ST; half4 _Color; half4 _Emission; half4 _Flash; half _Cutoff; half _Baked; half _Cull; half _Solid; half4 _Rim; half _Mark; half _Near;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-        half4 _AmbSky, _AmbSide, _AmbGround; float4 _HeroAt;
+        half4 _AmbSky, _AmbSide, _AmbGround; float4 _HeroAt; float4 _Under[8];
         // Anything that gets between the camera and the hero thins out into pixels
         void SeeThrough(float3 w, float4 pos)
         {
@@ -68,7 +68,9 @@ Shader "Boltwatch/PixelLit"
                 float3 n = normalize(i.n) * (front ? 1 : -1);
                 half ao = lerp(1, lerp(0.38, 1, i.col.r), _Baked);
                 half3 amb = n.y > 0 ? lerp(_AmbSide.rgb, _AmbSky.rgb, n.y) : lerp(_AmbSide.rgb, _AmbGround.rgb, -n.y);
-                half3 light = amb * ao;
+                half3 light = amb * ao; half shade = 1;
+                // Lamps cast no shadows below the hall, so a soft dark spot on the floor holds everyone to the ground
+                if (_HeroAt.y < .9 && n.y > .7) for (int s = 0; s < 8; s++) { float3 g = i.w - _Under[s].xyz; if (abs(g.y) < .3) { half k0 = 1 - saturate(length(g.xz) / max(_Under[s].w, .001)); shade *= 1 - .72 * k0 * k0 * (3 - 2 * k0); } }
                 Light m = GetMainLight(TransformWorldToShadowCoord(i.w));
                 light += m.color * (saturate(dot(n, m.direction)) * m.shadowAttenuation);
                 #if defined(_ADDITIONAL_LIGHTS)
@@ -76,7 +78,7 @@ Shader "Boltwatch/PixelLit"
                 for (uint k = 0; k < count; k++) { Light l = GetAdditionalLight(k, i.w); light += l.color * (l.distanceAttenuation * saturate(dot(n, l.direction) * 0.85 + 0.15)) * ao; }
                 #endif
                 // A thin edge of daylight, so fighters stand out from the dark hall
-                half rim = 1 - saturate(dot(n, normalize(GetCameraPositionWS() - i.w))); light += _Rim.rgb * (rim * rim * rim * saturate(n.y * .6 + .7));
+                half rim = 1 - saturate(dot(n, normalize(GetCameraPositionWS() - i.w))); light *= shade; light += _Rim.rgb * (rim * rim * rim * saturate(n.y * .6 + .7));
                 half3 c = t.rgb * light + _Emission.rgb + _Flash.rgb;
                 return half4(MixFog(c, i.fog), 1);
             }
