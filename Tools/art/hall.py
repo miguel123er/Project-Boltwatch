@@ -315,13 +315,15 @@ def overgrowth():
             x += g.uniform(-.4, .4); L = g.uniform(2.2, 4.4); z = SPRING + g.uniform(-.25, .1)
             if k in (0, 4) and abs(x) < 2.1: L = min(L, 1.9)
             if g.random() < .84: card(f'ivy{g.integers(2)}', out * (WALL - .44) + tan * x + Ua * z, tan, -Ua, 2.0, L, -out * g.uniform(.05, .2))
-            if g.random() < .5: card(f'ivy{g.integers(2)}', out * (WALL - .10) + tan * (x + .5) + Ua * (z - g.uniform(1.0, 3.0)), tan, -Ua, 1.7, g.uniform(1.6, 2.8), -out * .08)
+            if g.random() < .5:
+                n, low, L2 = g.integers(2), g.uniform(1.0, 3.0), g.uniform(1.6, 2.8)
+                if k not in (0, 4) or abs(x + .5) > 2.6: card(f'ivy{n}', out * (WALL - .10) + tan * (x + .5) + Ua * (z - low), tan, -Ua, 1.7, L2, -out * .08)      # none in front of a doorway, where it would hang from nothing
         for _ in range(7):
             x = g.uniform(-half + .8, half - .8)
             if k in (0, 4) and abs(x) < 2.2: continue
             fern_at(out * (WALL - .34 - g.uniform(0, .2)) + tan * x + Ua * .22, g.uniform(.7, 1.25), g)
     for a, h, L in ((30, 8.9, 4.2), (62, 8.4, 3.6), (75, 8.7, 4.6), (118, 9.1, 3.4), (15, 9.3, 3.6), (200, 9.6, 3.2), (330, 9.4, 3.8)):
-        p = aim(a, 0) * 8.55 + Ua * h
+        up_ = {30: 1.2, 62: 1.3, 75: 1.3, 118: 1.1, 15: 1.0}.get(a, 0); p = aim(a, 0) * 8.55 + Ua * (h + up_); L += up_ * .8      # up to where the vault is
         for j in range(3): b = g.uniform(0, 180); card(f'ivy{j % 2}', p + np.array([g.normal(0, .4), g.normal(0, .4), g.uniform(-.3, .3)]), aim(b, 0), -Ua, 1.9, L * g.uniform(.7, 1.05))
     for a, r in ((50, 10.1), (55, 10.7), (101, 10.2), (108, 10.9), (-60, 10.3), (-66, 10.9), (146, 10.4), (152, 11), (20, 11), (-20, 10.9), (172, 10.8), (196, 10.8), (238, 10.6), (262, 11.1)): fern_at(aim(a, 0) * r + Ua * (-.05), g.uniform(.9, 1.4), g)
 
