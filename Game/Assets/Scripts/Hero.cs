@@ -78,7 +78,7 @@ public class Hero : Actor
                 if (t >= cur.Free) Free(); break;
             case Act.Unbolt:
                 // Settle into place in front of the robot, then heave
-                var spot = job ? job.position : foe.Pos + foe.transform.forward * foe.Grip; if (t < .3f) { var d = Flat(spot - Pos); cc.Move(d * Mathf.Min(1, dt * 12)); Turn(job ? job.forward : foe.Pos - Pos, 720 * dt); }
+                var beside = job ? Vector3.zero : foe.transform.right * foe.Aside; var spot = job ? job.position : foe.Pos + beside + foe.transform.forward * foe.Grip; if (t < .3f) { var d = Flat(spot - Pos); cc.Move(d * Mathf.Min(1, dt * 12)); Turn(job ? job.forward : foe.Pos + beside - Pos, 720 * dt); }
                 foreach (var h in cur.heaves) if (Crossed(h)) { Sound.At("ratchet", Pos + transform.forward, .9f, .9f + h * .2f); rig.Shake(.12f); FX.Sparks(Along("weapon", .8f), 5); }
                 if (Crossed(cur.pop)) { rig.Shake(.5f); rig.Punch(6); if (job) { var done = Pulled; Pulled = null; done?.Invoke(); } }
                 if (t >= cur.Free) { job = null; Free(); } break;

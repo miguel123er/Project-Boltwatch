@@ -21,7 +21,7 @@ public abstract class Foe : Actor
     public abstract float Incoming { get; }
 
     /// How close the hero may stand, how far from it the wrench reaches its bolt, how long its body lies on the floor, and how far the fight may move from its middle (0: anywhere).
-    public virtual float Bulk => 1.85f; public virtual float Grip => 2.15f; public virtual float Lying => 1.9f; public virtual float Arena => 0; public virtual Vector3 Middle => Pos;
+    public virtual float Bulk => 1.85f; public virtual float Grip => 2.15f; /* how far beside its middle the bolt sits while it is down */ public virtual float Aside => 0; public virtual float Lying => 1.9f; public virtual float Arena => 0; public virtual Vector3 Middle => Pos;
 
     public abstract void Tick(float dt);
     public abstract bool Touch(Vector3 a, Vector3 b, float r, out Vector3 at, out string what);

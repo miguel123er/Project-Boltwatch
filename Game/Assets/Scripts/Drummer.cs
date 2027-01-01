@@ -5,7 +5,7 @@ public class Drummer : Small
 {
     const float Speed = 9, Far = 7.5f; float wave = -1, lastBeat; bool spent = true; Vector3 middle, lastTip, lastGrip; int swings; TrailRenderer trail; LineRenderer ring; AnimationCurve even;
     public override string Called => "drummer";
-    public override float Grip => 1.58f;
+    public override float Grip => 1.58f; public override float Aside => .17f;
     public override bool Recovering => mind == Mind.Attack && t > (cur.name == "boom" ? cur.impact + .15f : cur.active[1] + .05f) || mind == Mind.Flinch || mind == Mind.Back;
     public override float Incoming
     {
