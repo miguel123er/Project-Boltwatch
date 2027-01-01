@@ -62,10 +62,21 @@ public static class Build
         var imp = (ModelImporter)AssetImporter.GetAtPath(path); foreach (var kv in mats) imp.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), kv.Key), kv.Value); imp.SaveAndReimport();
     }
 
+    /// Movements from a bought pack, already fitted to our skeleton, live only on the PC that builds the game: one .anim per movement and a timing file.
+    /// Where one has the same name as ours it takes its place. Without the folder the game builds with our own.
+    const string Fitted = "Assets/Packs/";
+    static TextAsset Timing(string who)
+    {
+        var ours = AssetDatabase.LoadAssetAtPath<TextAsset>(Who + who + "Clips.json"); var theirs = AssetDatabase.LoadAssetAtPath<TextAsset>(Fitted + who + "/clips.json"); if (!theirs) return ours;
+        var all = ClipSet.Load(ours).clips.ToDictionary(k => k.name); foreach (var k in ClipSet.Load(theirs).clips) all[k.name] = k;
+        var path = Gen + who + "Timing.json"; System.IO.File.WriteAllText(path, JsonUtility.ToJson(new ClipSet { clips = all.Values.ToArray() }, true)); AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport); return AssetDatabase.LoadAssetAtPath<TextAsset>(path);
+    }
+
     static RuntimeAnimatorController Controller(string who)
     {
         var path = Gen + who + ".controller"; AssetDatabase.DeleteAsset(path); var c = AnimatorController.CreateAnimatorControllerAtPath(path); foreach (var n in new[] { "X", "Z", "Speed", "Pace" }) c.AddParameter(new AnimatorControllerParameter { name = n, type = AnimatorControllerParameterType.Float, defaultFloat = n == "Pace" ? 1 : 0 });
-        var clips = AssetDatabase.LoadAllAssetsAtPath(Who + who + ".fbx").OfType<AnimationClip>().Where(a => !a.name.StartsWith("__")).ToDictionary(a => a.name); var data = ClipSet.Load(AssetDatabase.LoadAssetAtPath<TextAsset>(Who + who + "Clips.json")); var sm = c.layers[0].stateMachine;
+        var clips = AssetDatabase.LoadAllAssetsAtPath(Who + who + ".fbx").OfType<AnimationClip>().Where(a => !a.name.StartsWith("__")).ToDictionary(a => a.name); var data = ClipSet.Load(Timing(who)); int fitted = 0;
+        foreach (var k in data.clips) { var a = AssetDatabase.LoadAssetAtPath<AnimationClip>(Fitted + who + "/" + k.name + ".anim"); if (a) { clips[k.name] = a; fitted++; } } Debug.Log($"FITTED {who} {fitted} of {data.clips.Length} movements from the pack"); var sm = c.layers[0].stateMachine;
         foreach (var k in data.clips) { if (!clips.TryGetValue(k.name, out var a)) throw new Exception(who + " has no animation " + k.name); if (Mathf.Abs(a.length - k.length) > .04f) Debug.LogWarning($"CLIP LENGTH {who} {k.name}: animation {a.length:0.000}, timing {k.length:0.000}"); var s = sm.AddState(k.name); s.motion = a; s.writeDefaultValues = true; }
         float V(string n) => data[n].speed;
         BlendTree Tree(string n, BlendTreeType type) { var s = c.CreateBlendTreeInController(n, out var t, 0); t.blendType = type; t.useAutomaticThresholds = false; s.speedParameterActive = true; s.speedParameter = "Pace"; return t; }
@@ -73,7 +84,7 @@ public static class Build
         {
             var m = Tree("Move", BlendTreeType.Simple1D); m.blendParameter = "Speed"; m.AddChild(clips["idle"], 0); m.AddChild(clips["walk"], V("walk")); m.AddChild(clips["run"], V("run")); m.AddChild(clips["sprint"], V("sprint"));
             var f = Tree("Strafe", BlendTreeType.FreeformCartesian2D); f.blendParameter = "X"; f.blendParameterY = "Z"; f.AddChild(clips["idle"], Vector2.zero);
-            foreach (var g in new[] { "walk", "jog" }) { f.AddChild(clips[g], new Vector2(0, V(g))); f.AddChild(clips[g + "_back"], new Vector2(0, -V(g + "_back"))); f.AddChild(clips[g + "_left"], new Vector2(-V(g + "_left"), 0)); f.AddChild(clips[g + "_right"], new Vector2(V(g + "_right"), 0)); } sm.defaultState = sm.states.First(s => s.state.name == "Move").state;
+            foreach (var g in new[] { "walk", "jog" }) { f.AddChild(clips[g], new Vector2(0, V(g))); f.AddChild(clips[g + "_back"], new Vector2(0, -V(g + "_back"))); f.AddChild(clips[g + "_left"], new Vector2(-V(g + "_left"), 0)); f.AddChild(clips[g + "_right"], new Vector2(V(g + "_right"), 0)); foreach (var (d, x, z) in new[] { ("_fl", -1, 1), ("_fr", 1, 1), ("_bl", -1, -1), ("_br", 1, -1) }) if (clips.ContainsKey(g + d)) f.AddChild(clips[g + d], new Vector2(x, z) * (.7071f * V(g + d))); } sm.defaultState = sm.states.First(s => s.state.name == "Move").state;
         }
         else { var f = Tree("Walk", BlendTreeType.FreeformCartesian2D); f.blendParameter = "X"; f.blendParameterY = "Z"; f.AddChild(clips["idle"], Vector2.zero); f.AddChild(clips["walk"], new Vector2(0, V("walk"))); f.AddChild(clips["walk_back"], new Vector2(0, -V("walk_back"))); f.AddChild(clips["walk_left"], new Vector2(-V("walk_left"), 0)); f.AddChild(clips["walk_right"], new Vector2(V("walk_right"), 0)); sm.defaultState = sm.states.First(s => s.state.name == "work").state; }
         return c;
@@ -83,7 +94,7 @@ public static class Build
     {
         var g = new GameObject(who); g.SetActive(false); g.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); var cc = g.AddComponent<CharacterController>(); cc.radius = radius; cc.height = height; cc.center = Vector3.up * (height / 2 + .02f); cc.stepOffset = .45f; cc.slopeLimit = 60; cc.skinWidth = .03f; cc.minMoveDistance = 0;
         var v = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Who + who + ".fbx")); v.transform.SetParent(g.transform, false); var an = v.GetComponent<Animator>(); if (!an) an = v.AddComponent<Animator>(); an.runtimeAnimatorController = rc; an.applyRootMotion = false;
-        foreach (var s in v.GetComponentsInChildren<SkinnedMeshRenderer>()) { s.sharedMaterials = s.sharedMaterials.Select(m => Skin.Contains(m.name) ? AssetDatabase.LoadAssetAtPath<Material>(Gen + m.name + "_worn.mat") : m).ToArray(); s.updateWhenOffscreen = true; s.quality = SkinQuality.Bone4; } var a = g.AddComponent<T>(); a.anim = an; a.maxHealth = health; a.clipData = AssetDatabase.LoadAssetAtPath<TextAsset>(Who + who + "Clips.json"); g.SetActive(true); return a;
+        foreach (var s in v.GetComponentsInChildren<SkinnedMeshRenderer>()) { s.sharedMaterials = s.sharedMaterials.Select(m => Skin.Contains(m.name) ? AssetDatabase.LoadAssetAtPath<Material>(Gen + m.name + "_worn.mat") : m).ToArray(); s.updateWhenOffscreen = true; s.quality = SkinQuality.Bone4; } var a = g.AddComponent<T>(); a.anim = an; a.maxHealth = health; a.clipData = Timing(who); g.SetActive(true); return a;
     }
 
     static Material Effect(string name, Texture2D tex, Color c, bool add, bool shaft = false) { var m = new Material(Shader.Find("Boltwatch/Glow")) { name = name }; if (tex) m.SetTexture("_MainTex", tex); m.SetColor("_Color", c); m.SetFloat("_Dst", add ? 1 : 10); m.SetFloat("_Shaft", shaft ? 1 : 0); return Save(m, name + ".mat"); }

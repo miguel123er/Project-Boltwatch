@@ -21,4 +21,5 @@ public class ClipSet
     Dictionary<string, Clip> map;
     public static ClipSet Load(TextAsset a) { var s = JsonUtility.FromJson<ClipSet>(a.text); s.map = new Dictionary<string, Clip>(); foreach (var c in s.clips) s.map[c.name] = c; return s; }
     public Clip this[string n] => map[n];
+    public bool Has(string n) => map.ContainsKey(n);
 }
