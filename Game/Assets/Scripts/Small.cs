@@ -72,6 +72,10 @@ public abstract class Small : Foe
         if (cc.enabled) Move(planar, dt); Done(dt);
     }
     protected virtual void Done(float dt) { }
+    /// Another post, for tests.
+    public void Shift(Vector3 at, float yaw) { cc.enabled = false; transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; post = at; }
+    /// Robots that are after somebody don't walk around a crate.
+    void OnControllerColliderHit(ControllerColliderHit hit) { if (awake && !Ending && hit.normal.y < .5f && hit.collider.TryGetComponent<Breakable>(out var thing)) thing.Break(Pos + Vector3.up * .5f, 2.4f); }
 
     /// The rooms with a punch clock are quiet: nobody at work takes notice of who is in there.
     public static bool Haven;

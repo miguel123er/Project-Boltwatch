@@ -3,10 +3,11 @@ One coordinate system with hall.py: x right, y towards the gate, z up. Lamps, ro
 import sys, json
 import hall as H
 from hall import *
+import props as PR
 
 Z = -5.4                                    # the lab's floor
 rng = np.random.default_rng(1951); H.rng = rng
-info = {'lamps': [], 'spots': [], 'foes': [], 'route': [], 'rooms': []}
+info = {'lamps': [], 'spots': [], 'foes': [], 'route': [], 'rooms': [], 'props': []}
 rooms = []
 P3 = lambda x, y, z=0.0: np.array([x, y, Z + z], float)
 
@@ -21,7 +22,41 @@ def finish(name, lo, hi):
     o = [join(H.parts[:], 'Room_' + name)]; H.parts.clear(); rooms.extend(o)
     for lst, n in ((H.decals, 'Decals_'), (H.growing, 'Growth_')):
         if lst: join(lst[:], n + name); lst.clear()
-    info['rooms'].append(dict(name=name, lo=list(map(float, lo)), hi=list(map(float, hi))))
+    [p.setdefault('room', name) for p in info['props']]; info['rooms'].append(dict(name=name, lo=list(map(float, lo)), hi=list(map(float, hi))))
+
+
+deal = np.random.default_rng(24)            # its own dice: small things turn without moving anything else
+def prop(kind, at, yaw=None, scale=1.0, pitch=0, roll=0):
+    """Something small that breaks (props.py). The game puts a real one here; previews and the baked shadows get a copy."""
+    R = body(deal.uniform(0, 360) if yaw is None else yaw, pitch, roll); at = np.array(at, float); r3 = lambda v: [round(float(x), 4) for x in v]; info['props'].append(dict(kind=kind, at=r3(at), fwd=r3(R @ Fa), up=r3(R @ Ua), scale=float(scale)))
+    o = bpy.data.objects.new('PROP_' + kind, PR.whole(kind)); M = np.eye(4); M[:3, :3] = ROT @ R @ ROT.T * scale; M[:3, 3] = ROT @ at; o.matrix_world = Matrix(M.tolist()); bpy.context.scene.collection.objects.link(o)
+def clear_props(): [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.name.startswith('PROP_')]
+
+
+SIZE = {'orange': (.088, .082), 'mango': (.104, .12), 'papaya': (.14, .24), 'melon': (.31, .25), 'coconut': (.14, .15), 'pineapple': (.15, .15), 'banana': (.20, .07), 'bottle': (.088, .30), 'amber': (.09, .22), 'jar': (.14, .21)}
+def filled(at, yaw, kind, n, pitch=0):
+    """An open crate with fruit or bottles in it."""
+    prop('box', at, yaw, pitch=pitch); R = body(yaw, pitch, 0); G = lambda x, y, z: np.array(at, float) + R @ np.array([x, y, z], float); w, h = SIZE[kind]; lying = kind in ('papaya', 'pineapple'); W, D = .55, .37; nx, ny = max(1, int(W / w)), max(1, int(D / (w if not lying else .34)))
+    for k in range(n):
+        lay, q = divmod(k, nx * ny); i, j = q % nx, q // nx; x, y = (i + .5) * W / nx - W / 2, (j + .5) * D / ny - D / 2; z = .026 + lay * (w if lying else h) * .86 + (w / 2 if lying else 0)
+        if lay: x, y = x * .8, y * .6
+        stands = kind in ('bottle', 'amber', 'jar'); prop(kind, G(x, y - (.15 if lying else 0), z), yaw + deal.uniform(-12, 12) if lying or stands else None, 1 if stands else deal.uniform(.92, 1.06), 90 if lying else pitch if stands else deal.uniform(-25, 25))
+
+
+def heaped(at, kind, n, r):
+    """Fruit piled up on a plate or a counter: rings that grow smaller towards the top."""
+    w, h = SIZE[kind]; z, left, at = 0.0, n, np.array(at, float)
+    while left > 0 and r > -.01:
+        m = min(left, max(1, int(2 * math.pi * r / w / 1.02))) if r > w * .55 else 1; a0 = deal.uniform(0, 360)
+        for i in range(m): prop(kind, at + aim(a0 + 360 * i / m, 0) * (r if m > 1 else 0) + Ua * z, None, deal.uniform(.94, 1.05), deal.uniform(-20, 20))
+        left -= m; z += h * .72; r -= w * .58
+
+
+def boards(G, yaw, w, d, zs, h, px, py, t=.05, name='COL_metal'):
+    """What stops you at a shelf: its boards and its posts, not the air between them."""
+    for z, th in zs: col((w, d, th), G(0, 0, z), yaw, name=name)
+    for x in (-px, px):
+        for y in (-py, py): col((t, t, h), G(x, y, h / 2), yaw, name=name)
 
 
 def loose(name, before):
@@ -188,7 +223,7 @@ def console(at, yaw, lit=True):
     for i, (x, z, r) in enumerate(((-.55, 1.27, .12), (-.22, 1.27, .12), (.14, 1.31, .075), (.36, 1.31, .075), (.14, 1.12, .075), (.36, 1.12, .075))): dial(G(x, .125 + (z - 1.2) * .25, z), f, r)
     for i in range(7): c = G(-.62 + .2 * i, -.12, .915); keep(lathe('k', [(.030, 0), (.030, .02), (.022, .045)], c, Ua, 'rust' if i % 3 else 'leather', 12))
     if lit: keep(ball('l', G(.62, .125, 1.24), .026, 'lamp_warm', seg=12)); keep(lathe('bezel', [(.026, -.01), (.040, -.01), (.040, .012), (.026, .016)], G(.62, .125, 1.24), f, 'steel', 14))
-    col((1.7, .8, 1.5), G(0, .05, .75), yaw)
+    col((1.7, .8, .95), G(0, .05, .47), yaw, name='COL_metal'); col((1.66, .30, .62), G(0, .24, 1.22), yaw, name='COL_metal')
 
 
 def copy(o, at, yaw=0, pitch=0, roll=0): n = bpy.data.objects.new('c', o.data.copy()); bpy.context.collection.objects.link(n); return keep(place(n, at, yaw, pitch, roll))
@@ -233,7 +268,7 @@ def bookcase(at, yaw, w=1.5, h=2.35, full=.92):
         z = .105 + i * (h - .12) / n
         if rng.random() < .16: part((.22, .18, .16), G(-.3 * w, -.17, z + .08), 'patina', yaw, bev=.03); books(G, -.1 * w, w / 2 - .05, -.16, z, yaw, .27, full)
         else: books(G, -w / 2 + .05, w / 2 - .05, -.16, z, yaw, .27, full)
-    col((w + .1, .40, h), G(0, -.18, h / 2), yaw)
+    col((w + .1, .40, h), G(0, -.18, h / 2), yaw, name='COL_wood')
 
 
 def bunks(at, yaw):
@@ -247,7 +282,7 @@ def bunks(at, yaw):
         part((1.96, .80, .16), G(0, -.49, z + .06), 'rag', yaw, bev=.05); part((1.42, .86, .14), G(.26, -.50, z + .115), m, yaw, bev=.05); part((1.40, .03, .22), G(.26, -.925, z + .02), m, yaw, bev=.01); part((.42, .56, .13), G(-.74, -.49, z + .19), 'eyewhite', yaw + rng.uniform(-6, 6), bev=.055)
     for x in (.52, .86): keep(rod('l', G(x, -.97, .02), G(x, -.93, 1.72), .020, 'steel', seg=8))
     for i in range(5): keep(rod('l', G(.52, -.96, .28 + .28 * i), G(.86, -.96, .28 + .28 * i), .016, 'steel', seg=8))
-    col((2.1, .95, 1.9), G(0, -.49, .95), yaw)
+    col((2.1, .95, 1.9), G(0, -.49, .95), yaw, name='COL_metal')
 
 
 def rack(at, yaw, state=0, grow=1.0):
@@ -262,16 +297,16 @@ def rack(at, yaw, state=0, grow=1.0):
         for k in range(4):
             p = G(-.58 + .385 * k + rng.uniform(-.06, .06), rng.uniform(-.08, .08), z + .08)
             if rng.random() < .78 * grow: fern_at(p, rng.uniform(.34, .56), rng)
-            elif rng.random() < .6: keep(ball('cab', p + Ua * .06, .10, 'moss', squash=(1, 1, .8), seg=12))
+            elif rng.random() < .6: prop(('papaya', 'melon', 'mango')[(i + k) % 3], p + Ua * .03, None, .8 if (i + k) % 3 != 1 else .62, 75 if (i + k) % 3 == 0 else 20)
         if grow > .6 and rng.random() < .8: card(f'ivy{i % 2}', G(rng.uniform(-.5, .5), -.31, z + .12), aim(yaw + 90, 0), -Ua, .8, rng.uniform(.5, .75), -aim(yaw, 0) * .05)
         t = z + .66; on = state == 1 and i == 1; keep(rod('tube', G(-.70, 0, t), G(.70, 0, t), .030, 'lamp' if on else 'lamp_dead', seg=10)); part((1.5, .16, .03), G(0, 0, t + .05), 'enamel_small', yaw, bev=.01)
         if on: lamp(G(0, -.55, t - .1), PALE, 1.1, 4.5)
-    col((1.75, .66, 2.5), G(0, 0, 1.25), yaw)
+    boards(G, yaw, 1.64, .60, [(z, .22) for z in (.32, 1.08, 1.84)] + [(2.48, .08)], 2.5, .78, .26)
 
 
 def toppled(at, yaw):
     """One of them, pulled over: the soil has run out and grown on."""
-    b0 = len(H.parts); g0 = len(growing); rack((0, 0, 0), 0, 0, .0); o = join(H.parts[b0:], 'fallen'); del H.parts[b0:]; keep(place(o, np.array(at, float) + Ua * .34, yaw, 90)); c0 = cols.pop(); bpy.data.objects.remove(c0); G = turn(at, yaw); col((1.7, 2.5, .8), G(0, 1.25, .4), yaw)
+    b0 = len(H.parts); g0 = len(growing); c0 = len(cols); k0 = len(info['props']); rack((0, 0, 0), 0, 0, .0); o = join(H.parts[b0:], 'fallen'); del H.parts[b0:]; keep(place(o, np.array(at, float) + Ua * .34, yaw, 90)); [bpy.data.objects.remove(c) for c in cols[c0:]]; del cols[c0:]; G = turn(at, yaw); col((1.7, 2.5, .8), G(0, 1.25, .4), yaw)
     for x, y, r in ((-.9, 1.5, .34), (.95, .8, .30), (.8, 2.2, .26)): moss_pad(G(x, y, .02), r, 4, .4)
     for x, y, s in ((-1.05, 1.4, .7), (1.1, .9, .6), (.3, 2.75, .55), (0, 1.3, 1.2)): fern_at(G(x, y, .02 if s < 1 else .35), s, rng)
 
@@ -286,8 +321,8 @@ def little_tree(at):
     for i in range(6): fern_at(a + aim(60 * i + 20, 0) * .55 + Ua * .40, .36, rng)
 
 
-def stool(at, mat='leather'): keep(lathe('st', [(.20, 0), (.20, .02), (.03, .05), (.03, .42), (.17, .44), (.19, .47), (.17, .51), (.04, .52)], at, Ua, mat, 20)); col((.34, .34, .5), np.array(at, float) + Ua * .25)
-def cup(at): keep(lathe('cup', [(.028, 0), (.042, .01), (.048, .09), (.040, .09), (.030, .02)], at, Ua, 'eyewhite', 14))
+def stool(at, mat='leather'): keep(lathe('st', [(.20, 0), (.20, .02), (.03, .05), (.03, .42), (.17, .44), (.19, .47), (.17, .51), (.04, .52)], at, Ua, mat, 20)); col((.34, .34, .5), np.array(at, float) + Ua * .25, name='COL_wood')
+def cup(at): prop('cup', at)
 
 
 def lockers(at, yaw, n=3, open_=()):
@@ -296,11 +331,12 @@ def lockers(at, yaw, n=3, open_=()):
         x = (i - (n - 1) / 2) * .52; part((.50, .50, 1.86), G(x, 0, 1.0), 'enamel_small', yaw, bev=.05); part((.50, .48, .08), G(x, 0, .05), 'steel', yaw, bev=.01)
         for z in (1.55, 1.62, 1.69): part((.26, .02, .025), G(x, -.255, z), 'steel', yaw, bev=.006)
         if i in open_: part((.46, .03, 1.66), G(x - .22, -.46, 1.0), 'enamel_small', yaw + 78, bev=.012); part((.42, .03, 1.62), G(x, -.25, 1.0), 'pupil', yaw, bev=0)
+        if i in open_: col((.10, .48, 1.66), G(x - .22, -.46, 1.0), yaw - 12, name='COL_metal')
         keep(rod('h', G(x + .17, -.285, .98), G(x + .17, -.285, 1.12), .016, 'patina', seg=8))
-    col((n * .52, .52, 1.95), G(0, 0, .97), yaw)
+    col((n * .52, .52, 1.95), G(0, 0, .97), yaw, name='COL_metal')
 
 
-def crate(at, yaw, s=.7, h=.55): part((s, s * .8, h), np.array(at) + Ua * h / 2, 'rust', yaw, bev=.03, density=32); [part((s + .03, s * .8 + .03, .07), np.array(at) + Ua * z, 'steel_rust', yaw, bev=.015) for z in (.08, h - .07)]; col((s, s * .8, h), np.array(at) + Ua * h / 2, yaw)
+def crate(at, yaw, s=.7, h=.55): part((s, s * .8, h), np.array(at) + Ua * h / 2, 'rust', yaw, bev=.03, density=32); [part((s + .03, s * .8 + .03, .07), np.array(at) + Ua * z, 'steel_rust', yaw, bev=.015) for z in (.08, h - .07)]; col((s, s * .8, h), np.array(at) + Ua * h / 2, yaw, name='COL_metal')
 
 
 def shelf(at, yaw, full=.8):
@@ -312,10 +348,10 @@ def shelf(at, yaw, full=.8):
         for i in range(6):
             if z < 1.9 and rng.random() < full:
                 c = G(-.72 + .29 * i + rng.uniform(-.03, .03), rng.uniform(-.08, .08), z + .02); k = rng.integers(3)
-                if k == 0: keep(lathe('jar', [(.07, 0), (.095, .02), (.095, .24), (.05, .29), (.05, .34)], c, Ua, 'patina', 14))
+                if k == 0: prop(('jar', 'flask', 'bottle', 'amber', 'jar')[(i + int(z * 2)) % 5], c)
                 elif k == 1: part((.22, .30, .22), c + Ua * .11, 'enamel_small', yaw + rng.uniform(-9, 9), bev=.02)
-                else: keep(lathe('can', [(.08, 0), (.08, .20), (.07, .21)], c, Ua, 'rust', 14))
-    col((1.8, .5, 2.0), G(0, 0, 1.0), yaw)
+                else: prop('tin', c)
+    boards(G, yaw, 1.8, .5, [(z, .05) for z in (.25, .85, 1.45, 1.98)], 2.0, .85, .2)
 
 
 def wall_lamp(at, yaw, lit='lamp', light=True, power=1.5, reach=6.5, kind='', tube='', colour=COOL):
@@ -389,7 +425,7 @@ def home():
     for k, s_, z, cut in ((45, .1, 1.05, 0), (45, .46, 1.12, 1), (225, -.2, 1.10, 2), (225, .25, 2.28, 0), (45, -.35, 2.36, 2)): keep(flat('drawings', at(k, .035, s_, z), -aim(k, 0), .46, .46, (cut / 3, (cut + 1) / 3)))
     # south: the school. A board, a desk, and the bolt they kept as a paperweight
     part((3.16, .05, 1.66), at(180, .05, 0, 1.72), 'leather', 180, bev=.02); keep(flat('chalkboard', at(180, .085, 0, 1.72), (0, 1, 0), 3.0, 1.5)); part((3.0, .09, .05), at(180, .10, 0, .93), 'leather', 180, bev=.015); [part((.07, .02, .02), at(180, .13, x, .965), 'eyewhite', 180 + 20 * x, bev=.004) for x in (-.5, .1, .7)]
-    e = at(180, 1.05); part((1.5, .62, .06), e + Ua * .76, 'leather', 180, bev=.02); [part((.10, .52, .73), e + Xa * x + Ua * .365, 'leather', 180, bev=.02) for x in (-.62, .62)]; part((1.14, .04, .40), e + [0, .24, .54], 'leather', 180, bev=.01); col((1.5, .62, .8), e + Ua * .4); books(turn(e + Xa * .1, 180), -.55, -.15, 0, .79, 180, .24, 1); cup(e + [.50, -.1, .79])
+    e = at(180, 1.05); part((1.5, .62, .06), e + Ua * .76, 'leather', 180, bev=.02); [part((.10, .52, .73), e + Xa * x + Ua * .365, 'leather', 180, bev=.02) for x in (-.62, .62)]; part((1.14, .04, .40), e + [0, .24, .54], 'leather', 180, bev=.01); col((1.5, .62, .8), e + Ua * .4, name='COL_wood'); books(turn(e + Xa * .1, 180), -.55, -.15, 0, .79, 180, .24, 1); cup(e + [.50, -.1, .79])
     city_bolt('CityBolt_home', e + [.02, .06, .79]); spot('bolt', e, 180, name='CityBolt_home'); lamp(e + Ua * 1.5 + [0, .5, 0], WARM, .55, 2.8)
     for x, y in ((-1.15, 1.2), (-.30, 1.35), (.95, 1.25)): stool(at(180, 1.0) + [x, y, 0], 'plaster_sea' if x < 0 else 'rag')
     # west: the door to the inner rooms, where the others are. It stays shut, but there is light behind it
@@ -406,10 +442,10 @@ def home():
     for i in range(3): keep(lathe('valve', [(.03, 0), (.032, .03), (.028, .05), (.030, .11), (.012, .14)], G(-.15 + .12 * i, -.22, .92), Ua, 'glass', 12))
     stool(G(.1, -.85, 0))
     # the table they all ate at
-    t = P3(cx + 2.35, cy + 1.95); keep(lathe('tab', [(.30, 0), (.30, .03), (.05, .07), (.05, .70), (.20, .73), (.68, .735), (.70, .75), (.70, .78), (.05, .785)], t, Ua, 'leather', 32)); col((1.1, 1.1, .8), t + Ua * .4); col((1.1, 1.1, .8), t + Ua * .4, 45)
+    t = P3(cx + 2.35, cy + 1.95); keep(lathe('tab', [(.30, 0), (.30, .03), (.05, .07), (.05, .70), (.20, .73), (.68, .735), (.70, .75), (.70, .78), (.05, .785)], t, Ua, 'leather', 32)); [col((1.1, 1.1, .8), t + Ua * .4, a, name='COL_wood') for a in (0, 45)]
     for i, a in enumerate((20, 95, 160, 300)): stool(t + aim(a, 0) * 1.02, ('leather', 'rag', 'plaster_sea', 'leather')[i])
     for a in (40, 120, 200, 275, 330): cup(t + aim(a, 0) * .46 + Ua * .785)
-    keep(lathe('pot', [(.06, 0), (.10, .02), (.115, .10), (.08, .17), (.03, .19), (.015, .22)], t + [.16, .14, .785], Ua, 'enamel_small', 18))
+    prop('teapot', t + [.20, .12, .785], 200); prop('plate', t + [-.20, .20, .785]); heaped(t + [-.20, .20, .795], 'mango', 4, .062)
     note(t + [-.08, -.10, .785], 40, "We drew lots, and you still asked to go. Take the wrench. Once that bolt is out the hatch won't shut again, so we'll be in the inner rooms with the door barred. Get the antenna up. Then tell us what color it really is.", 'All of us')
     pendant(P3(cx + 2.35, cy + 1.95, 3.9), 1.5, 1.15, 5.5); pendant(P3(cx - 2.9, cy - 1.7, 3.8), 1.3, lit=False)
     bulbs = [P3(cx, cy, 2.95) + aim(a, 0) * (CR - .25) for a in (292, 337, 22.5, 67.5)]
@@ -417,13 +453,15 @@ def home():
         f = lambda u: a + (b - a) * u - Ua * .45 * 4 * u * (1 - u); [keep(rod('w', f(i / 8), f((i + 1) / 8), .010, 'pupil', seg=5, cap=.2)) for i in range(8)]; [keep(ball('b', f(u) - Ua * .05, .035, 'lamp_warm' if rng.random() < .4 else 'lamp_dead', seg=10)) for u in (.2, .4, .6, .8)]
     lamp(P3(cx, cy, 2.2) + aim(0, 0) * 3.1, WARM, .5, 4.5)
     # twenty-four years of damp and roots, kept at bay with whatever was there
-    patch(cx - 3.6, cx + 3.6, cy - 3.6, cy + 3.6, 13, .45, (.9, 1.7)); [fern_at(at(a, .5, s_), g, rng) for a, s_, g in ((90, -1.35, .7), (90, 1.5, .55), (270, -1.9, .6), (135, 1.5, .6), (315, -1.5, .5), (180, 1.8, .5))]
+    patch(cx - 3.6, cx + 3.6, cy - 3.6, cy + 3.6, 13, .45, (.9, 1.7)); [fern_at(at(a, .5, s_), g, rng) for a, s_, g in ((90, -1.80, .6), (90, 1.85, .55), (270, -1.9, .6), (135, 1.5, .6), (315, -1.5, .5), (180, 1.8, .5))]
     for i in range(8):
         wall_marks(corner[i - 1], corner[i], -aim(45 * i, 0), Z + .2, Z + 2.9, 3, .5)
     for a in (22.5, 112, 200, 292): roots(at(a, .45, 0, 3.7), 2.6, 5, .28); [card(f'ivy{j % 2}', at(a, .30, rng.normal(0, .35), 3.35), aim(a + 90, 0), -Ua, 1.1, rng.uniform(1.1, 2.4), -aim(a, 0) * .15) for j in range(3)]
     roots(top - Ua * .1, 1.3, 9, .5)
     for k, s_, d_ in ((112, -.2, 1.5), (247, .2, 1.3)):      # buckets under the drips
-        b = at(k, d_, s_); keep(lathe('bucket', [(.11, 0), (.15, .26), (.165, .26), (.16, .28), (.145, .27), (.105, .02), (.001, .02)], b, Ua, 'steel_rust', 20)); keep(lathe('wet', [(.145, .2), (.001, .2)], b, Ua, 'glass', 20))
+        prop('bucket', at(k, d_, s_))
+    for s_ in (-1, 1): prop('pot', at(90, .42, s_ * 1.40))          # seedlings on both sides of the door, and what the garden still gives
+    filled(at(292, .95), 292, 'papaya', 4); prop('vase', at(0, .40, 0))
     part((.42, .14, .56), at(135, .10, -1.35, 1.75), 'steel_rust', 135, bev=.02); a, b = at(135, .22, -1.35, 1.5), at(135, .5, -1.1, .95); pts = [a + (b - a) * (i / 6) + Ua * .12 * math.sin(i) for i in range(7)]; [keep(rod('torn', p, q, .016, 'pupil', seg=6)) for p, q in zip(pts, pts[1:])]; lamp(b, [1, .74, .42], 0, 4, 'spark')
     spot('wake', P3(cx - 1.0, cy - 1.75), 72)
     finish('Home', (cx - 5, cy - 5, Z - 1), (cx + 4.9, cy + 5, Z + 7))
@@ -470,10 +508,11 @@ def gallery():
         for i, st in slots: rack(P3(s * (GX - .42), GY0 + ribs[i] + 2.15), 90 * s, st)
     toppled(P3(-3.3, GY0 + ribs[3] + .5), 20); bookcase(P3(-GX + .02, GY0 + ribs[3] - 1.4), 270, 1.4, full=.6)
     for x, y_, w_ in ((3.95, GY0 + 6.25, 90), (-3.95, GY1 - 2.2, -92)):
-        G = turn(P3(x, y_), w_); part((1.9, .8, .06), G(0, 0, .86), 'steel_rust', w_, bev=.02); [part((.06, .06, .84), G(a, b, .42), 'steel', w_, bev=.01) for a in (-.85, .85) for b in (-.32, .32)]; part((1.8, .7, .04), G(0, 0, .25), 'steel_rust', w_, bev=.01); part((.44, .36, .30), G(-.55, .08, 1.04), 'enamel_small', w_ + 7, bev=.05); dial(G(-.55, -.11, 1.06), -aim(w_ + 7, 0), .08); col((1.9, .8, 1), G(0, 0, .5), w_)
-        for i in range(5): keep(lathe('jar', [(.05, 0), (.07, .02), (.07, .16), (.035, .20), (.035, .24)], G(-.1 + .2 * i, rng.uniform(-.2, .2), .89), Ua, ('patina', 'eyewhite', 'rust')[i % 3], 14))
+        G = turn(P3(x, y_), w_); part((1.9, .8, .06), G(0, 0, .86), 'steel_rust', w_, bev=.02); [part((.06, .06, .84), G(a, b, .42), 'steel', w_, bev=.01) for a in (-.85, .85) for b in (-.32, .32)]; part((1.8, .7, .04), G(0, 0, .25), 'steel_rust', w_, bev=.01); part((.44, .36, .30), G(-.55, .08, 1.04), 'enamel_small', w_ + 7, bev=.05); dial(G(-.55, -.11, 1.06), -aim(w_ + 7, 0), .08); boards(G, w_, 1.9, .8, ((.86, .06), (.25, .05)), .84, .85, .32, .06); col((.44, .36, .30), G(-.55, .08, 1.04), w_ + 7, name='COL_metal')
+        for i in range(5): prop(('flask', 'jar', 'flask', 'amber', 'bottle')[i], G(-.12 + .21 * i, rng.uniform(.0, .24), .89))
+        filled(G(.36, 0, .275), w_, 'mango' if x > 0 else 'orange', 9); prop('bucket', G(-.5, .05, .275))
         part((.30, .22, .012), G(.1, -.22, .897), 'rag', w_ + 20, bev=0)
-    crate(P3(4.2, GY1 - 3.4), 12, .8, .6); crate(P3(4.25, GY1 - 4.3), -9, .65, .5)
+    crate(P3(4.2, GY1 - 3.4), 12, .8, .6); filled(P3(4.2, GY1 - 3.4, .605), 20, 'melon', 2); prop('keg', P3(4.45, GY1 - 4.25)); prop('keg', P3(4.35, GY1 - 4.85)); prop('pot', P3(-4.55, GY0 + 9.35)); prop('pot', P3(-4.5, GY0 + 9.95), scale=.8)
     for n_, (x, y_) in enumerate(((-2.2, GY0 + 7.6), (-1.7, GY0 + 7.9))):
         last = P3(x, y_, GH + 2.3); [(keep(rod('cable', last, q, .028, 'pupil', seg=7, cap=.2)), last := q) for q in [P3(x + .5 * sin(j * .5) * (1 - n_ * 1.6), y_ + .1 * j * (-1) ** n_, GH + 2.3 - j * (.32 - .09 * n_)) for j in range(1, 10)]]
         if not n_: info['lamps'].append(dict(at=[float(v) for v in last], colour=[1, .74, .42], power=0, reach=5, kind='spark', tube=''))
@@ -501,9 +540,9 @@ def store():
     y0, y1, x0, x1 = -52.5, -46.7, GX + 1.0, 11.2; sy = -49.65; m = ((x0 + x1) / 2, (y0 + y1) / 2); hs = 2.5
     wall((x0, y0), (x0, y1), Z, Z + 4, m, [(sy - .9 - y0, sy + .9 - y0, 2.45)], plinth=False, reveal=False); wall((x1, y0), (x1, y1), Z, Z + 4, m); wall((x0, y0), (x1, y0), Z, Z + hs, m, course=Z + hs - .05); wall((x0, y1), (x1, y1), Z, Z + hs, m, course=Z + hs - .05)
     w = (y1 - y0) / 2; vault((x0, m[1]), (x1, m[1]), w, Z + hs, 1.45, (1.2, 4.0), rib=.24); floor(x0 - 1, x1, y0, y1)
-    shelf(P3(7.3, y1 - .32), 0); shelf(P3(9.4, y1 - .32), 0, .5); shelf(P3(7.6, y0 + .32), 180, .6); lockers(P3(10.0, y0 + .30), 180, 3, (1,)); crate(P3(x1 - .6, -48.2), 8, .8, .6); crate(P3(x1 - .55, -48.15, .6), 24, .55, .42); crate(P3(x1 - .62, -51.1), -6, .75, .5)
+    shelf(P3(7.3, y1 - .32), 0); shelf(P3(9.4, y1 - .32), 0, .5); shelf(P3(7.6, y0 + .32), 180, .6); lockers(P3(10.0, y0 + .30), 180, 3, (1,)); crate(P3(x1 - .6, -48.2), 8, .8, .6); crate(P3(x1 - .55, -48.15, .6), 24, .55, .42); crate(P3(x1 - .62, -51.1), -6, .75, .5); filled(P3(x1 - .62, -51.1, .505), 84, 'bottle', 9); prop('keg', P3(8.86, y0 + .36)); prop('keg', P3(6.42, y0 + .42)); filled(P3(x0 + .55, y1 - .45), 8, 'coconut', 7); filled(P3(x0 + .55, y1 - .47, .34), -6, 'banana', 4)
     # the find stands on a little pedestal under the only lamp that still works
-    p = P3(x1 - .75, -49.7); keep(lathe('ped', [(.34, 0), (.34, .08), (.20, .14), (.17, .80), (.26, .90), (.26, .96), (.05, .97)], p, Ua, 'limestone_plain', 24, 32)); col((.5, .5, .95), p + Ua * .47); wall_lamp(P3(x1 - .02, -49.7, 2.15), 90, 'lamp_warm', power=1.05, reach=5, colour=WARM)
+    p = P3(x1 - .75, -49.7); keep(lathe('ped', [(.34, 0), (.34, .08), (.20, .14), (.17, .80), (.26, .90), (.26, .96), (.05, .97)], p, Ua, 'limestone_plain', 24, 32)); col((.5, .5, .95), p + Ua * .47, name='COL_stone'); wall_lamp(P3(x1 - .02, -49.7, 2.15), 90, 'lamp_warm', power=1.05, reach=5, colour=WARM)
     city_bolt('CityBolt_store', p + Ua * .985); spot('bolt', p, 90, name='CityBolt_store')
     patch(x0 + .3, x1 - 1, y0 + .7, y1 - .7, 9); wall_marks((x1, y0), (x1, y1), (-1, 0, 0), Z + .4, Z + 2.9, 7, .5); wall_marks((x0, y1), (x1, y1), (0, -1, 0), Z + .4, Z + 2.3, 4, .5); roots(P3(x1 - 1.3, y1 - .6, 3.2), 2.2, 6, .3); roots(P3(x1 - .5, y0 + .7, 3.0), 1.8, 5, .3); lamp(P3(x1 - .25, -50.1, 2.0), [1, .74, .42], 0, 4, 'spark'); fern_at(P3(x0 + .35, y0 + .4), .7, rng); moss_pad(P3(x0 + .5, y1 - .5), .35, 4, .4); lamp(P3(x0 + 1.2, -49.6, 2.2), COOL, .55, 4)
     finish('Store', (x0 - 1.1, y0 - 1, Z - 1), (x1 + 1, y1 + 1, Z + 5))
@@ -517,18 +556,20 @@ def canteen():
     for r in (.3, 2.6, 4.9, 7.2):
         for s in (-1, 1): pilaster([s * KX, KY0 + r, Z], 90 * s, KH, .36, .2)
     # counter with urn, cups and the radio
-    part((.72, 3.1, .92), P3(-KX + .62, -32.1, .47), 'enamel_small', bev=.08, taper=.95); part((.84, 3.24, .07), P3(-KX + .62, -32.1, .95), 'patina', bev=.03); col((.8, 3.2, 1.0), P3(-KX + .62, -32.1, .5)); u = P3(-KX + .55, -32.9, .98); keep(lathe('urn', [(.16, 0), (.19, .02), (.19, .06), (.165, .08), (.175, .42), (.16, .50), (.09, .58), (.03, .60), (.03, .66)], u, Ua, 'steel', 24)); keep(rod('tap', u + [.17, 0, .14], u + [.27, 0, .14], .02, 'patina', seg=8)); keep(rod('tap', u + [.26, 0, .15], u + [.26, 0, .08], .015, 'patina', seg=8))
-    for i in range(5): q = P3(-KX + .62 + rng.uniform(-.12, .12), -32.4 + i * .17, .985); keep(lathe('cup', [(.028, 0), (.042, .01), (.048, .09), (.040, .09), (.030, .02)], q, Ua, 'eyewhite', 14))
-    R = P3(-KX + .55, -31.05, .985); part((.30, .56, .36), R + Ua * .18, 'leather', bev=.10); part((.03, .44, .20), R + [.145, 0, .19], 'rag', bev=.02); dial(R + [.155, .15, .07], Xa, .035); keep(ball('rl', R + [.155, -.17, .07], .018, 'lamp_warm', seg=10)); spot('radio', R + Ua * .3, 0)
-    for z in (1.7,): part((.34, 2.6, .05), P3(-KX + .22, -32.1, z), 'steel', bev=.015); [keep(lathe('jar', [(.06, 0), (.08, .02), (.08, .18), (.045, .22), (.045, .25)], P3(-KX + .24, -33.2 + i * .27, z + .03), Ua, ('patina', 'enamel_small', 'rust')[i % 3], 14)) for i in range(9)]
+    part((.72, 3.1, .92), P3(-KX + .62, -32.1, .47), 'enamel_small', bev=.08, taper=.95); part((.84, 3.24, .07), P3(-KX + .62, -32.1, .95), 'patina', bev=.03); col((.8, 3.2, 1.0), P3(-KX + .62, -32.1, .5), name='COL_wood'); u = P3(-KX + .55, -32.9, .98); keep(lathe('urn', [(.16, 0), (.19, .02), (.19, .06), (.165, .08), (.175, .42), (.16, .50), (.09, .58), (.03, .60), (.03, .66)], u, Ua, 'steel', 24)); keep(rod('tap', u + [.17, 0, .14], u + [.27, 0, .14], .02, 'patina', seg=8)); keep(rod('tap', u + [.26, 0, .15], u + [.26, 0, .08], .015, 'patina', seg=8))
+    for i in range(5): cup(P3(-KX + .62 + rng.uniform(-.12, .12), -32.4 + i * .17, .985))
+    prop('plate', P3(-KX + .66, -33.35, .985)); heaped(P3(-KX + .66, -33.35, .995), 'orange', 7, .07); prop('pineapple', P3(-KX + .42, -31.52, .985)); prop('melon', P3(-KX + .74, -30.68, .985), scale=.9); col((.36, .36, .66), u + Ua * .33, name='COL_metal')
+    R = P3(-KX + .55, -31.05, .985); part((.30, .56, .36), R + Ua * .18, 'leather', bev=.10); part((.03, .44, .20), R + [.145, 0, .19], 'rag', bev=.02); dial(R + [.155, .15, .07], Xa, .035); keep(ball('rl', R + [.155, -.17, .07], .018, 'lamp_warm', seg=10)); spot('radio', R + Ua * .3, 0); col((.30, .56, .36), R + Ua * .18, name='COL_wood')
+    for z in (1.7,): part((.34, 2.6, .05), P3(-KX + .22, -32.1, z), 'steel', bev=.015); [prop(('jar', 'bottle', 'amber', 'jar', 'flask')[i * 3 % 5], P3(-KX + .24, -33.2 + i * .27, z + .026)) for i in range(9)]; col((.34, 2.6, .05), P3(-KX + .22, -32.1, z), name='COL_metal')
     # two round tables with stools
     for x, y, n in ((1.9, -33.6, 3), (2.1, -30.6, 2)):
-        t = P3(x, y); keep(lathe('tab', [(.30, 0), (.30, .03), (.05, .07), (.05, .70), (.20, .73), (.58, .735), (.60, .75), (.60, .78), (.05, .785)], t, Ua, 'enamel_small', 32)); keep(lathe('rim', [(.59, .73), (.625, .74), (.625, .775), (.59, .785)], t, Ua, 'patina', 32)); col((.95, .95, .8), t + Ua * .4)
+        t = P3(x, y); keep(lathe('tab', [(.30, 0), (.30, .03), (.05, .07), (.05, .70), (.20, .73), (.58, .735), (.60, .75), (.60, .78), (.05, .785)], t, Ua, 'enamel_small', 32)); keep(lathe('rim', [(.59, .73), (.625, .74), (.625, .775), (.59, .785)], t, Ua, 'patina', 32)); [col((.92, .92, .8), t + Ua * .4, a_, name='COL_wood') for a_ in (0, 45)]
         for i in range(n): s = t + aim(40 + i * (300 / n) + rng.uniform(-10, 10), 0) * .98; keep(lathe('st', [(.20, 0), (.20, .02), (.03, .05), (.03, .42), (.17, .44), (.19, .47), (.17, .51), (.04, .52)], s, Ua, 'leather' if i else 'rust', 20)); col((.34, .34, .5), s + Ua * .25)
-        keep(lathe('cup', [(.028, 0), (.042, .01), (.048, .09), (.040, .09), (.030, .02)], t + [.2, .1, .785], Ua, 'eyewhite', 14)); part((.26, .19, .012), t + [-.15, -.12, .792], 'rag', 25, bev=0)
-    lockers(P3(KX - .28, -35.2), 90, 2)
+        cup(t + [.3, .22, .785]); cup(t + [-.32, .18, .785]); part((.26, .19, .012), t + [-.15, -.12, .792], 'rag', 25, bev=0)
+        if n == 2: prop('plate', t + [.10, -.14, .785]); prop('banana', t + [.10, -.14, .80], 30); prop('bottle', t + [-.06, .30, .785])
+    lockers(P3(KX - .28, -35.2), 90, 2); filled(P3(KX - .42, -31.95), 90, 'bottle', 11); prop('keg', P3(-KX + .42, -34.25)); prop('keg', P3(-KX + .46, -34.88)); prop('bucket', P3(-2.55, KY0 + .5))
     # the punch clock, where you clock in
-    k = P3(1.95, KY1 - .03); part((.62, .28, .95), k + [0, -.13, 1.45], 'enamel_small', bev=.07); part((.70, .33, .09), k + [0, -.14, .97], 'patina', bev=.03); keep(lathe('cf', [(.20, 0), (.31, 0), (.31, .17), (.27, .21)], k + [0, -.14, 2.08], -Fa, 'patina', 32)); keep(lathe('cf', [(.05, .05), (.255, .05), (.255, .218), (.05, .222)], k + [0, -.14, 2.08], -Fa, 'eyewhite', 32))
+    k = P3(1.95, KY1 - .03); col((.70, .33, 1.35), k + [0, -.14, 1.45], name='COL_metal'); col((.52, .12, 1.1), k + [-.72, -.05, 1.5], name='COL_metal'); part((.62, .28, .95), k + [0, -.13, 1.45], 'enamel_small', bev=.07); part((.70, .33, .09), k + [0, -.14, .97], 'patina', bev=.03); keep(lathe('cf', [(.20, 0), (.31, 0), (.31, .17), (.27, .21)], k + [0, -.14, 2.08], -Fa, 'patina', 32)); keep(lathe('cf', [(.05, .05), (.255, .05), (.255, .218), (.05, .222)], k + [0, -.14, 2.08], -Fa, 'eyewhite', 32))
     for a, l in ((300, .13), (60, .20)): keep(rod('hand', k + [0, -.372, 2.08], k + [-l * sin(rad(a)), -.372, 2.08 + l * cos(rad(a))], .010, 'pupil', seg=6))
     part((.26, .05, .05), k + [0, -.27, 1.62], 'pupil', bev=.01); part((.14, .16, .09), k + [.20, -.30, 1.35], 'rust', bev=.03); keep(ball('gl', k + [-.21, -.275, 1.75], .028, 'lamp_warm', seg=12)); part((.13, .012, .24), k + [0, -.285, 1.70], 'eyewhite', bev=0)
     for s in (-1,):
@@ -577,7 +618,7 @@ def lid():
 
 def build():
     material('col'); home(); corridor(); gallery(); store(); canteen(); stairs(); l = lid()
-    info['foes'] += [dict(kind='Polisher', at=[.6, -51.2, Z], yaw=200, room='Gallery', post='work'), dict(kind='Polisher', at=[-1.8, -43.2, Z], yaw=30, room='Gallery', post='work'), dict(kind='Polisher', at=[8.9, -49.6, Z], yaw=90, room='Store', post='work'), dict(kind='Courier', at=[3.2, -43.0, Z], yaw=180, room='Gallery', post='work')]
+    info['foes'] += [dict(kind='Polisher', at=[.6, -51.2, Z], yaw=200, room='Gallery', post='work'), dict(kind='Polisher', at=[-1.8, -43.2, Z], yaw=30, room='Gallery', post='work'), dict(kind='Polisher', at=[8.9, -49.6, Z], yaw=90, room='Store', post='work'), dict(kind='Courier', at=[2.2, -40.6, Z], yaw=180, room='Gallery', post='work')]
     info['route'] = [[-14.4, -55.85, Z], [-11.6, -54.1, Z], [-7.5, -53.95, Z], [-3, -53.95, Z], [1.2, -49.65, Z], [5.5, -49.65, Z], [9.6, -49.7, Z], [5.5, -49.65, Z], [1.2, -48, Z], [0, -43, Z], [0, -38.5, Z], [0, -34, Z], [0.9, -30.4, Z], [0, -28.5, Z], [0, -22.2, -2.7], [0, -16, 0], [0, -11, 0]]
     return rooms + H.pieces, l
 
@@ -607,4 +648,4 @@ if __name__ == '__main__':
         for n in names: a, b = (Vector(ROT @ P3(*v)) for v in VIEWS[n]); cam.location = a; cam.rotation_euler = (b - a).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = '/tmp/_l%d.png' % os.getpid() + ''; bpy.ops.render.render(write_still=True); ims.append(Image.open('/tmp/_l%d.png' % os.getpid() + '').convert('RGB'))
         s = Image.new('RGB', (1600, 450 * -(-len(ims) // 2))); [s.paste(im, (i % 2 * 800, i // 2 * 450)) for i, im in enumerate(ims)]; s.save(sys.argv[1])
     else:
-        bake(objs); A = os.path.join(TEX, '..', 'World'); export(os.path.join(A, 'Lab.fbx'), anim=False); info['route'] = [dict(at=q) for q in info['route']]; info['views'] = [dict(name=n, eye=[a[0], a[1], a[2] + Z], look=[b[0], b[1], b[2] + Z]) for n, (a, b) in VIEWS.items()]; json.dump(info, open(os.path.join(A, 'Lab.json'), 'w'), indent=1)
+        bake(objs); clear_props(); A = os.path.join(TEX, '..', 'World'); export(os.path.join(A, 'Lab.fbx'), anim=False); info['route'] = [dict(at=q) for q in info['route']]; info['views'] = [dict(name=n, eye=[a[0], a[1], a[2] + Z], look=[b[0], b[1], b[2] + Z]) for n, (a, b) in VIEWS.items()]; json.dump(info, open(os.path.join(A, 'Lab.json'), 'w'), indent=1)

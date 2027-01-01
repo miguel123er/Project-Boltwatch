@@ -271,7 +271,7 @@ def sign(name, text, w, h, size, field, ink='c9c3ac'):
 
 
 banner(0, '5f2f2c 6f3934 7c453d', '1945', '2045'); banner(1, '2f4f4b 3a5f58 476f67', '1945', '2045'); bunting(); palm(); im = shield(160); w_ = fbm(395, 7, 4, 160); im[..., :3] *= (.62 + .30 * fbm(396, 5, 4, 160))[..., None]; im[w_[..., None].repeat(4, 2) > .63] = 0; save('seal_decal', im)
-sign('sign_tram', 'Harbor Works', 128, 24, 20, '1f2624 28312e 313c38'); sign('sign_hall', 'City Hall', 128, 32, 30, '41423b 4b4c43 55564c'); sign('sign_stop', 'Centennial Square', 192, 24, 20, '2f4f4b 3a5f58'); sign('sign_toys', 'Toys', 64, 24, 20, '5f2f2c 6f3934'); sign('sign_photo', 'Photographs', 128, 24, 20, '3b3a33 47463d'); sign('sign_cakes', 'Ices', 64, 24, 20, '3d655e 4c7b70')
+sign('sign_tram', 'Harbor Works', 128, 24, 20, '1f2624 28312e 313c38'); sign('sign_hall', 'City Hall', 128, 32, 30, '41423b 4b4c43 55564c'); sign('sign_stop', 'Centennial Square', 192, 24, 20, '2f4f4b 3a5f58'); sign('sign_toys', 'Toys', 64, 24, 20, '5f2f2c 6f3934'); sign('sign_photo', 'Photographs', 128, 24, 20, '3b3a33 47463d'); sign('sign_cakes', 'Ices', 64, 24, 20, '3d655e 4c7b70'); sign('sign_ice', 'Ice House', 128, 24, 20, '3d655e 4c7b70'); sign('sign_rope', 'Nets & Rope', 128, 24, 20, '3b3a33 47463d'); sign('sign_fruit', 'Fruit', 64, 24, 20, '2f4f4b 3a5f58'); sign('sign_soda', 'Sodas', 64, 24, 20, '5f2f2c 6f3934'); sign('sign_clay', 'Pottery', 96, 24, 20, '3b3a33 47463d'); sign('sign_gifts', 'Souvenirs', 128, 24, 20, '5f2f2c 6f3934')
 
 
 def glass():

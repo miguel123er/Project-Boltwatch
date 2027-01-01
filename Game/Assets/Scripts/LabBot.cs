@@ -21,7 +21,7 @@ public partial class Bot
         if (viewed && Square) Crowd(); if (g.world.now != null && g.world.now.name != room) { room = g.world.now.name; roomT = clock; Note("enters " + room); } if (shots && roomT > 0 && clock > roomT + 1.2f) { roomT = -1; Shoot($"walk_{room}_{run}"); }
         if (Square && shots && g.state == Game.State.Play && clock > strollT + 1.4f) { strollT = clock; Shoot($"stroll_{(int)(clock * 10):0000}"); }
         if (h.Pos.y < -6.2f) { log.AppendLine($"ERROR fell through the floor at {still}"); Finish(); return p; }
-        if (g.state == Game.State.Clock) { kinds++; if (kinds == 20) Shoot("menu_clock_" + run); if (kinds == 30 && Save.Now.bolts > 0) { p.more = true; kinds = Save.Now.bolts > 1 ? 28 : 31; } if (kinds > 60) p.use = true; return p; }
+        if (g.state == Game.State.Clock) { kinds++; if (kinds == 20) Shoot("menu_clock_" + run); if (kinds == 29 && Traits.Total > 0) p.down = true; if (kinds == 30 && Save.Now.bolts >= Traits.Cost(Traits.Total)) { p.more = true; kinds = Save.Now.bolts - Traits.Cost(Traits.Total) >= Traits.Cost(Traits.Total + 1) ? 27 : 31; Note($"buys level {Traits.Total + 1} for {Traits.Cost(Traits.Total)} of {Save.Now.bolts} bolts"); } if (kinds > 60) p.use = true; return p; }
         if (shots) Edge(dt);
         if (g.state != Game.State.Play) return p; rollT -= dt; swingT2 -= dt;
         Small foe = null; float b = 99; foreach (var x in g.robots) if (x.awake && !x.Ending && Mathf.Abs(x.Pos.y - h.Pos.y) < 2) { float d = Vector3.Distance(x.Pos, h.Pos); if (d < b && d < (x is Courier ? 16 : 9) && !Physics.Linecast(x.Pos + Vector3.up, h.Pos + Vector3.up, 1 << 6)) { b = d; foe = x; } }
@@ -33,7 +33,7 @@ public partial class Bot
         // Goes right up to a bolt or the clock instead of past it
         bool errand = false; foreach (var s in g.spots) { var v = s.transform.position - g.route[step]; v.y = 0; if (v.magnitude < 2 && (s.kind == "bolt" && !s.done || s.kind == "clock" && Save.Now.place < (s.title == "Tram stop" ? 2 : 1))) { errand = true; to = s.transform.position - h.Pos; to.y = 0; } }
         if (!errand && to.magnitude < .8f) { step++; return p; }
-        Look(ref p, to, dt); var l = Quaternion.Inverse(Quaternion.Euler(0, g.rig.yaw, 0)) * to.normalized; p.move = new Vector2(l.x, l.z); stillT += dt; if ((h.Pos - still).magnitude > .8f) { still = h.Pos; stillT = 0; } if (stillT > 4) { Note($"STUCK on the way to point {step} at {h.Pos}"); log.AppendLine($"STUCK run {run} point {step} at {h.Pos}"); Shoot($"stuck_{step}_{run}"); stillT = 0; step++; }
+        Look(ref p, to, dt); var l = Quaternion.Inverse(Quaternion.Euler(0, g.rig.yaw, 0)) * to.normalized; p.move = new Vector2(l.x, l.z); stillT += dt; if ((h.Pos - still).magnitude > .8f) { still = h.Pos; stillT = 0; } if (stillT > 1.5f && frame % 40 == 0) p.light = true; if (stillT > 4) { Note($"STUCK on the way to point {step} at {h.Pos}"); log.AppendLine($"STUCK run {run} point {step} at {h.Pos}"); Shoot($"stuck_{step}_{run}"); stillT = 0; step++; }
         return p;
     }
     /// Pictures the bar that announces a courier outside the view, and says whether it is on the side the courier is on.

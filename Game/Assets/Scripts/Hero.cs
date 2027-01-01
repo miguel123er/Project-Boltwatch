@@ -196,11 +196,11 @@ public class Hero : Actor
         lastA = a; lastB = b;
     }
 
-    bool rang; string rung;
+    bool rang; string rung; public int knocks; public string knocked = "";
     /// The wrench meets something solid: sparks and a ring, and with nobody around to fight it bounces back.
     void Ring(Vector3 tip)
     {
-        if (rung != cur.name) { rung = cur.name; rang = false; } if (prevT < cur.active[0]) rang = false; if (rang) return; var chest = Pos + Vector3.up * 1.15f; if (!Solid(chest, tip, out var hit) && !Solid(lastB, tip, out hit)) return; rang = true;
+        if (rung != cur.name) { rung = cur.name; rang = false; } if (prevT < cur.active[0]) rang = false; if (rang) return; var chest = Pos + Vector3.up * 1.15f; if (!Solid(chest, tip, out var hit) && !Solid(lastB, tip, out hit)) return; rang = true; knocks++; knocked = hit.collider.name;
         bool fight = landed; foreach (var f in Foe.All) if (f.awake && !f.Ending && Flat(f.Pos - Pos).sqrMagnitude < 36) fight = true; string n = hit.collider.name; bool heavy = cur.name == "heavy"; var was = Random.state;
         if (n.Contains("wood")) { Sound.At("knock_wood", hit.point, heavy ? 1 : .8f, Random.Range(.92f, 1.08f)); FX.Bits(hit.point, new Color(.42f, .33f, .23f), heavy ? 9 : 5, 2, .035f); } else if (n.Contains("metal")) { Sound.At("knock_metal", hit.point, heavy ? 1 : .8f, Random.Range(.92f, 1.08f)); FX.Sparks(hit.point, heavy ? 20 : 12); } else { Sound.At("knock_stone", hit.point, heavy ? 1 : .8f, Random.Range(.92f, 1.08f)); FX.Sparks(hit.point, heavy ? 12 : 7); FX.Chips(hit.point, heavy ? 8 : 4); FX.Puff(hit.point, FX.Dust, 3, .5f); }
         if (!fight) { freeze = heavy ? .09f : .06f; rig.Shake(heavy ? .25f : .12f); act = Act.Hurt; Do("block_hit", .05f); } Random.state = was;

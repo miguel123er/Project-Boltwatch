@@ -13,7 +13,7 @@ def take():
 def main():
     reset(); [material(n, emit=e) for n, e in (('lamp', (.75, .95, .88)), ('lamp_warm', (1, .70, .36)))]; material('col'); Q.way(); Q.terrace()
     # the hall's own passage, as hall.py builds it
-    for s, at in (((.4, 4.4, 7), (2.3, 0, 2.6)), ((.4, 4.4, 7), (-2.3, 0, 2.6)), ((5, 4.4, .4), (0, 0, 6.2)), ((5, 4.4, .4), (0, 0, -.22))): stone(s, np.array(at) + [0, H.WALL + 2.35, 0], 'limestone_wall', bev=0)
+    for s, at in (((5, 4.4, .4), (0, 0, -.22)),): stone(s, np.array(at) + [0, H.WALL + 2.35, 0], 'limestone_wall', bev=0)
     bpy.context.view_layer.update(); take()
     T_ = BVHTree.FromPolygons(V, F); n = 2200; k = np.arange(n) + .5; ph = np.arccos(1 - 2 * k / n); th = np.pi * (1 + 5 ** .5) * k; D = np.stack([np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)], 1)
     lev = lambda y: T * min(max((y - (WY1 - 8)) / 8, 0), 1); at = [(x, y, lev(y) + z) for y in np.linspace(12.5, 32.3, 16) for x in ((-1.5, 0, 1.5) if y < WY1 + .2 else (-3.2, 0, 3.2)) for z in (.5, 1.5, 2.6)]

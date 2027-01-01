@@ -11,14 +11,14 @@ reset(); [material(n, emit=e) for n, e in (('lamp', (.75, .95, .88)), ('lamp_war
 SOFT = ('fern', 'ivy', 'palm', 'moss', 'banner', 'bunting', 'rag', 'decal', 'pupil', 'paper')
 V, F, C, D = [], [], [], []
 for o in list(bpy.data.objects):
-    if o.type != 'MESH' or o.name.startswith(('Lid', 'Decals', 'Growth', 'Water')): continue
+    if o.type != 'MESH' or o.name.startswith(('Lid', 'Decals', 'Growth', 'Water', 'PROP_')): continue
     M = o.matrix_world
     if o.name.startswith('COL_'): b = len(C); C.extend([M @ v.co for v in o.data.vertices]); D.extend([[i + b for i in p.vertices] for p in o.data.polygons]); continue
     mats = [m.name if m else '' for m in o.data.materials]; b = len(V); V.extend([M @ v.co for v in o.data.vertices]); F.extend([[i + b for i in p.vertices] for p in o.data.polygons if not mats[p.material_index].startswith(SOFT)])
 T_, K = BVHTree.FromPolygons(V, F), BVHTree.FromPolygons(C, D); up = Vector((0, 0, 1)); found = {}
 W = lambda p: Vector(ROT @ np.array(p, float)); n = 0
 for r in Q.info['rooms']:
-    if r['name'] == 'City': continue
+    if r['name'] in ('City', 'Harbor'): continue
     lo, hi = r['lo'], r['hi']
     for x in np.arange(lo[0] + .3, hi[0], .45):
         for y in np.arange(lo[1] + .3, hi[1], .45):

@@ -15,12 +15,12 @@ using UnityEngine.Rendering.Universal;
 /// 1) Unity -batchmode -quit -executeMethod Build.Setup    2) Unity -batchmode -quit -executeMethod Build.All -buildOut folder
 public static class Build
 {
-    const string Gen = "Assets/Generated/", World = "Assets/Art/World/Hall.fbx", Below = "Assets/Art/World/Lab.fbx", Above = "Assets/Art/World/Square.fbx", Who = "Assets/Art/Characters/", Can = "Assets/Art/World/Canister.fbx";
+    const string Gen = "Assets/Generated/", World = "Assets/Art/World/Hall.fbx", Below = "Assets/Art/World/Lab.fbx", Above = "Assets/Art/World/Square.fbx", Who = "Assets/Art/Characters/", Can = "Assets/Art/World/Canister.fbx", Bits = "Assets/Art/World/Props.fbx";
     const int Solid = 6;
 
     public static void Setup()
     {
-        PlayerSettings.companyName = "Miguel"; PlayerSettings.productName = "Boltwatch"; PlayerSettings.bundleVersion = "0.7"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;
+        PlayerSettings.companyName = "Miguel"; PlayerSettings.productName = "Boltwatch"; PlayerSettings.bundleVersion = "0.8"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         var o = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]); o.FindProperty("activeInputHandler").intValue = 1; o.ApplyModifiedPropertiesWithoutUndo();
         EditorSettings.serializationMode = SerializationMode.ForceText; Directory.CreateDirectory(Gen); Pipeline(); AssetDatabase.SaveAssets(); Debug.Log("SETUP DONE");
@@ -123,8 +123,33 @@ public static class Build
         {
             var g = r.gameObject; if (g.name.StartsWith("COL_")) { g.layer = Solid; g.AddComponent<MeshCollider>().sharedMesh = g.GetComponent<MeshFilter>().sharedMesh; UnityEngine.Object.DestroyImmediate(r); g.transform.SetParent(solid, true); continue; }
             if (g.name == "Lid") { r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; continue; } if (g.name == "Water" || g.name.StartsWith("Decals") || g.name.StartsWith("Growth")) { r.shadowCastingMode = ShadowCastingMode.Off; continue; }
-            r.sharedMaterials = r.sharedMaterials.Select(m => { if (!m) throw new Exception("Missing material on " + g.name); if (!baked.TryGetValue(m, out var b)) { b = new Material(m) { name = m.name + "_hall" }; b.SetFloat("_Baked", 1); baked[m] = Save(b, b.name + ".mat"); } return b; }).ToArray();
+            r.sharedMaterials = Shaded(r, baked);
         }
+    }
+    static Material[] Shaded(Renderer r, Dictionary<Material, Material> baked) => r.sharedMaterials.Select(m => { if (!m) throw new Exception("Missing material on " + r.name); if (!baked.TryGetValue(m, out var b)) { b = new Material(m) { name = m.name + "_hall" }; b.SetFloat("_Baked", 1); baked[m] = Save(b, b.name + ".mat"); } return b; }).ToArray();
+
+    // Small things that break (props.py): every kind whole, and the pieces it was cut into.
+    [Serializable] class Kind_ { public string name, stuff; public float radius, tall; }
+    [Serializable] class Kinds_ { public Kind_[] kinds; }
+    [Serializable] class Prop_ { public string kind, room; public float[] at, fwd, up; public float scale; }
+    static Props PropSet(Dictionary<Material, Material> baked)
+    {
+        var data = JsonUtility.FromJson<Kinds_>(File.ReadAllText(Bits.Replace(".fbx", ".json"))); var src = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Bits)); var found = src.GetComponentsInChildren<MeshFilter>(true).ToDictionary(f => f.name); string store = Gen + "Props.asset"; AssetDatabase.DeleteAsset(store); bool first = true;
+        Props.Bit Take(string n, bool middle)
+        {
+            // Out of the model file's own axes, and every piece around its own middle, so that it can tumble
+            if (!found.TryGetValue(n, out var f)) return null; var m = UnityEngine.Object.Instantiate(f.sharedMesh); m.name = n; var x = f.transform.localToWorldMatrix; var v = m.vertices.Select(p => x.MultiplyPoint3x4(p)).ToArray(); var at = Vector3.zero; if (middle) { var b = new Bounds(v[0], Vector3.zero); foreach (var p in v) b.Encapsulate(p); at = b.center; }
+            m.vertices = v.Select(p => p - at).ToArray(); m.normals = m.normals.Select(q => x.MultiplyVector(q).normalized).ToArray(); m.tangents = null; m.RecalculateBounds(); if (first) { AssetDatabase.CreateAsset(m, store); first = false; } else AssetDatabase.AddObjectToAsset(m, store); return new Props.Bit { mesh = m, mats = Shaded(f.GetComponent<Renderer>(), baked), at = at };
+        }
+        var set = new GameObject("Props").AddComponent<Props>(); set.kinds = data.kinds.Select(k => { var bits = new List<Props.Bit>(); for (int i = 0; ; i++) { var b = Take(k.name + "__" + i, k.stuff != "tin"); if (b == null) break; bits.Add(b); } return new Props.Kind { name = k.name, stuff = k.stuff, radius = k.radius, tall = k.tall, whole = Take(k.name + "__w", false) ?? throw new Exception("No prop " + k.name), bits = bits.ToArray() }; }).ToArray();
+        UnityEngine.Object.DestroyImmediate(src); AssetDatabase.SaveAssets(); return set;
+    }
+    /// Things you could walk into have something to walk into; cups and fruit don't.
+    static readonly Dictionary<string, Vector3> Body = new Dictionary<string, Vector3> { { "box", new Vector3(.62f, .34f, .44f) }, { "keg", new Vector3(.48f, .66f, .48f) }, { "pot", new Vector3(.40f, .40f, .40f) }, { "vase", new Vector3(.20f, .42f, .20f) } };
+    static void Place(Props set, Prop_ p, Transform root, bool sun)
+    {
+        var k = set.kinds.First(q => q.name == p.kind); var g = new GameObject("Prop " + p.kind); g.transform.SetPositionAndRotation(V3(p.at), Quaternion.LookRotation(V3(p.fwd), V3(p.up))); g.transform.localScale = Vector3.one * p.scale; g.transform.SetParent(root, true); g.AddComponent<MeshFilter>().sharedMesh = k.whole.mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = k.whole.mats; r.shadowCastingMode = sun && k.tall * p.scale > .24f ? ShadowCastingMode.On : ShadowCastingMode.Off;
+        var b = g.AddComponent<Breakable>(); b.kind = p.kind; if (Body.TryGetValue(p.kind, out var size)) { g.layer = Solid; var c = g.AddComponent<BoxCollider>(); c.size = size; c.center = Vector3.up * size.y / 2; b.body = c; }
     }
 
     // What lab.py says about the lab: lamps, things to use, robots, the test route. Its axes are x right, y towards the gate, z up.
@@ -134,14 +159,14 @@ public static class Build
     [Serializable] class Room_ { public string name; public float[] lo, hi; }
     [Serializable] class Point_ { public float[] at; }
     [Serializable] class View_ { public string name; public float[] eye, look; }
-    [Serializable] class Lab_ { public Lamp_[] lamps; public Spot_[] spots; public Foe_[] foes; public Room_[] rooms; public Point_[] route; public View_[] views; }
+    [Serializable] class Lab_ { public Lamp_[] lamps; public Spot_[] spots; public Foe_[] foes; public Room_[] rooms; public Point_[] route; public View_[] views; public Prop_[] props; }
     static Vector3 V3(float[] a) => new Vector3(a[0], a[2], a[1]);
 
     /// The places around the hall: the lab below it and the square above. Both come as a model and a list of what belongs in it.
     static void Areas(Game game, GameObject hall, Dictionary<Material, Material> baked, Light sun)
     {
-        var world = game.gameObject.AddComponent<World>(); game.world = world; world.sun = sun; var rooms = new List<Room>(); string[] open = { "Way", "Terrace", "Arcade", "Tram", "Square", "City" }; var sees = new Dictionary<string, string[]> { { "Home", new[] { "Corridor", "Gallery" } }, { "Corridor", new[] { "Home", "Gallery", "Store" } }, { "Gallery", new[] { "Corridor", "Store", "Canteen", "Stairs", "Home" } }, { "Store", new[] { "Gallery", "Corridor" } }, { "Canteen", new[] { "Gallery", "Stairs", "Hall" } }, { "Stairs", new[] { "Canteen", "Gallery", "Hall", "Terrace" } }, { "Way", open.Append("Hall").ToArray() }, { "Terrace", open.Append("Hall").ToArray() } };
-        var spots = new List<Spot>(); var route = new List<Vector3>(); var names = new List<string>(); var from = new List<Vector3>(); var to = new List<Vector3>(); var small = new List<Small>(); var rc = Controller("Polisher"); var post = Controller("Courier"); var band = Controller("Drummer"); var can = AssetDatabase.LoadAssetAtPath<GameObject>(Can); if (!can) throw new Exception("No canister"); int n = 0;
+        var world = game.gameObject.AddComponent<World>(); game.world = world; world.sun = sun; var rooms = new List<Room>(); string[] open = { "Way", "Terrace", "Arcade", "Tram", "Square", "Harbor", "City" }; var sees = new Dictionary<string, string[]> { { "Home", new[] { "Corridor", "Gallery" } }, { "Corridor", new[] { "Home", "Gallery", "Store" } }, { "Gallery", new[] { "Corridor", "Store", "Canteen", "Stairs", "Home" } }, { "Store", new[] { "Gallery", "Corridor" } }, { "Canteen", new[] { "Gallery", "Stairs", "Hall" } }, { "Stairs", new[] { "Canteen", "Gallery", "Hall", "Terrace" } }, { "Way", open.Append("Hall").ToArray() }, { "Terrace", open.Append("Hall").ToArray() } };
+        var spots = new List<Spot>(); var route = new List<Vector3>(); var names = new List<string>(); var from = new List<Vector3>(); var to = new List<Vector3>(); var small = new List<Small>(); var rc = Controller("Polisher"); var post = Controller("Courier"); var band = Controller("Drummer"); var can = AssetDatabase.LoadAssetAtPath<GameObject>(Can); if (!can) throw new Exception("No canister"); int n = 0; var things = PropSet(baked);
         foreach (var (path, called) in new[] { (Below, "Lab"), (Above, "Square") })
         {
             var data = JsonUtility.FromJson<Lab_>(File.ReadAllText(path.Replace(".fbx", ".json"))); var lab = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path)); PrefabUtility.UnpackPrefabInstance(lab, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); lab.name = called; var solid = new GameObject(called + " solid").transform; solid.SetParent(lab.transform, false); Paint(lab, baked, solid); bool up = called == "Square"; if (up) { game.square = lab; game.squareFrom = route.Count; } else game.lab = lab;
@@ -161,6 +186,7 @@ public static class Build
                 if (l.kind == "flicker") { var k = lamp.gameObject.AddComponent<Flicker>(); k.lamp = lamp; var tube = Part(lab, l.tube); k.tube = tube.GetComponent<Renderer>(); tube.transform.SetParent(In(at), true); }
                 if (l.kind == "shaft") { bool big = l.reach > 8; var s = new GameObject("Shaft"); s.AddComponent<MeshFilter>().sharedMesh = Shaft(Vector3.down, big ? 1.25f : .62f, big ? 1.0f : .55f, big ? 6.0f : 5.2f, "Shaft" + n++); s.transform.position = new Vector3(at.x, -5.38f, at.z); var sr = s.AddComponent<MeshRenderer>(); sr.sharedMaterial = Effect("Shaft_lab", null, new Color(.78f, .92f, .95f, .075f), true, true); sr.shadowCastingMode = ShadowCastingMode.Off; s.transform.SetParent(In(at), true); }
             }
+            foreach (var p in data.props) Place(things, p, rooms.First(q => q.name == p.room).root.transform, up); Debug.Log($"PROPS {called} {data.props.Length}");
             foreach (var q in data.spots)
             {
                 var g = new GameObject("Spot " + q.kind); g.transform.SetPositionAndRotation(V3(q.at), Quaternion.Euler(0, q.yaw, 0)); var s = g.AddComponent<Spot>(); s.kind = q.kind; s.title = q.name; s.text = q.text; g.transform.SetParent(lab.transform, true); if (q.kind == "hatch" || q.kind == "bolt") { s.thing = Part(lab, q.name); if (q.kind == "hatch") { s.thing.layer = Solid; s.thing.AddComponent<BoxCollider>(); } } if (q.kind == "note" && !string.IsNullOrEmpty(q.thing)) s.thing = Part(lab, q.thing); if (q.kind == "clock") s.reach = 1.5f; if (q.kind == "note" || q.kind == "radio") s.reach = 1.9f; spots.Add(s);
@@ -175,7 +201,7 @@ public static class Build
 
     static void Scene()
     {
-        AssetDatabase.DeleteAsset(Gen + "Fight.unity"); var mats = Materials(); foreach (var p in new[] { World, Who + "Hero.fbx", Who + "Mason.fbx", Who + "Polisher.fbx", Who + "Courier.fbx", Who + "Drummer.fbx", Can, Below, Above }) Remap(p, mats);
+        AssetDatabase.DeleteAsset(Gen + "Fight.unity"); var mats = Materials(); foreach (var p in new[] { World, Who + "Hero.fbx", Who + "Mason.fbx", Who + "Polisher.fbx", Who + "Courier.fbx", Who + "Drummer.fbx", Can, Below, Above, Bits }) Remap(p, mats);
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var baked = new Dictionary<Material, Material>();
         var hall = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(World)); PrefabUtility.UnpackPrefabInstance(hall, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); Transform gate = null;
         Paint(hall, baked, new GameObject("Hall solid").transform); Bed(); gate = Part(hall, "Gate").transform; gate.gameObject.layer = Solid; gate.gameObject.AddComponent<BoxCollider>(); var entrance = Part(hall, "Entrance"); entrance.layer = Solid; entrance.AddComponent<BoxCollider>(); var root = hall.transform;

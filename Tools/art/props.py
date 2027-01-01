@@ -119,9 +119,12 @@ def solidify(group, name):
     return join(out, name)
 _whole = {}
 def whole(name):
-    """The finished shape, for the rooms: they bake their shadows with it and show it in previews."""
-    if not KINDS: make()
-    if name not in _whole or _whole[name] not in list(bpy.data.objects): o = solidify(KINDS[name]['objs'], 'W_' + name); bpy.context.scene.collection.objects.unlink(o); _whole[name] = o
+    """The finished mesh, for the rooms: they bake their shadows with it and show it in previews. Nothing else stays behind in the scene."""
+    if not _whole:
+        before = set(bpy.data.objects); make()
+        for n, k in KINDS.items(): _whole[n] = solidify(k['objs'], 'W_' + n).data; _whole[n].use_fake_user = True
+        for o in list(bpy.data.objects):
+            if o not in before: bpy.data.objects.remove(o)
     return _whole[name]
 
 if __name__ == '__main__':
