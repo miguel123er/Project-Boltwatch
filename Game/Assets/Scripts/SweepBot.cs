@@ -91,6 +91,18 @@ public partial class Bot
         Options.Zoom = 1;
     }
 
+    /// Part 24: pictures from the very spots Miguel took theirs at, for putting the two side by side.
+    IEnumerator<Pad> Asked()
+    {
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; foreach (var x in g.robots) x.gameObject.SetActive(false); g.mason.Down(); foreach (var s in g.spots) if (s.kind == "hatch") s.thing.SetActive(false); foreach (var x in Wait(12)) yield return x; h.Rest();
+        foreach (var (n, at, to, pitch) in new[] {
+            ("gate_up", new Vector3(0, .05f, 9), new Vector3(0, .05f, 20), -18f), ("gate_ahead", new Vector3(0, .05f, 11.5f), new Vector3(0, .05f, 20), 4f), ("way_up", new Vector3(0, .05f, 15.5f), new Vector3(0, 0, 24), -26f), ("back_to_mason", new Vector3(0, 4.55f, 30), new Vector3(0, 4.5f, 10), 8f), ("back_from_square", new Vector3(0, 3.35f, 47), new Vector3(0, 3.3f, 20), 2f), ("back_down_way", new Vector3(0, 2.9f, 23), new Vector3(0, 0, 10), 6f),
+            ("harbor_far", new Vector3(-7, 3.35f, 58.5f), new Vector3(-18, 3.3f, 58.5f), 6f), ("harbor_near", new Vector3(-15.2f, 3.35f, 58.5f), new Vector3(-20, 3.3f, 58.5f), 2f), ("stairs_foot", new Vector3(0, -5.35f, -28.4f), new Vector3(0, -3, -20), -8f), ("stairs_top", new Vector3(0, -2.6f, -21), new Vector3(0, 0, -12), -4f), ("stairs_down", new Vector3(0, .05f, -12.6f), new Vector3(0, -3, -24), 14f), ("bandstand", new Vector3(1.5f, 4.35f, 75), new Vector3(6, 4.3f, 68), 10f) })
+        { Stand(at, to, pitch); foreach (var x in Wait(.8f)) yield return x; Shoot("asked_" + n); }
+        var c = Spot1("clock", "Canteen"); foreach (var (n, turn) in new[] { ("facing", 180f), ("side", 90f), ("away", 0f) }) { var f = c.transform.forward; f.y = 0; f.Normalize(); h.Place(c.transform.position + f * .75f, Quaternion.LookRotation(-f).eulerAngles.y); g.rig.yaw = c.transform.eulerAngles.y + turn; g.rig.pitch = 10; g.rig.Snap(); foreach (var x in Wait(.7f)) yield return x; Shoot("asked_clock_" + n); }
+        Is(true, "pictures taken");
+    }
+
     /// Part 23: pictures of both heroes, standing in every kind of place and in the middle of every move.
     IEnumerator<Pad> Heroes()
     {

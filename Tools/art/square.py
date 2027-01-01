@@ -194,7 +194,7 @@ def way():
     n = 25; rise, go = T / n, .32; y0 = WY1 - n * go; w = 2.1; lev = lambda y: T * min(max((y - y0) / (n * go), 0), 1)
     ground(-w, w, 16.5, y0 + .05, -.02); col((2 * w + 1, 4.6, .6), (0, 14.4, -.32)); steps((0, y0), 0, 2 * w + .1, n, rise, go, 0)
     for s in (-1, 1):
-        col((.5, 15, 12), (s * (w + .25), 19.4, 4))
+        col((.6, 15, 12), (s * (w + .15), 19.4, 4))
         pts = [np.array([s * (w - .11), y, lev(y) + .95]) for y in (y0 + .05, WY1 - .05)]; keep(rod('rail', *pts, .035, 'patina', seg=10))
         for i in range(5): p = pts[0] + (pts[1] - pts[0]) * (i + .5) / 5; keep(rod('br', p, p + [s * .12, 0, -.06], .02, 'steel', seg=8))
     # one arch all the way up from the Mason's gate: tall as the gate at its foot, a little lower where it meets the vestibule
@@ -500,7 +500,7 @@ def handcart(at, yaw):
     """Two wheels, a deck and two handles that rest on the ground. yaw: where it is pushed."""
     G = turn(at, yaw); [part((.20, 1.5, .05), G(-.36 + .24 * i, .05, .60), 'crate_wood', yaw, bev=.012) for i in range(4)]; [part((1.0, .08, .08), G(0, y, .54), 'leather', yaw, bev=.02) for y in (-.5, .6)]; [part((.05, 1.5, .16), G(s * .50, .05, .70), 'leather', yaw, bev=.015) for s in (-1, 1)]
     x_ = unit(G(1, 0, 0) - G(0, 0, 0)); [keep(lathe('wheel', [(.30, -.03), (.36, -.03), (.36, .03), (.30, .03), (.30, -.03)], G(s * .60, .15, .37), x_, 'steel_rust', 20)) for s in (-1, 1)]; keep(rod('axle', G(-.62, .15, .37), G(.62, .15, .37), .03, 'steel_rust', seg=8)); [keep(rod('spoke', G(s * .60, .15, .37), G(s * .60, .15 + .32 * math.cos(rad(a)), .37 + .32 * math.sin(rad(a))), .018, 'leather', seg=5)) for s in (-1, 1) for a in range(15, 375, 60)]
-    [keep(rod('h', G(s * .44, -.66, .56), G(s * .42, -1.25, .66), .024, 'leather', seg=7)) for s in (-1, 1)]; [part((.06, .06, .56), G(s * .44, -.62, .28), 'leather', yaw, bev=.01) for s in (-1, 1)]; col((1.06, 1.55, .62), G(0, .05, .315), yaw, name='COL_wood'); return G
+    [keep(rod('h', G(s * .44, -.66, .56), G(s * .42, -1.25, .66), .024, 'leather', seg=7)) for s in (-1, 1)]; [part((.06, .06, .56), G(s * .44, -.62, .28), 'leather', yaw, bev=.01) for s in (-1, 1)]; col((1.06, 1.55, .62), G(0, .05, .315), yaw, name='COL_wood'); col((.96, .60, .14), G(0, -.96, .60), yaw, name='COL_wood'); return G
 
 
 def gateway():

@@ -13,7 +13,7 @@ public partial class Bot
     /// True while the ordinary fight code should press the buttons.
     bool Check(float dt, out Pad p)
     {
-        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : part == 10 ? Trap() : part == 11 ? Jolts() : part == 12 ? Drums() : part == 13 ? Notes(g.hero) : part == 14 ? Frames() : part == 15 ? Posts() : part == 16 ? Words() : part == 17 ? Pulls() : part == 18 ? Wishes() : part == 19 ? Things() : part == 20 ? Purse() : part == 21 ? Sweep() : part == 22 ? Pages() : part == 23 ? Heroes() : Photos(); scene++; }
+        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : part == 10 ? Trap() : part == 11 ? Jolts() : part == 12 ? Drums() : part == 13 ? Notes(g.hero) : part == 14 ? Frames() : part == 15 ? Posts() : part == 16 ? Words() : part == 17 ? Pulls() : part == 18 ? Wishes() : part == 19 ? Things() : part == 20 ? Purse() : part == 21 ? Sweep() : part == 22 ? Pages() : part == 23 ? Heroes() : part == 24 ? Asked() : Photos(); scene++; }
         if ((limit += Time.deltaTime) > (part == 10 || part == 21 ? 1500 : 400)) { Is(false, $"part {part} scene {scene} came to an end", $"state {g.state}, hero at {g.hero.Pos}"); Close(); return false; }
         fighting = false; if (!script.MoveNext()) { Close(); return false; } p = script.Current; return fighting && g.state == Game.State.Play;
     }
@@ -96,6 +96,7 @@ public partial class Bot
                 while (Time.time - t0 < 2.6f) { bool was = b.Broken; yield return Press(q => q.p.light = (int)((Time.time - t0) * 60) % 20 == 0); if (h.cur != null && h.cur.Hot(h.t)) { float y = h.Along("weapon", .8f).y - h.Pos.y; low = Mathf.Min(low, y); high = Mathf.Max(high, y); } if (b.Broken && !was) { took = Time.time - t0; broke = true; } if (broke && !pic && Time.time - t0 > took + .10f) { pic = true; Shoot("break_" + kind); } if (broke && Time.time - t0 > took + .5f) break; }
                 if (broke) break; log.AppendLine($"  {kind} at {b.Foot:0.00}, {b.Foot.y - h.Pos.y:0.00} up, {Vector3.Distance(new Vector3(b.Foot.x, h.Pos.y, b.Foot.z), h.Pos):0.00} away: head of the wrench between {low:0.00} and {high:0.00}, stopped {h.knocks} times by {h.knocked}");
             }
+            if (!broke) foreach (var b in Breakable.All) if (b.kind == kind && b.Broken) { broke = true; log.AppendLine($"     {kind}: broken before its turn, by a swing at its neighbour"); break; }
             Is(broke, $"{kind} breaks when hit", stood ? $"after {took:0.00} s, try {tries}" : "no place to stand");
         }
         Shoot("break_after"); foreach (var x in Wait(1)) yield return x;
