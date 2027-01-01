@@ -59,7 +59,8 @@ public class Bot : MonoBehaviour
         var m = g.mason; var h = g.hero; string key = null; if (clock > .5f) key = "00_entrance"; if (clock > 2 && taken.Contains("00_entrance")) key = "01_approach";
         if (m.cur != null && m.awake) { if (m.cur.active.Length == 2 && m.t > m.cur.active[0] - .12f && m.t < m.cur.active[0]) key = "windup_" + m.cur.name; if (m.cur.active.Length == 2 && m.t > m.cur.active[1] - .03f && m.t < m.cur.active[1] + .05f) key = "strike_" + m.cur.name; if (m.cur.name == "charge" && m.t > .25f) key = "strike_charge"; if (m.cur.name == "notice" && m.t > 1) key = "02_notice"; if (m.cur.name == "enrage" && m.t > 1) key = "enrage"; if (m.cur.name == "kneel") key = "kneel"; if (m.cur.name == "death" && m.t > 3.3f) key = "zz_fallen"; }
         if (h.cur != null) { if (h.cur.name == "unbolt") key = h.t > 1.2f ? "unbolt_c" : h.t > .8f ? "unbolt_b" : h.t > .45f ? "unbolt_a" : key; else if (h.cur.active.Length == 2 && h.t > h.cur.active[0] + .05f && h.t < h.cur.active[1]) key = "hero_" + h.cur.name; else if ((h.cur.name == "roll" || h.cur.name == "parry" || h.cur.name == "knockdown" || h.cur.name == "heal" || h.cur.name == "guard_break" || h.cur.name == "heavy_charge" || h.cur.name == "hit" || h.cur.name == "block_hit") && h.t > .18f) key = "hero_" + h.cur.name; }
-        if (g.state == Game.State.Won && endT > 3.5f) key = "zz_won"; if (key != null && taken.Add(key)) Shoot(key + "_" + run);
+        if (run == 0 && frame == 4) { g.hud.Veil(.55f); g.hud.Card("The Mason", g.TitleText(), 1); Shoot("menu_title"); g.hud.Veil(.72f); g.hud.Card("Paused", g.PauseText(), 1); Shoot("menu_pause"); }
+        if (g.state == Game.State.Lost && endT > 2.9f) key = "zz_lost"; if (g.state == Game.State.Won && endT > 3.5f) key = "zz_won"; if (key != null && taken.Add(key)) Shoot(key + "_" + run);
     }
 
     void Shoot(string n)
@@ -68,11 +69,19 @@ public class Bot : MonoBehaviour
         var old = RenderTexture.active; RenderTexture.active = rt; var t = new Texture2D(1280, 720, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); t.Apply(); RenderTexture.active = old; File.WriteAllBytes(Path.Combine(outDir, n + ".png"), t.EncodeToPNG()); Destroy(t);
     }
 
+    /// Rough cost of one frame at 1440p, including waiting for the graphics card.
+    void Speed()
+    {
+        var big = new RenderTexture(2560, 1440, 24, RenderTextureFormat.ARGB32); var t = new Texture2D(1, 1, TextureFormat.RGB24, false); var c = g.rig.cam; c.targetTexture = big; var w = new System.Diagnostics.Stopwatch();
+        for (int i = 0; i < 130; i++) { if (i == 10) w.Start(); c.Render(); RenderTexture.active = big; t.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); } log.AppendLine($"drawing one 2560x1440 frame: {w.Elapsed.TotalMilliseconds / 120:0.00} ms"); RenderTexture.active = null; c.targetTexture = null;
+    }
+
     bool done;
     void Finish()
     {
         if (done) return; done = true; var h = g.hero; var m = g.mason; var hits = new StringBuilder(); for (int i = 0; i < Mason.Names.Length; i++) if (m.landed[i] > 0) hits.Append($"{Mason.Names[i]} {m.landed[i]} ");
         log.AppendLine($"run {run} {style}: {(g.state == Game.State.Won ? "WON" : g.state == Game.State.Lost ? "LOST" : "TIMEOUT")} after {g.time:0.0}s, hero {h.health:0}, mason {m.health:0}, phase {m.phase}, hits taken {h.hitsTaken} ({hits.ToString().Trim()}), perfect blocks {h.parries}, rolls {h.rolls}, landed {h.lightsLanded} light {h.heaviesLanded} heavy, flasks left {h.flasks}, lowest slam head height {minSlam:0.00}, hero y {h.Pos.y:0.00}, mason y {m.Pos.y:0.00}"); foreach (var e in events) log.AppendLine("   " + e);
+        if (shots && run == 0) Speed();
         File.WriteAllText(Path.Combine(outDir, style + ".txt"), log.ToString()); run++; if (run >= runs) { Application.Quit(0); return; } SceneManager.LoadScene(0);
     }
 }

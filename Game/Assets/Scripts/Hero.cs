@@ -68,6 +68,7 @@ public class Hero : Actor
                 if (t >= cur.Free) Free(); break;
         }
         Move(planar, dt); Steps(dt);
+        if (foe.awake && !foe.Gone) { var o = Flat(Pos - foe.leash.position); if (o.magnitude > 10.5f) cc.Move(o.normalized * (10.5f - o.magnitude)); }      // the deep edge is out of bounds while it fights
         trail.emitting = act == Act.Attack && cur.active.Length == 2 && t > cur.active[0] - .05f && t < cur.active[1] + .03f;
     }
 

@@ -175,7 +175,7 @@ public class Mason : Actor
             {
                 float k = i / 4f; Vector3 h0 = hero.Pos + Vector3.up * .3f, h1 = hero.Pos + Vector3.up * 1.45f; var p = Vector3.Lerp(lastTip, tip, k); float r = left ? .36f : .40f;
                 bool head = SegmentDistance(p, p, h0, h1, out _) < r + .24f, shaft = SegmentDistance(Vector3.Lerp(lastGrip, grip, k), p, h0, h1, out _) < .12f + .24f; if (!head && !shaft) continue;
-                float d = cur.name == "slam" ? 50 : cur.name == "jab" ? 23 : 34; if (!head) d *= .6f; Deliver(d, cur.name == "slam" ? 62 : cur.name == "jab" ? 24 : 38, true, cur.name == "slam" && head, Pos);
+                float d = cur.name == "slam" ? 50 : cur.name == "jab" ? 23 : 34; if (!head) d *= .6f; Deliver(d, cur.name == "slam" ? 62 : cur.name == "jab" ? 30 : 46, true, cur.name == "slam" && head, Pos);
             }
         lastTip = tip; lastGrip = grip;
     }
@@ -204,7 +204,7 @@ public class Mason : Actor
     /// The hero has the wrench on a bolt.
     public void Unbolt()
     {
-        bool end = phase == 2 && (finalPull || health <= maxHealth * .28f); health = end ? 1 : Mathf.Max(phase == 1 ? maxHealth * .30f : 1, health - maxHealth * .18f); strain = 0; Happened?.Invoke(end ? "final" : "unbolt");
+        bool end = phase == 2 && (finalPull || health <= maxHealth * .2f); health = end ? 1 : Mathf.Max(phase == 1 ? maxHealth * .30f : 1, health - maxHealth * .18f); strain = 0; Happened?.Invoke(end ? "final" : "unbolt");
         mind = end ? Mind.Dying : Mind.Opened; Do(end ? "death" : "unbolted", .12f);
     }
 

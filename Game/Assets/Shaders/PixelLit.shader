@@ -22,7 +22,13 @@ Shader "Boltwatch/PixelLit"
             float4 _BaseMap_ST; half4 _Color; half4 _Emission; half4 _Flash; half _Cutoff; half _Baked; half _Cull;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-        half4 _AmbSky, _AmbSide, _AmbGround;
+        half4 _AmbSky, _AmbSide, _AmbGround; float4 _HeroAt;
+        // Anything that gets between the camera and the hero thins out into pixels
+        void SeeThrough(float3 w, float4 pos)
+        {
+            if (_HeroAt.w < .5 || w.y < .3) return; float3 eye = GetCameraPositionWS(), d = _HeroAt.xyz - eye, f = w - eye; float L = length(d); d /= L; float a = dot(f, d); if (a > L - .6 || a < 0) return;
+            float k = length(f - d * a) / (.75 * a / L + .06); if (k >= 1) return; static const float b[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; uint2 q = uint2(pos.xy / 2) % 4; clip((b[q.y * 4 + q.x] + .5) / 16 - saturate((1 - k) * 2.2) * .86);
+        }
         struct A { float4 pos : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; half4 col : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
         ENDHLSL
 
@@ -46,7 +52,7 @@ Shader "Boltwatch/PixelLit"
             }
             half4 frag (V i, bool front : SV_IsFrontFace) : SV_Target
             {
-                half4 t = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _Color; clip(t.a - _Cutoff);
+                half4 t = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _Color; clip(t.a - _Cutoff); SeeThrough(i.w, i.pos);
                 float3 n = normalize(i.n) * (front ? 1 : -1);
                 half ao = lerp(1, lerp(0.38, 1, i.col.r), _Baked);
                 half3 amb = n.y > 0 ? lerp(_AmbSide.rgb, _AmbSky.rgb, n.y) : lerp(_AmbSide.rgb, _AmbGround.rgb, -n.y);

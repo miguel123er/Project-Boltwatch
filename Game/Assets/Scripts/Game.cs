@@ -33,12 +33,12 @@ public class Game : MonoBehaviour
             if (k != null && k.minusKey.wasPressedThisFrame || g != null && g.dpad.down.wasPressedThisFrame) Sound.Master -= .1f; if (k != null && k.equalsKey.wasPressedThisFrame || g != null && g.dpad.up.wasPressedThisFrame) Sound.Master += .1f;
             if (k != null && k.tKey.wasPressedThisFrame || g != null && g.buttonNorth.wasPressedThisFrame) { Pause(false); Again(false); return; }
             if (k != null && k.xKey.wasPressedThisFrame || g != null && g.selectButton.wasPressedThisFrame) { Application.Quit(); return; }
-            hud.Card("Paused", $"{K("Esc", "Start")}  Continue        {K("T", "Y")}  Start the fight again        {K("X", "Back")}  Quit\n\nVolume  {Mathf.RoundToInt(Sound.Master * 100)}%        {K("-  and  =", "D-pad down and up")}\n\n{Controls()}", 1); hud.Veil(.72f); return;
+            hud.Card("Paused", PauseText(), 1); hud.Veil(.72f); return;
         }
         if (pad.pause && (state == State.Play || state == State.Title)) { Pause(true); return; }
         if (state == State.Title)
         {
-            hud.Veil(Mathf.Lerp(1, .55f, since / 1.5f)); hud.Card("The Mason", $"First fight test\n\n{Controls()}\n\n{K("Press any key", "Press any button")}", Mathf.Clamp01(since - .3f)); if (pad.any && since > .6f) { state = State.Play; since = 0; }
+            hud.Veil(Mathf.Lerp(1, .55f, since / 1.5f)); hud.Card("The Mason", TitleText(), Mathf.Clamp01(since - .3f)); if (pad.any && since > .6f) { state = State.Play; since = 0; }
             pad = new Pad();
         }
         else if (state == State.Play)
@@ -49,12 +49,15 @@ public class Game : MonoBehaviour
         else if (state == State.Lost) { pad.move = Vector2.zero; float a = Mathf.Clamp01((since - 1.6f) / 1.2f); hud.Veil(a * .8f); hud.Card("You fell", $"The Mason goes back to its paving.\n\n{K("Space", "A")}  Try again", a); if (since > 1.8f && (pad.any || pad.roll)) { Again(true); return; } }
         else if (state == State.Won)
         {
-            gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 3.6f, dt * .7f); float a = Mathf.Clamp01((since - 1.5f) / 1.5f) * Mathf.Clamp01((16 - since) / 2);
+            gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 3.6f, dt * .7f); float a = Mathf.Clamp01((since - 1.5f) / 1.5f) * Mathf.Clamp01((16 - since) / 2); hud.Veil(a * .5f);
             hud.Card("The floor is quiet", $"Time  {(int)time / 60}:{(int)time % 60:00}        Tries  {tries}        Perfect blocks  {hero.parries}        Hits taken  {hero.hitsTaken}\n\n{K("T", "Y")}  Fight again", a); var k = Keyboard.current; if (!bot && since > 2 && (k != null && k.tKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { Again(false); return; }
         }
         if (pad.lockOn) hero.locked = !hero.locked && !mason.Ending; hero.pad = state == State.Lost ? new Pad() : pad; hero.Tick(dt); mason.Tick(dt); rig.Tick(pad, dt);
         hud.Tick(hero, mason, mason.awake && !mason.Gone, state == State.Play, Line(dt), dt);
     }
+
+    public string PauseText() => $"{K("Esc", "Start")}  Continue        {K("T", "Y")}  Start again        {K("X", "Back")}  Quit\nVolume  {Mathf.RoundToInt(Sound.Master * 100)}%        {K("-  and  =", "D-pad down and up")}\n\n{Controls()}";
+    public string TitleText() => $"{Controls()}\n\n{K("Press any key", "Press any button")}";
 
     string Line(float dt)
     {
@@ -62,8 +65,8 @@ public class Game : MonoBehaviour
         if (mason.awake && !hero.locked && !mason.Ending && (lockHint -= dt) > 0) return $"{K("Q", "Right stick")}  Lock on"; return "";
     }
     string K(string key, string pad) => usingPad ? pad : key;
-    string Controls() => usingPad ? "Left stick  Move        B  Roll, hold to sprint        RB  Light swing        RT  Heavy swing, hold to charge\nLB  Block, tap just before a hit for a perfect block        X  Drink tonic        Right stick click  Lock on"
-        : "WASD  Move        Space  Roll        Shift  Sprint        Left mouse  Light swing        F  Heavy swing, hold to charge\nRight mouse  Block, tap just before a hit for a perfect block        R  Drink tonic        Q  Lock on";
+    string Controls() => usingPad ? "Left stick  Move          Right stick click  Lock on\nB  Roll          Hold B  Sprint          X  Drink tonic\nRB  Light swing          RT  Heavy swing, hold to charge\nLB  Block          Tap LB just before a hit  Perfect block"
+        : "WASD  Move          Q  Lock on          R  Drink tonic\nSpace  Roll          Shift  Sprint\nLeft mouse  Light swing          F  Heavy swing, hold to charge\nRight mouse  Block          Tap it just before a hit  Perfect block";
 
     State before; void Pause(bool on) { if (on) before = state; state = on ? State.Paused : before; Time.timeScale = on ? 0 : 1; AudioListener.pause = on; if (!on) { hud.Veil(0); hud.Card("", "", 0); } }
     void Again(bool lost) { tries = lost ? tries + 1 : 1; Time.timeScale = 1; AudioListener.pause = false; SceneManager.LoadScene(0); }
