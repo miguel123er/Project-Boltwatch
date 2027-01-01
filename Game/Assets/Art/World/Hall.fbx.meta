@@ -47,6 +47,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: enamel_small
+    second: {fileID: 2100000, guid: 27c6ee2f33a9e40489679842413454cc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: eye
     second: {fileID: 2100000, guid: 28fb02996ae909549ba974a75b38465d, type: 2}
   - first:
@@ -94,6 +99,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: lamp_dead
     second: {fileID: 2100000, guid: 266b2b0d639f3164abe63135b9b3d489, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: lamp_warm
+    second: {fileID: 2100000, guid: b68d20f598fd51f47a05da16bd279b33, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

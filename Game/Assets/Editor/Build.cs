@@ -108,6 +108,12 @@ public static class Build
 
     static Light Lamp(string n, Vector3 at, Color c, float power, float range) { var l = new GameObject(n).AddComponent<Light>(); l.type = LightType.Point; l.transform.position = at; l.color = c; l.intensity = power; l.range = range; l.shadows = LightShadows.None; return l; }
 
+    /// The ground slab under the hall ends at the hall's own wall on the entrance side. As modelled it lay across the stairs from the lab at chest height.
+    static void Bed()
+    {
+        var g = GameObject.Find("COL_bed"); if (!g) throw new Exception("No ground slab in the hall"); UnityEngine.Object.DestroyImmediate(g.GetComponent<MeshCollider>()); var at = new GameObject("Ground slab") { layer = Solid }; at.transform.SetParent(g.transform.parent, false); at.transform.position = new Vector3(0, -.92f, 3.55f); at.AddComponent<BoxCollider>().size = new Vector3(40, 1, 32.9f);
+    }
+
     static GameObject Part(GameObject hall, string name) { var t = hall.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == name); if (!t) throw new Exception("Missing in the hall: " + name); return t.gameObject; }
 
     /// Turns an imported room set into game objects: colliders apart, paints with baked contact shadow, flat things without shadows.
@@ -134,7 +140,7 @@ public static class Build
     static void Lab(Game game, GameObject hall, Dictionary<Material, Material> baked, Light sun)
     {
         var data = JsonUtility.FromJson<Lab_>(File.ReadAllText("Assets/Art/World/Lab.json")); var lab = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Below)); PrefabUtility.UnpackPrefabInstance(lab, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); lab.name = "Lab"; var solid = new GameObject("Lab solid").transform; solid.SetParent(lab.transform, false); Paint(lab, baked, solid); game.lab = lab;
-        var world = game.gameObject.AddComponent<World>(); game.world = world; world.sun = sun; var rooms = new List<Room>(); var sees = new Dictionary<string, string[]> { { "Cradle", new[] { "Corridor", "Gallery" } }, { "Corridor", new[] { "Cradle", "Gallery" } }, { "Gallery", new[] { "Corridor", "Store", "Canteen", "Stairs", "Cradle" } }, { "Store", new[] { "Gallery", "Corridor" } }, { "Canteen", new[] { "Gallery", "Stairs", "Hall" } }, { "Stairs", new[] { "Canteen", "Gallery", "Hall" } } };
+        var world = game.gameObject.AddComponent<World>(); game.world = world; world.sun = sun; var rooms = new List<Room>(); var sees = new Dictionary<string, string[]> { { "Cradle", new[] { "Corridor", "Gallery" } }, { "Corridor", new[] { "Cradle", "Gallery", "Store" } }, { "Gallery", new[] { "Corridor", "Store", "Canteen", "Stairs", "Cradle" } }, { "Store", new[] { "Gallery", "Corridor" } }, { "Canteen", new[] { "Gallery", "Stairs", "Hall" } }, { "Stairs", new[] { "Canteen", "Gallery", "Hall" } } };
         Color C(float r, float g, float b) => new Color(r, g, b);
         foreach (var r in data.rooms)
         {
@@ -162,7 +168,7 @@ public static class Build
         AssetDatabase.DeleteAsset(Gen + "Fight.unity"); var mats = Materials(); foreach (var p in new[] { World, Who + "Hero.fbx", Who + "Mason.fbx", Who + "Polisher.fbx", Below }) Remap(p, mats);
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var baked = new Dictionary<Material, Material>();
         var hall = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(World)); PrefabUtility.UnpackPrefabInstance(hall, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); Transform gate = null;
-        Paint(hall, baked, new GameObject("Hall solid").transform); gate = Part(hall, "Gate").transform; var entrance = Part(hall, "Entrance"); entrance.layer = Solid; entrance.AddComponent<BoxCollider>(); var root = hall.transform;
+        Paint(hall, baked, new GameObject("Hall solid").transform); Bed(); gate = Part(hall, "Gate").transform; var entrance = Part(hall, "Entrance"); entrance.layer = Solid; entrance.AddComponent<BoxCollider>(); var root = hall.transform;
         int nth = 0; foreach (var (a, r) in new[] { (28f, 7.5f), (-34f, 7.6f), (163f, 7.5f) })      // the same places as in hall.py; edges too tall to step onto
         {
             var g = new GameObject("Stack edge") { layer = Solid }; var q = Quaternion.Euler(0, a, 0); g.transform.SetPositionAndRotation(q * new Vector3(0, .9f, r), q); var box = g.AddComponent<BoxCollider>(); box.size = new Vector3(1.1f, 1.8f, 1.1f);
