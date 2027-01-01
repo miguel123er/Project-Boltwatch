@@ -175,6 +175,7 @@ def material(name, tex=None, emit=None, scale=1.0):
     if not emit and os.path.exists(p):
         n = nt.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(p, check_existing=True); n.interpolation = 'Closest'
         nt.links.new(n.outputs['Color'], bs.inputs['Base Color'])
+        if 'decal' in name or name == 'emblem': nt.links.new(n.outputs['Alpha'], bs.inputs['Alpha'])
     return m
 
 

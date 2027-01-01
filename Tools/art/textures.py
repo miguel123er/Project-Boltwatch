@@ -81,11 +81,11 @@ def metal(seed, colours, rust=0.0, streak=0.25):
     return img
 
 
-save('limestone_wall', moss_over(blocks(1, 32, 16, LIME, '57554a'), 31, 0.16))
+save('limestone_wall', blocks(1, 32, 16, LIME, '57554a'))
 save('limestone_plain', ramp(0.5 + 0.5 * (fbm(2, 5, 5) - 0.5), LIME))
 save('limestone_trim', blocks(3, 64, 32, LIME, '5e5b4e', False))
-save('flagstone', moss_over(blocks(4, 32, 32, LIME_D, '33352f'), 44, 0.20))
-save('flagstone_new', blocks(5, 32, 32, 'a39e88 b8b29b c9c3ac d6d1bd', '6f6c5e', False))
+save('flagstone', blocks(4, 32, 32, LIME_D, '33352f'))
+save('flagstone_new', blocks(5, 32, 32, '8f8b78 a09b86 b0aa94 bdb7a1', '625f53', False))
 save('moss', ramp(fbm(6, 8, 4), MOSS))
 save('patina', metal(7, PATINA))
 save('steel', metal(8, STEEL))
@@ -125,4 +125,15 @@ def emblem():
     Image.fromarray(im.astype(np.uint8)).save(os.path.join(OUT, 'emblem.png'))
 
 
+
+
+def moss_decal(i):
+    """A patch of moss with a ragged dithered edge, transparent outside."""
+    y, x = np.mgrid[0:64, 0:64]; r = np.hypot(x - 31.5, y - 31.5) / 32
+    v = 1.05 - r * 1.15 + 0.9 * (fbm(60 + i, 4, 4, 64) - 0.5); rgb = ramp(fbm(80 + i, 6, 3, 64), MOSS)
+    a = (v + (np.tile(BAYER, (16, 16)) - .5) * .16 > .42) & (r < .96)
+    save(f'moss_decal{i}', np.dstack([rgb, a * 255.0]))
+
+
 emblem()
+for i in range(3): moss_decal(i)
