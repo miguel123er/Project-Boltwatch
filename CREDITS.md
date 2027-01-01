@@ -3,12 +3,13 @@
 Kept up to date with every change, for the jam entry.
 
 ## Reused assets
-None so far. All code, models, textures, animation and sound are new for this game.
+All code, models, textures and sound are new for this game. The animation is new too, except for the animation pack listed below.
 
 ## Third-party assets
 | What | Used for | By | Licence |
 |---|---|---|---|
 | Jersey 15 | Interface font | The Soft Type Project Authors | SIL Open Font License 1.1 (`Game/Assets/Fonts/Jersey15-OFL.txt`) |
+| Human Melee Animations 2.1 | Some of the hero's movement (being fitted, not in a build yet) | Kevin Iglesias (kevdev) | Standard Unity Asset Store EULA, as its readme states. Bought for this game; its files are not in this repository |
 
 Nothing has been taken from Delvebot or Delvebot Survival.
 
