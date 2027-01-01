@@ -1,0 +1,43 @@
+  423 things: mango 35 bottle 66 papaya 10 melon 10 cup 30 vase 8 jar 19 banana 18 tray 7 pot 18 plate 8 orange 55 box 14 amber 39 tin 16 toy 8 flask 14 coconut 16 keg 14 bucket 5 pineapple 7 teapot 4 sundae 2
+ok   everything breakable stands on something: 0 don't:
+ok   nothing big stands inside a wall: 0
+ok   every kind stands somewhere: 23 kinds
+ok   mango breaks when hit: after 0.33 s, try 1
+ok   bottle breaks when hit: after 0.20 s, try 1
+ok   papaya breaks when hit: after 0.32 s, try 1
+ok   melon breaks when hit: after 0.33 s, try 1
+ok   cup breaks when hit: after 0.33 s, try 1
+ok   vase breaks when hit: after 0.18 s, try 1
+  jar at (22.83, 4.00, 54.80), 0.69 up, 1.91 away: head of the wrench between -0.30 and 2.00, stopped 15 times by COL_box.092
+  jar at (-4.10, -4.51, -39.12), 0.88 up, 0.95 away: head of the wrench between -0.31 and 2.01, stopped 17 times by COL_metal.043
+ok   jar breaks when hit: after 0.45 s, try 3
+ok   banana breaks when hit: after 1.13 s, try 1
+ok   tray breaks when hit: after 0.33 s, try 1
+ok   pot breaks when hit: after 0.18 s, try 1
+ok   plate breaks when hit: after 0.42 s, try 1
+ok   orange breaks when hit: after 0.47 s, try 1
+  box at (10.78, -5.40, -47.32), -0.01 up, 1.55 away: head of the wrench between -0.28 and 1.41, stopped 31 times by COL_metal.064
+ok   box breaks when hit: after 0.45 s, try 2
+ok   amber breaks when hit: after 0.32 s, try 1
+ok   tin breaks when hit: after 0.83 s, try 1
+  toy at (14.23, 4.27, 78.15), 0.96 up, 1.66 away: head of the wrench between -0.27 and 1.68, stopped 41 times by COL_box.145
+ok   toy breaks when hit: after 0.40 s, try 2
+ok   flask breaks when hit: after 0.35 s, try 1
+  coconut at (-15.03, 3.30, 68.61), -0.01 up, 1.55 away: head of the wrench between -0.47 and 2.05, stopped 49 times by COL_box.205
+FAIL coconut breaks when hit: after 0.00 s, try 1
+  keg at (-17.30, 3.30, 63.76), -0.01 up, 3.21 away: head of the wrench between -0.47 and 2.05, stopped 50 times by COL_box.172
+ok   keg breaks when hit: after 0.68 s, try 2
+ok   bucket breaks when hit: after 0.18 s, try 1
+ok   pineapple breaks when hit: after 0.90 s, try 1
+ok   teapot breaks when hit: after 0.33 s, try 1
+ok   sundae breaks when hit: after 0.35 s, try 1
+ok   the wrench is stopped by the stall: 3 times, by COL_wood.018
+ok   the wrench is stopped by the stall 2: 2 times, by COL_wood.027
+ok   the wrench is stopped by the parade float: 3 times, by COL_box.207
+ok   the wrench is stopped by the canteen counter: 3 times, by COL_wood.018
+ok   the wrench is stopped by the shelf: 3 times, by COL_metal.067
+ok   the wrench is stopped by the gatekeeper's booth: 2 times, by COL_wood.035
+ok   the bandstand's railing holds from both sides
+ok   railings of the terrace, the arcade and the harbor gate hold
+ok   a courier's shot hits the robot in its path, not the hero behind it: robot 75 to 55, hero 100 to 100
+part 19: 1 failed

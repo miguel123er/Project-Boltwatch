@@ -1,0 +1,67 @@
+     10155 places to stand, half a metre apart
+ok   the ground comes to an end
+ok   nowhere to fall out of the world
+ok   the hero stays inside the rooms: 0 places outside:
+ok   no place without a way back: 0 places:
+ok   bolt "CityBolt_home" is offered: from 10 places, the nearest 0.73 m away; 0 of 43 looks without it
+ok   note "All of us" is offered: from 16 places, the nearest 1.01 m away; 0 of 32 looks without it
+ok   hatch "Hatch" is offered: from 21 places, the nearest 0.19 m away; 0 of 56 looks without it
+ok   note "Garden book" is offered: from 14 places, the nearest 1.00 m away; 0 of 33 looks without it
+ok   bolt "CityBolt_store" is offered: from 13 places, the nearest 0.70 m away; 0 of 38 looks without it
+ok   radio "" is offered: from 10 places, the nearest 1.05 m away; 0 of 31 looks without it
+ok   clock "Canteen" is offered: from 3 places, the nearest 0.19 m away; 0 of 21 looks without it
+ok   note "Canteen book" is offered: from 28 places, the nearest 0.24 m away; 0 of 45 looks without it
+ok   note "Parade order" is offered: from 17 places, the nearest 0.87 m away; 0 of 35 looks without it
+ok   bolt "CityBolt_square" is offered: from 15 places, the nearest 0.73 m away; 0 of 47 looks without it
+ok   clock "Tram stop" is offered: from 6 places, the nearest 0.11 m away; 0 of 48 looks without it
+ok   note "Left on the bench" is offered: from 18 places, the nearest 0.47 m away; 0 of 41 looks without it
+ok   note "Market rules" is offered: from 10 places, the nearest 0.76 m away; 0 of 31 looks without it
+ok   bolt "CityBolt_parade" is offered: from 22 places, the nearest 0.73 m away; 0 of 50 looks without it
+ok   Home: no hole to the outside: 0 of 1248 looks from 26 places
+ok   Home: nothing missing that should be there: 0 of 1248 looks
+     Home: 0 looks with a wall from behind
+ok   Hall: no hole to the outside: 0 of 7488 looks from 156 places
+ok   Hall: nothing missing that should be there: 0 of 7488 looks
+ok   Square: no hole to the outside: 0 of 9456 looks from 197 places
+ok   Square: nothing missing that should be there: 0 of 9456 looks
+     Square: 51 looks with a wall from behind
+       28.89% with the hero at (17.0, 3.3, 70.5), camera (17.4, 7.8, 67.5) looking (42, 0, 0)
+       28.89% with the hero at (16.5, 3.3, 49.5), camera (16.9, 8.7, 45.5) looking (42, 0, 0)
+       26.67% with the hero at (16.5, 3.3, 58.5), camera (16.9, 8.7, 54.5) looking (42, 0, 0)
+       17.78% with the hero at (16.5, 3.3, 52.5), camera (16.9, 7.8, 49.5) looking (42, 0, 0)
+       17.78% with the hero at (16.5, 3.3, 52.0), camera (12.5, 8.7, 51.7) looking (42, 90, 0)
+ok   Way: no hole to the outside: 0 of 1920 looks from 40 places
+ok   Way: nothing missing that should be there: 0 of 1920 looks
+     Way: 1 looks with a wall from behind
+       13.33% with the hero at (0.5, 4.5, 26.5), camera (1.9, 7.7, 26.9) looking (46, 270, 0)
+ok   Corridor: no hole to the outside: 0 of 240 looks from 5 places
+ok   Corridor: nothing missing that should be there: 0 of 240 looks
+     Corridor: 0 looks with a wall from behind
+ok   Gallery: no hole to the outside: 0 of 3072 looks from 64 places
+ok   Gallery: nothing missing that should be there: 0 of 3072 looks
+     Gallery: 0 looks with a wall from behind
+ok   Terrace: no hole to the outside: 0 of 1248 looks from 26 places
+ok   Terrace: nothing missing that should be there: 0 of 1248 looks
+     Terrace: 3 looks with a wall from behind
+       80.00% with the hero at (13.5, 4.3, 37.5), camera (13.9, 4.5, 34.2) looking (331, 0, 0)
+       13.33% with the hero at (20.0, 3.3, 40.0), camera (16.0, 8.7, 39.7) looking (42, 90, 0)
+       13.33% with the hero at (20.0, 3.3, 37.5), camera (19.7, 8.7, 41.5) looking (42, 180, 0)
+ok   Arcade: no hole to the outside: 0 of 816 looks from 17 places
+ok   Arcade: nothing missing that should be there: 0 of 816 looks
+     Arcade: 2 looks with a wall from behind
+       13.33% with the hero at (20.0, 3.3, 67.5), camera (19.7, 8.7, 71.5) looking (42, 180, 0)
+ok   Stairs: no hole to the outside: 0 of 1776 looks from 37 places
+ok   Stairs: nothing missing that should be there: 0 of 1776 looks
+     Stairs: 1 looks with a wall from behind
+       13.33% with the hero at (-0.5, -2.7, -23.0), camera (-0.2, -2.4, -28.0) looking (330, 0, 0)
+ok   Store: no hole to the outside: 0 of 384 looks from 8 places
+ok   Store: nothing missing that should be there: 0 of 384 looks
+     Store: 0 looks with a wall from behind
+ok   Tram: no hole to the outside: 0 of 960 looks from 20 places
+ok   Tram: nothing missing that should be there: 0 of 960 looks
+     Tram: 1 looks with a wall from behind
+       35.56% with the hero at (22.5, 3.3, 70.0), camera (18.4, 8.5, 69.9) looking (42, 90, 0)
+ok   Canteen: no hole to the outside: 0 of 1200 looks from 25 places
+ok   Canteen: nothing missing that should be there: 0 of 1200 looks
+     Canteen: 0 looks with a wall from behind
+part 21: 0 failed
