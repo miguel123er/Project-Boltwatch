@@ -5,6 +5,9 @@
 - The wrench leads with its head: across the body at a run, level beside the hip at a sprint, and lowered in front while drinking.
 - In the counter swing the front foot steps out with the body instead of sliding.
 - The hero's outline no longer shows through the floor.
+- The Mason presses a little less. It takes a breath after breaking your guard, waits a little longer between attacks, strings at most three together, and follows a sweep with a backhand less often. Its health and damage are unchanged.
+- It rushes you less often when you drink, and the game reminds you of the tonic key when you first get low.
+- After a broken guard you always have enough stamina for one roll.
 
 ## First fight 0.3.1 (January 1, 2027)
 

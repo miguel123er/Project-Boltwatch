@@ -66,7 +66,10 @@ public class Hero : Actor
                 if (t >= cur.Free && (wish.sqrMagnitude > .01f || pad.block)) Free(); else if (t >= cur.length) Free();
                 break;
             case Act.Roll: if ((t >= cur.Free || counterT > 0 && want == Want.Light && t > .46f) && TryAct(wish)) break; if (t >= cur.Free && wish.sqrMagnitude > .01f || t >= cur.length) Free(); break;
-            case Act.Hurt: if (t >= cur.Free && !TryAct(wish)) Free(); break;
+            case Act.Hurt:
+                // Back on your feet after a broken guard, with enough breath for one roll
+                if (cur.name == "guard_break" && Crossed(cur.Free - .05f)) stamina = Mathf.Max(stamina, 30);
+                if (t >= cur.Free && !TryAct(wish)) Free(); break;
             case Act.Heal:
                 planar = wish * .7f;
                 if (!healed && t >= cur.heal) { healed = true; flasks--; Stats.Healed(health); health = Mathf.Min(maxHealth, health + 55); Sound.At("drink", Pos, .7f); FX.Puff(Pos + Vector3.up * 1.2f, new Color(.72f, .86f, .82f), 10, .9f); }
@@ -187,7 +190,7 @@ public class Hero : Actor
                 Sound.At("parry", Pos, 1); FX.Sparks(Along("weapon", .5f), 22); return Result.Parried;
             }
             stamina -= weight; rest = .8f; health -= dmg * .12f; FX.Sparks(Along("weapon", .3f), 8); Sound.At("clank", Pos, .9f, Random.Range(.9f, 1.05f)); rig.Shake(.22f); freeze = .07f;
-            if (health <= 0) { Die(); return Result.Broken; }
+            if (health <= 0) { stamina = Mathf.Max(0, stamina); Die(); return Result.Broken; }
             if (stamina > 0) { Do("block_hit", .03f); return Result.Blocked; }
             stamina = 0; rest = 1.3f; act = Act.Hurt; Do("guard_break", .04f); Sound.At("break", Pos, .9f); return Result.Broken;
         }
