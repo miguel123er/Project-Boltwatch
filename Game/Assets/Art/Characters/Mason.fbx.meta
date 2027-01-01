@@ -27,6 +27,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: crack_decal0
+    second: {fileID: 2100000, guid: e6bac5520c04aa9428573eca58f5cf72, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: crack_decal1
+    second: {fileID: 2100000, guid: 152a900de16523748b62b56699801873, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: emblem
     second: {fileID: 2100000, guid: a41857e164b4dc14594471c69207fa5d, type: 2}
   - first:
@@ -47,6 +57,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: fern
+    second: {fileID: 2100000, guid: d32e47823acd55849b1c7251dbba71dc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: flagstone
     second: {fileID: 2100000, guid: 3cebeccd5bde2ad45924f7e9eb70e216, type: 2}
   - first:
@@ -62,8 +77,23 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: ivy0
+    second: {fileID: 2100000, guid: e1f6cc684a3e36645887e9668a0dd1c3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ivy1
+    second: {fileID: 2100000, guid: d11f3a327b5c4be45bc2b1befc7c5558, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: lamp
     second: {fileID: 2100000, guid: 59d60ac3f0f2dbd42bd2aca8f4bd15d1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: lamp_dead
+    second: {fileID: 2100000, guid: 266b2b0d639f3164abe63135b9b3d489, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -132,6 +162,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: rust_decal
+    second: {fileID: 2100000, guid: 7a0e98555b98cef44b647f2f6f9b2531, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: skin
     second: {fileID: 2100000, guid: d8cb2a2d03f59df42a9ca372d4fef5fe, type: 2}
   - first:
@@ -144,6 +179,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: steel_rust
     second: {fileID: 2100000, guid: 803eec3260176cf4d815cd98f30ac957, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: wall_core
+    second: {fileID: 2100000, guid: ffd0f38cd1f85074ea59c8bceca1598b, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -588,6 +628,64 @@ ModelImporter:
       internalID: -6499536203283728443
       firstFrame: 0
       lastFrame: 40
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 1
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 1
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
+      curves: []
+      events: []
+      transformMask: []
+      maskType: 3
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: stuck
+      takeName: stuck
+      internalID: 6622618462929577589
+      firstFrame: 0
+      lastFrame: 90
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 1
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 1
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
+      curves: []
+      events: []
+      transformMask: []
+      maskType: 3
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: crash
+      takeName: crash
+      internalID: -2343111889368792290
+      firstFrame: 0
+      lastFrame: 84
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
