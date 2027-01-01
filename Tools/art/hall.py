@@ -353,7 +353,7 @@ def growth():
 
 def build():
     material('col'); floor(); walls(); vault(); rubble(); worksite(); pipes(); cables(); damage(); growth(); overgrowth()
-    solid((40, 40, 1), (0, 0, -.92), name='COL_bed'); d = lathe('COL_deck', [(DECK + .42, -.6), (DECK + .42, 0)], (0, 0, 0), Ua, 'col', 48, 32); cols.append(d)
+    solid((40, 32.9, 1), (0, 3.55, -.92), name='COL_bed'); d = lathe('COL_deck', [(DECK + .42, -.6), (DECK + .42, 0)], (0, 0, 0), Ua, 'col', 48, 32); cols.append(d)
     join(decals, 'Decals'); join(growing, 'Growth'); return [join(parts, 'Hall')] + leaves + pieces, bpy.data.objects['Water']
 
 
