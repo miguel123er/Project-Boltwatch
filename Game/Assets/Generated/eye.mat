@@ -32,6 +32,7 @@ Material:
     - _Baked: 0
     - _Cull: 2
     - _Cutoff: 0
+    - _Solid: 0
     m_Colors:
     - _Color: {r: 0.03, g: 0.1, b: 0.05, a: 1}
     - _Emission: {r: 0.0062499996, g: 1.25, b: 0.056250002, a: 1.25}
