@@ -5,7 +5,7 @@ using UnityEngine;
 /// The test bot's walk from the home to the Mason: follows the route, fights what wakes up, opens, collects, clocks in and fits its bolts.
 public partial class Bot
 {
-    public static bool Lab => on && style == "lab"; public static bool Square => on && style == "square"; static bool Mine(string view) => view.StartsWith("sq_") == Square; int step, kinds; float stillT, rollT, swingT2, readT; Vector3 still; bool viewed, read; string room = ""; readonly HashSet<string> seenMoves = new HashSet<string>(); float roomT, strollT, blockT2, skyT = -1; int fights, skies;
+    public static bool Lab => on && style == "lab"; public static bool Square => on && style == "square"; static bool Mine(string view) => view.StartsWith("sq_") == Square; int step, kinds; float stillT, rollT, swingT2, readT; Vector3 still; bool viewed, read; string room = ""; readonly HashSet<string> seenMoves = new HashSet<string>(); float roomT, strollT, blockT2, skyT = -1; int fights, skies, edges; float edgeT; UnityEngine.UI.Image edge;
 
     Pad Walk(float dt)
     {
@@ -15,6 +15,7 @@ public partial class Bot
         if (Square && shots && g.state == Game.State.Play && clock > strollT + 1.4f) { strollT = clock; Shoot($"stroll_{(int)(clock * 10):0000}"); }
         if (h.Pos.y < -6.2f) { log.AppendLine($"ERROR fell through the floor at {still}"); Finish(); return p; }
         if (g.state == Game.State.Clock) { kinds++; if (kinds == 20) Shoot("menu_clock_" + run); if (kinds == 30 && Save.Now.bolts > 0) { p.more = true; kinds = Save.Now.bolts > 1 ? 28 : 31; } if (kinds > 60) p.use = true; return p; }
+        if (shots) Edge(dt);
         if (g.state != Game.State.Play) return p; rollT -= dt; swingT2 -= dt;
         Small foe = null; float b = 99; foreach (var x in g.robots) if (x.awake && !x.Ending && Mathf.Abs(x.Pos.y - h.Pos.y) < 2) { float d = Vector3.Distance(x.Pos, h.Pos); if (d < b && d < (x is Courier ? 16 : 9) && !Physics.Linecast(x.Pos + Vector3.up, h.Pos + Vector3.up, 1 << 6)) { b = d; foe = x; } }
         if (foe) return Brawl(p, dt);
@@ -26,6 +27,13 @@ public partial class Bot
         if (!errand && to.magnitude < .8f) { step++; return p; }
         Look(ref p, to, dt); var l = Quaternion.Inverse(Quaternion.Euler(0, g.rig.yaw, 0)) * to.normalized; p.move = new Vector2(l.x, l.z); stillT += dt; if ((h.Pos - still).magnitude > .8f) { still = h.Pos; stillT = 0; } if (stillT > 4) { Note($"STUCK on the way to point {step} at {h.Pos}"); log.AppendLine($"STUCK run {run} point {step} at {h.Pos}"); Shoot($"stuck_{step}_{run}"); stillT = 0; step++; }
         return p;
+    }
+    /// Pictures the bar that announces a courier outside the view, and says whether it is on the side the courier is on.
+    void Edge(float dt)
+    {
+        if (!edge) { foreach (var x in g.hud.GetComponentsInChildren<UnityEngine.UI.Image>(true)) if (x.name == "aimed") edge = x; if (!edge) return; } edgeT -= dt; if (!edge.enabled || edgeT > 0 || edges >= 8) return;
+        edges++; edgeT = 1.5f; var c = g.rig.cam.transform; bool right = edge.rectTransform.anchorMin.x > .5f; string who = ""; foreach (var x in g.robots) if (x is Courier q && q.isActiveAndEnabled && q.Aiming) { float s = Vector3.Dot(c.right, x.Pos - c.position); who += $" {(s > 0 ? "right" : "left")} ({s:0.0} m aside)"; }
+        log.AppendLine($"edge bar run {run} at {clock:0.0} s: bar {(right ? "right" : "left")}, courier{who}"); Shoot($"edge_{run}_{edges}_{(right ? "right" : "left")}");
     }
     /// Stands in the square for a while and pictures the sky three times, six seconds apart, then once with a flash. Nobody else is about meanwhile.
     void Heavens(float dt)

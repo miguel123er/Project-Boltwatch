@@ -133,6 +133,8 @@ public partial class Bot
     IEnumerator<Pad> Broken()
     {
         foreach (var x in Wait(1)) yield return x; int kept = Directory.GetFiles(outDir, "save.json.unread-*").Length; Is(g.state == Game.State.Title && g.menu.Has("Begin") && kept == 1, "a save that can't be read is put aside, the title offers Begin", $"{kept} kept"); foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; Is(g.state == Game.State.Play && SaveText.Contains("version"), "and a new one is written");
+        // The clock says why it won't open while a robot is after the hero
+        Calm(); var c = Spot1("clock"); Small near = null; foreach (var x in g.robots) if (!near || Vector3.Distance(x.Pos, c.transform.position) < Vector3.Distance(near.Pos, c.transform.position)) near = x; foreach (float d in new[] { 1.0f, .7f, 1.3f }) if (Put(c.transform.position, d)) break; near.Wake(); bool busy = false; for (float t = 0; t < 15 && !busy; t += Time.deltaTime) { g.hero.health = g.hero.maxHealth; yield return new Pad(); busy = Shown("Not while a robot"); } foreach (var x in Wait(.2f)) yield return x; Shoot("clock_busy"); Is(busy, "the clock says why it stays shut", $"robot {Vector3.Distance(near.Pos, g.hero.Pos):0.0} m away, near {(g.Near ? g.Near.kind : "nothing")}");
     }
 
     bool Shown(string t) { foreach (var x in g.hud.GetComponentsInChildren<UnityEngine.UI.Text>()) if (x.text.Contains(t) && x.isActiveAndEnabled && x.color.a > .2f) return true; return false; }
