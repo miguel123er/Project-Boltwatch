@@ -1,5 +1,9 @@
 # Changelog
 
+## Next build (not built yet)
+
+- The tonic reminder goes away as soon as you start drinking.
+
 ## First fight 0.3.2 (January 1, 2027)
 
 - The wrench leads with its head: across the body at a run, level beside the hip at a sprint, and lowered in front while drinking.

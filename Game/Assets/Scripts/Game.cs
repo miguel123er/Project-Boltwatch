@@ -69,7 +69,7 @@ public class Game : MonoBehaviour
     {
         if (state == State.Won && since > 16) return $"{K("T", "Y")}  Fight again        {K("Esc", "Start")}  Menu";
         if (state != State.Play) return ""; if (hero.CanUnbolt) return $"{K("E", "A")}  Put the wrench on the bolt"; if (mason.Loose) return "It has buckled. Get in front of it.";
-        if (hero.health < 50 && hero.flasks == 3 && !hero.Dead) return $"{K("R", "X")}  Drink a tonic";
+        if (hero.health < 50 && hero.flasks == 3 && !hero.Drinking && !hero.Dead) return $"{K("R", "X")}  Drink a tonic";
         if (mason.awake && !hero.locked && !mason.Ending && (lockHint -= dt) > 0) return $"{K("Q", "Right stick")}  Lock on"; return "";
     }
     string K(string key, string pad) => $"<color=#8FC9B6>{(usingPad ? pad : key)}</color>";
