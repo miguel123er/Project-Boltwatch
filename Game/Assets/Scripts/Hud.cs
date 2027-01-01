@@ -46,10 +46,13 @@ public class Hud : MonoBehaviour
         Size(hp, 430, k); Size(hpLag, 430, hpShown); Size(st, 350, h.stamina / Traits.Stamina); Size(foeHp, 840, f); Size(foeLag, 840, foeShown); Size(foeStrain, 840, m.strain / Foe.StrainMax); foeStrain.color = m.Loose ? Color.Lerp(Steel, Color.white, Mathf.PingPong(Time.time * 4, 1)) : Steel;
         coil.enabled = coilBack.enabled = Traits.Jolt; Size(coil, 230, h.coil / 100); coil.color = h.coil >= 100 ? Color.Lerp(new Color(.62f, .90f, .84f), Color.white, Mathf.PingPong(Time.time * 2, 1)) : new Color(.40f, .58f, .54f); flasks.rectTransform.anchoredPosition = new Vector2(64, Traits.Jolt ? -122 : -106); flasks.text = "Tonic  " + h.flasks; prompt.text = line; promptBack.enabled = line != ""; float pw = prompt.preferredWidth + 60; promptBack.rectTransform.sizeDelta = new Vector2(pw, 64); promptBack.rectTransform.anchoredPosition = new Vector2(-pw / 2, 229); hurt.color = new Color(.35f, .05f, .05f, k < .3f && playing ? .10f + .05f * Mathf.Sin(Time.time * 4) : 0);
     }
-    Image coil, coilLag, coilBack, noteBack; Text noteHead, noteBody, punchHead, punchFree, punchSays, punchKeys; GameObject punch; readonly GameObject[] small = new GameObject[4]; readonly Image[] smallHp = new Image[4], smallStrain = new Image[4], rows = new Image[Traits.Count]; readonly Image[,] holes = new Image[Traits.Count, Traits.Max];
+    Image aimed; Image coil, coilLag, coilBack, noteBack; Text noteHead, noteBody, punchHead, punchFree, punchSays, punchKeys; GameObject punch; readonly GameObject[] small = new GameObject[4]; readonly Image[] smallHp = new Image[4], smallStrain = new Image[4], rows = new Image[Traits.Count]; readonly Image[,] holes = new Image[Traits.Count, Traits.Max];
     /// Little bars over the heads of small robots that are awake.
     public void Small(Camera cam, Small[] all, bool on)
     {
+        // A courier that takes aim from outside the picture is announced at that edge
+        if (!aimed) { aimed = Box("aimed", root, new Vector2(.5f, .5f), Vector2.zero, new Vector2(14, 120), Lime); aimed.raycastTarget = false; } float side = 0; if (on) foreach (var p in all) if (p is Courier q && q.isActiveAndEnabled && q.Aiming) { var v = cam.WorldToViewportPoint(q.Bone("head").position); if (v.z < 0 || v.x < 0 || v.x > 1) side = Vector3.Dot(cam.transform.right, q.Pos - cam.transform.position) < 0 ? -1 : 1; }
+        aimed.enabled = side != 0; if (side != 0) { aimed.rectTransform.anchorMin = aimed.rectTransform.anchorMax = new Vector2(side < 0 ? 0 : 1, .5f); aimed.rectTransform.anchoredPosition = new Vector2(side < 0 ? 26 : -40, 0); aimed.color = new Color(.90f, .87f, .78f, .45f + .45f * Mathf.PingPong(Time.time * 5, 1)); }
         int n = 0; float k = root.localScale.x <= 0 ? 1 : root.localScale.x;
         foreach (var p in all)
         {

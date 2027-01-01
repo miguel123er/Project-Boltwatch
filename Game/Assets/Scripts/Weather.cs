@@ -16,7 +16,7 @@ public class Weather : MonoBehaviour
         float e = flash > 3 ? 0 : Mathf.Exp(-flash * 7) * Mathf.Clamp01(flash * 22) + (flash > .34f ? .75f * Mathf.Exp(-(flash - .34f) * 5) * Mathf.Clamp01((flash - .34f) * 22) : 0); Shader.SetGlobalVector("_Bolt", new Vector4(turn, e, 0, 0)); Flash = sky ? e * (open ? .55f : .22f) : 0;
         if (thunder > 0 && (thunder -= dt) <= 0) Sound.Far("thunder" + Random.Range(0, 2), open ? .55f : sky ? .3f : .12f, Random.Range(.85f, 1.05f));
         if (!open) return; var eye = Rig.Eye; float floor = hero.y;
-        if ((leaf -= dt) < 0) { leaf = Random.Range(.08f, .35f) / gust; var c = Random.insideUnitCircle * 11; FX.Leaf(new Vector3(eye.x + c.x, floor + Random.Range(.2f, 4.5f), eye.z + c.y) + Rig.Ahead * 6 - way * 5, way * Random.Range(1.6f, 3.6f) * gust + Random.insideUnitSphere * .7f); }
+        if ((leaf -= dt) < 0) { leaf = Random.Range(.04f, .16f) / gust; var c = Random.insideUnitCircle * 11; FX.Leaf(new Vector3(eye.x + c.x, floor + Random.Range(.2f, 4.5f), eye.z + c.y) + Rig.Ahead * 6 - way * 5, way * Random.Range(1.6f, 3.6f) * gust + Random.insideUnitSphere * .7f); }
         if ((mist -= dt) < 0) { mist = .55f; var c = Random.insideUnitCircle * 20; var at = new Vector3(eye.x + c.x, floor + Random.Range(.5f, 1.4f), eye.z + c.y) + Rig.Ahead * 9; at.y = floor + Random.Range(.5f, 1.4f); if ((at - eye).sqrMagnitude > 36) FX.Mist(at, way * Random.Range(.35f, .8f)); }
     }
 }

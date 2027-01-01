@@ -18,6 +18,8 @@ public class Courier : Small
     void Start() => motor = Sound.Hum("brush", transform, .2f);
     public override void Return() { base.Return(); load = 4; last = Pos; }
 
+    /// It is taking aim right now.
+    public bool Aiming => mind == Mind.Attack && cur.heaves.Length > 0 && cur.name != "reload" && t < cur.heaves[cur.heaves.Length - 1];
     Vector3 Muzzle => Along("weapon", .66f);
     bool Clear { get { var a = Pos + Vector3.up * 1.25f; var b = hero.Pos + Vector3.up * 1.1f; return !Physics.Linecast(a, b, 1 << 6); } }
 
@@ -52,7 +54,7 @@ public class Courier : Small
     {
         load--; var at = Muzzle; var aim = hero.Pos + Vector3.up * 1.05f; var flat = Flat(aim - at); float time = flat.magnitude / Canister.Speed; aim += Flat(hero.Going) * time * .45f;
         var d = Flat(aim - at); if (Vector3.Angle(d, transform.forward) > 18) d = Vector3.RotateTowards(transform.forward, d.normalized, 18 * Mathf.Deg2Rad, 0) * d.magnitude; var v = d.normalized * Canister.Speed; time = d.magnitude / Canister.Speed; v.y = (aim.y - at.y) / Mathf.Max(time, .1f) + .5f * Canister.Drop * time;
-        Canister.Shoot(canister, this, hero, at, v); Sound.At("pop", at, .55f, 1.7f); Sound.At("whoosh", at, .6f, .7f); FX.Puff(at - Vector3.up * .1f, FX.Dust, 7, 1.6f); if (load == 0) glowTo = .8f;
+        Canister.Shoot(canister, this, hero, at, v, cur.name == "volley" ? 12 : 20); Sound.At("pop", at, .55f, 1.7f); Sound.At("whoosh", at, .6f, .7f); FX.Puff(at - Vector3.up * .1f, FX.Dust, 7, 1.6f); if (load == 0) glowTo = .8f;
     }
     /// One of its own canisters comes back.
     public void Returned(Vector3 at) { if (Ending) return; Sound.At("hit_heavy", at, .8f, 1.2f); FX.Sparks(at, 18); FX.Chips(at, 5); rig.Shake(.2f); health -= 22 * Traits.Damage; Blink(new Color(.18f, .19f, .18f)); push = Flat(Pos - hero.Pos).normalized * 3; if (health <= 0) { Fall("fall"); return; } if (Loose) return; strain += 80; strainRest = 3; if (!Check()) Flinch(); }

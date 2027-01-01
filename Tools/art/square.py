@@ -133,7 +133,7 @@ def heap(at, r, n, z=None):
     """Stones that have come down from a front, with what has grown over them since."""
     c = np.array([*at, S if z is None else z], float)
     for i in range(n): a, d = rng.uniform(0, 360), r * math.sqrt(rng.random()); k = rng.uniform(.35, .85) * (1.1 - .4 * d / r); stone((k, k * .7, k * .6), c + aim(a, 0) * d + Ua * (k * .22 + .45 * max(0, 1 - d / r) * (i % 2)), ('limestone_plain', 'limestone_trim', 'plaster_sand')[i % 3], rng.uniform(0, 180), rng.normal(0, 14), rng.normal(0, 14), .06)
-    col((r * 1.5, r * 1.5, 1.0), c + Ua * .3, rng.uniform(0, 90)); moss_pad(c + [r * .4, -r * .3, .05], r * .32, 5); [fern_at(c + aim(rng.uniform(0, 360), 0) * r * rng.uniform(.5, 1.1), rng.uniform(.4, .9), rng) for _ in range(4)]
+    col((r * 1.5, r * 1.5, 1.0), c + Ua * .3, rng.uniform(0, 90)); moss_pad(c + [r * .4, -r * .3, .05], r * .32, 5, .4); [fern_at(c + aim(rng.uniform(0, 360), 0) * r * rng.uniform(.5, 1.1), rng.uniform(.4, .9), rng) for _ in range(4)]
 
 
 def palm(at, h, lean=(0, 0), n=11):
@@ -155,11 +155,11 @@ def mast(at, h=6.2, horn=False, lit=False):
 def string(a, b, sag=.7, broken=False):
     """Pennants between two masts."""
     a, b = np.array(a, float), np.array(b, float); LEN = np.linalg.norm(b - a); n = max(2, round(LEN / 2)); at = lambda s: a + (b - a) * s - Ua * sag * 4 * s * (1 - s)
-    torn = broken or grow.random() < .45; stop = n * grow.uniform(.25, .7)
-    if torn: e = at(stop / n); cable(at(max(0, int(stop)) / n), e * [1, 1, 0] + Ua * max(e[2] - grow.uniform(2.0, 4.4), S + .1), -.1, 6, .012)
+    torn = broken or grow.random() < .45; stop = max(1, int(n * grow.uniform(.25, .7)))
+    if torn: s_ = at(stop / n); e = s_ + (at(min(1, (stop + 1) / n)) - s_) * .3; cable(s_, e * [1, 1, 0] + Ua * max(e[2] - grow.uniform(2.0, 4.4), S + .1), -.1, 6, .012)
     for i in range(n):
         if torn and i >= stop: break
-        if not torn: cable(at(i / n), at((i + 1) / n), 0, 1, .012)
+        cable(at(i / n), at((i + 1) / n), 0, 1, .012)
         if grow.random() < .42: continue
         p, q = at(i / n), at((i + 1) / n); m = unit(q - p); dn = -Ua; me = bpy.data.meshes.new('bunt'); w = .5 * (.6 + .8 * rng.random()); sway = np.cross(m, Ua) * rng.uniform(-.25, .25); me.from_pydata([tuple(ROT @ v) for v in (p, q, q + dn * .95 + sway, p + dn * .95 + sway)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
         for k, w_ in enumerate([(0, 1), (1, 1), (1, 0), (0, 0)]): uv.data[k].uv = w_
@@ -315,7 +315,7 @@ def tramstop():
     L.note(G(-1.0, .12, .50), 0, 'The 7:40 to the harbor did not leave. The driver says the signals all turned green at once, every line, and then the marching music started. We are waiting for instructions.', 'Left on the bench')
     m = [mast(G3(x, y), 6.4, lit=l) for x, y, l in ((19.2, 72.0, 1), (29.8, 72.2, 0), (19.3, 82.0, 0), (30.0, 78.6, 1))]; string(m[0], m[1]); string(m[1], m[3]); string(m[3], m[2], broken=True); string(m[0], m[2]); palm((29.4, 81.4, S), 5.6, (-.9, -.6)); palm((28.9, 70.9, S), 4.4, (.3, .8), 9)
     cable(m[0] + [.05, .2, 0], (19.0, 73.0, S + .5), -.12, 10); sparks((19.0, 73.0, S + .55)); cable((30.6, 76.5, S + 6), (28.2, 77.4, S + 1.9), .9, 10); sparks((28.2, 77.4, S + 1.9)); cable((18.4, 74.8, S + 6.4), (30.6, 74.8, S + 6.2), .5, 10, .016)
-    heave(19.5, 30, 71, 73.2, S, 7); heave(19.5, 30, 76.6, 79.0, S, 8); heap((29.2, 76.9), 1.0, 8); [card(f'ivy{i % 2}', (19.6 + 1.15 * i, 74.78 + (-1) ** i * 1.25, S + 3.1), Xa, -Ua, 1.6, grow.uniform(1.0, 1.9), Fa * (-1) ** i * .12) for i in range(9) if i not in (3, 4, 5)]; moss_pad((22.0, 74.7, S + 3.28), .6, 6); moss_pad((26.8, 74.9, S + 3.28), .7, 6)
+    heave(19.5, 30, 71, 73.2, S, 7); heave(19.5, 30, 76.6, 79.0, S, 8); heap((29.2, 76.9), 1.0, 8); [card(f'ivy{i % 2}', (19.6 + 1.15 * i, 74.78 + (-1) ** i * 1.25, S + 3.1), Xa, -Ua, 1.6, grow.uniform(1.0, 1.9), Fa * (-1) ** i * .12) for i in range(9) if i not in (3, 4, 5)]; moss_pad((22.0, 74.7, S + 3.28), .6, 6, .5); moss_pad((26.8, 74.9, S + 3.28), .7, 6, .5)
     weeds(18.8, 30.6, 70.2, 71, S, 9, (.4, .9)); weeds(22, 30.6, 82, 82.7, S, 5, (.5, .9)); weeds(20, 30, 73.3, 76.2, S, 14, (.25, .6)); worn(19, 30, 70.5, 82, S, 30, .4)
     finish('Tram', (CX0 - .4, CY0, 2), (CX1 + 1, CY1 + 1, 30))
 
@@ -370,19 +370,19 @@ def square():
     string(ring_[0][1], ring_[9][1] * [1, 1, 1], 1.4); string(ring_[2][1], ring_[5][1], 1.6, True)
     for x, y, a in ((-15.2, 46.2, 60), (-15.6, 66.6, 100), (-13.0, 78.2, 150), (13.4, 78.4, 205)): stall((x, y, S), a)
     float_((13.6, 46.0, S), -38); [bench(C + aim(a, 0) * 16.4, a) for a in (77, 104, 256)]
-    for x, y, h, l in ((-16.2, 52.6, 6.2, (.9, .3)), (-16.0, 72.6, 5.4, (.5, -.7)), (16.2, 71.5, 6.0, (-1.0, .2)), (-7.6, 81.2, 5.8, (.4, -.6)), (8.2, 81.3, 6.6, (-.3, -.8)), (15.9, 42.3, 5.0, (-.5, .5))): palm((x, y, S), h, l); moss_pad((x, y, S + .02), .7, 6); weeds(x - .7, x + .7, y - .7, y + .7, S, 3, (.5, .9))
+    for x, y, h, l in ((-16.2, 52.6, 6.2, (.9, .3)), (-16.0, 72.6, 5.4, (.5, -.7)), (16.2, 71.5, 6.0, (-1.0, .2)), (-7.6, 81.2, 5.8, (.4, -.6)), (8.2, 81.3, 6.6, (-.3, -.8)), (15.9, 42.3, 5.0, (-.5, .5))): palm((x, y, S), h, l); moss_pad((x, y, S + .02), .7, 6, .35); weeds(x - .7, x + .7, y - .7, y + .7, S, 3, (.5, .9))
     for s in (-1, 1): part((.05, .05, 1.2), G3(s * 3.3, TY + 2.9, .6), 'patina', bev=.01)
     for a, r_, k_ in ((20, 2.2, 0), (200, 2.0, 1), (110, 2.5, 1)): decals.append(flat(f'crack_decal{k_}', C + aim(a, 0) * r_ + Ua * .026, (0, 0, 1), 3.4, 3.4))
     for a in range(0, 360, 24):            # the stones have lifted where roots went under them
         d_ = grow.uniform(5.2, 13.2); pt = C + aim(a + grow.uniform(-9, 9), 0) * d_; heave(pt[0] - .7, pt[0] + .7, pt[1] - .7, pt[1] + .7, S, 3); decal(pt + [1.5, .3, 0], (0, 0, 1), grow.uniform(2.4, 3.6), f'crack_decal{grow.integers(2)}', grow.integers(4) * 90)
-        if d_ > 9: fern_at(pt + [.3, -.5, 0], grow.uniform(.3, .6), rng); moss_pad(pt + [-.6, .5, .0], .35, 4)
+        if d_ > 9: fern_at(pt + [.3, -.5, 0], grow.uniform(.3, .6), rng); moss_pad(pt + [-.6, .5, .0], .35, 4, .4)
     heave(-16, 16, 42, 46, S, 12); heave(-17, -14.5, 46, 82, S, 12); heave(14.6, 17, 46, 82, S, 10)
     for a, r_, z_ in ((62, 15.3, 5.6), (270, 15.3, 5.9), (212, 15.3, 5.9)): b_ = C + aim(a, 0) * r_; e_ = b_ + aim(a + 150, 0) * 1.7; cable(b_ + Ua * z_, e_ + Ua * .5, -.4, 10); sparks(e_ + Ua * .5)
     worn(-16, 16, 43, 80, S, 95, .5, (1.4, 3.2)); [weeds(x_ - 1, x_ + 1, y_ - 1, y_ + 1, S, 5, (.5, 1.1)) for x_, y_ in ((-15, 50), (-14.5, 70), (-9, 79.5), (9.5, 79), (15.4, 74), (15.5, 52), (11, 43.5), (-9, 43))]; weeds(-17.2, -16.6, 42, 82, S, 16, (.4, 1.0)); weeds(-12, 12, QY0 + .4, QY0 + .7, S, 9, (.4, .8)); [fern_at(C + aim(rng.uniform(0, 360), 0) * rng.uniform(13.9, 14.6), rng.uniform(.25, .5), rng) for _ in range(16)]
     for x, y, r_, n_ in ((-16.4, 48.5, 1.5, 9), (-10.5, 81.4, 1.7, 11), (11.3, 81.6, 1.5, 9), (16.6, 66.0, 1.0, 6), (-6.5, 41.2, 1.1, 7)): heap((x, y), r_, n_)
     # one festoon mast has come down across the stones
     p = C + aim(182, 0) * 16.2; d = unit(np.array([-.93, .12, .04])); keep(lathe('mast', [(.14, 0), (.085, .3), (.06, 5.4), (.12, 5.45), (.12, 5.52), (.02, 5.7)], p + Ua * .12, d, 'patina', 12, 32)); col((5.4, .25, .3), p + d * 2.8 + Ua * .1, 0)
-    for a, r in ((140, 9.5), (250, 11.6), (318, 8.0), (20, 11.8)): moss_pad(C + aim(a, 0) * r, .45, 4)
+    for a, r in ((140, 9.5), (250, 11.6), (318, 8.0), (20, 11.8)): moss_pad(C + aim(a, 0) * r, .45, 4, .35)
     finish('Square', (-QX - .5, QY0, 2), (QX - .9, QY1 + .5, 30))
 
 

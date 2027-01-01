@@ -114,7 +114,7 @@ public class Game : MonoBehaviour
     /// What lies around the hero: things to use, the door to the hall, notes left open.
     void Around(Pad pad, float dt)
     {
-        near = null; float b = 99; var look = rig.transform.forward; look.y = 0; if (!hero.Busy && !hero.Dead) foreach (var s in spots) if (s.kind != "wake" && s.isActiveAndEnabled && s.Near(hero.Pos, look, out float d) && (d -= s.kind == "clock" ? .5f : 0) < b && (s.kind != "clock" && s.kind != "hatch" || !Threat)) { b = d; near = s; }
+        near = null; busy = false; if (Threat) foreach (var s in spots) if (s.kind == "clock" && s.isActiveAndEnabled && Vector3.Distance(s.transform.position, hero.Pos) < 1.4f) busy = true; float b = 99; var look = rig.transform.forward; look.y = 0; if (!hero.Busy && !hero.Dead) foreach (var s in spots) if (s.kind != "wake" && s.isActiveAndEnabled && s.Near(hero.Pos, look, out float d) && (d -= s.kind == "clock" ? .5f : 0) < b && (s.kind != "clock" && s.kind != "hatch" || !Threat)) { b = d; near = s; }
         if (reading && Vector3.Distance(reading.transform.position, hero.Pos) > 3.2f) reading = null; if (pad.use && near && !hero.CanUnbolt) Use(near);
         // Whoever passes the canteen with bolts in the pocket hears about the clock once
         if (!told && world.now.name == "Canteen" && Save.Now.bolts > 0 && Save.Now.place == 0) { told = true; Say("Clock in here to fit your city bolts.", 7); }
@@ -128,7 +128,7 @@ public class Game : MonoBehaviour
         "The Mason goes back to its paving.", "A swing right after a well-timed roll hits harder.", "Its hammer wedges in the stone stacks. So does the Mason.", "It rushes anyone who stops to drink.", "Sometimes it holds a swing back. Roll when the hammer moves."
     };
 
-    bool told;
+    bool told, busy;
     // ---- menus
     Menu.Page TitlePage()
     {
@@ -176,7 +176,7 @@ public class Game : MonoBehaviour
     string Line(float dt)
     {
         if (state == State.Won && since > 16) return $"{K("T", "Y")}  Fight again        {K("Esc", "Start")}  Menu";
-        if (state != State.Play) return ""; if (urgent && toastT > 0) return toast; if (near && !hero.CanUnbolt && !hero.Busy) { string u = K("E", "A"); if (near.kind == "note") return reading == near ? $"{u}  Put it back" : $"{u}  Read"; return near.kind == "hatch" ? $"{u}  Put the wrench on the bolt" : near.kind == "bolt" ? $"{u}  Take the city bolt" : near.kind == "clock" ? $"{u}  Clock in" : $"{u}  Radio"; } if (hero.CanUnbolt) return $"{K("E", "A")}  Put the wrench on the bolt"; if (hero.foe.Loose) return "It has buckled. Get in front of it."; if (toastT > 0) return toast;
+        if (state != State.Play) return ""; if (urgent && toastT > 0) return toast; if (near && !hero.CanUnbolt && !hero.Busy) { string u = K("E", "A"); if (near.kind == "note") return reading == near ? $"{u}  Put it back" : $"{u}  Read"; return near.kind == "hatch" ? $"{u}  Put the wrench on the bolt" : near.kind == "bolt" ? $"{u}  Take the city bolt" : near.kind == "clock" ? $"{u}  Clock in" : $"{u}  Radio"; } if (hero.CanUnbolt) return $"{K("E", "A")}  Put the wrench on the bolt"; if (hero.foe.Loose) return "It has buckled. Get in front of it."; if (toastT > 0) return toast; if (busy) return "Not while a robot is after you";
         if (!Options.Hints) return ""; if (hero.health < 50 && hero.flasks == 3 && !hero.Drinking && !hero.Dead) return $"{K("R", "X")}  Drink a tonic";
         if (Traits.Jolt && hero.coil >= 100 && hero.foe.awake && !hero.foe.Ending) return $"{K("C", "Left trigger")}  Jolt";
         if (hero.foe.awake && !hero.locked && !hero.foe.Ending && (lockHint -= dt) > 0) return $"{K("Q", "Right stick")}  Lock on"; return "";

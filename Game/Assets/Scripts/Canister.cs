@@ -6,14 +6,14 @@ public class Canister : MonoBehaviour
 {
     public const float Speed = 15, Drop = 3;
     public static readonly List<Canister> All = new List<Canister>();
-    Courier from; Hero hero; Vector3 v; bool back, passed, spent; float life; TrailRenderer trail;
+    Courier from; Hero hero; float harm; Vector3 v; bool back, passed, spent; float life; TrailRenderer trail;
     public bool Coming => !back && !passed && !spent;
     /// Seconds until it reaches the hero.
     public float Left => Vector3.Distance(transform.position, hero.Pos + Vector3.up) / Speed;
 
-    public static void Shoot(GameObject model, Courier from, Hero hero, Vector3 at, Vector3 v)
+    public static void Shoot(GameObject model, Courier from, Hero hero, Vector3 at, Vector3 v, float harm)
     {
-        var g = Instantiate(model, at, Quaternion.LookRotation(v)); g.SetActive(true); g.transform.localScale *= 1.4f; var c = g.AddComponent<Canister>(); c.from = from; c.hero = hero; c.v = v; All.Add(c);
+        var g = Instantiate(model, at, Quaternion.LookRotation(v)); g.SetActive(true); g.transform.localScale *= 1.4f; var c = g.AddComponent<Canister>(); c.from = from; c.hero = hero; c.v = v; c.harm = harm; All.Add(c);
         var t = c.trail = g.AddComponent<TrailRenderer>(); t.time = .22f; t.minVertexDistance = .1f; t.widthCurve = AnimationCurve.Linear(0, .12f, 1, 0); t.sharedMaterial = FX.Soft; t.startColor = new Color(.80f, .90f, .84f, .45f); t.endColor = new Color(.7f, .8f, .76f, 0);
     }
     public static void Clear() { foreach (var c in All) if (c) Destroy(c.gameObject); All.Clear(); }
@@ -33,7 +33,7 @@ public class Canister : MonoBehaviour
         if (passed) return; Vector3 h0 = hero.Pos + Vector3.up * .25f, h1 = hero.Pos + Vector3.up * 1.5f;
         if (hero.Swinging && Actor.SegmentDistance(a, b, hero.Along("weapon", .1f), hero.Along("weapon", .9f), out _) < .42f) { hero.Batted(transform.position); Turn(); return; }
         if (Actor.SegmentDistance(a, b, h0, h1, out _) > .34f) return;
-        var r = hero.TakeHit(20, a - v.normalized, 24, true, false);
+        var r = hero.TakeHit(harm, a - v.normalized, harm * 1.2f, true, false);
         if (r == Hero.Result.Dodged || r == Hero.Result.Missed) { passed = true; return; }
         if (r == Hero.Result.Parried) { Turn(); return; }
         if (hero.Dead && from) from.Felled(); v = -v * .18f + Vector3.up * 2.4f + Random.insideUnitSphere; Spend();

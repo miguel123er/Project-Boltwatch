@@ -207,7 +207,7 @@ def rack(at, yaw, state=0, grow=1.0):
 def toppled(at, yaw):
     """One of them, pulled over: the soil has run out and grown on."""
     b0 = len(H.parts); g0 = len(growing); rack((0, 0, 0), 0, 0, .0); o = join(H.parts[b0:], 'fallen'); del H.parts[b0:]; keep(place(o, np.array(at, float) + Ua * .34, yaw, 90)); c0 = cols.pop(); bpy.data.objects.remove(c0); G = turn(at, yaw); col((1.7, 2.5, .8), G(0, 1.25, .4), yaw)
-    for x, y, r in ((-.9, 1.5, .34), (.95, .8, .30), (.8, 2.2, .26)): moss_pad(G(x, y, .02), r, 4)
+    for x, y, r in ((-.9, 1.5, .34), (.95, .8, .30), (.8, 2.2, .26)): moss_pad(G(x, y, .02), r, 4, .4)
     for x, y, s in ((-1.05, 1.4, .7), (1.1, .9, .6), (.3, 2.75, .55), (0, 1.3, 1.2)): fern_at(G(x, y, .02 if s < 1 else .35), s, rng)
 
 
@@ -385,7 +385,7 @@ def corridor():
     wall((x1, y - 1.5), (x1, y + 1.5), Z, Z + 3.6, (-20, y), [(.5, 2.5, 2.55)], plinth=False, reveal=False)
     for h, r, m in ((2.28, .09, 'patina'), (2.05, .05, 'steel_rust')): run_pipe(P3(x0, y + 1.36, h), P3(x1, y + 1.36, h), r, m)
     run_pipe(P3(x0, y - 1.38, 2.2), P3(x1, y - 1.38, 2.2), .05, 'rust'); wall_lamp(P3((x0 + x1) / 2, y - 1.47, 1.75), 180, 'lamp', power=1.2, reach=5, kind='flicker', tube='Tube_corridor')
-    wall_marks((x0, y + 1.5), (x1, y + 1.5), (0, -1, 0), Z + .3, Z + 2.2, 3); wall_marks((x0, y - 1.5), (x1, y - 1.5), (0, 1, 0), Z + .3, Z + 2.2, 2); patch(x0, x1, y - 1.1, y + 1.1, 3); fern_at(P3(x0 + .4, y + 1.2), .5, rng); moss_pad(P3(x1 - .5, y - 1.3), .28, 4)
+    wall_marks((x0, y + 1.5), (x1, y + 1.5), (0, -1, 0), Z + .3, Z + 2.2, 3); wall_marks((x0, y - 1.5), (x1, y - 1.5), (0, 1, 0), Z + .3, Z + 2.2, 2); patch(x0, x1, y - 1.1, y + 1.1, 3); fern_at(P3(x0 + .4, y + 1.2), .5, rng); moss_pad(P3(x1 - .5, y - 1.3), .28, 4, .5)
     finish('Corridor', (x0 - 1.1, y - 2, Z - 1), (x1 + 1.1, y + 2, Z + 4))
     spot('hatch', P3(x0 - .55 - 1.47, y), 90, name='Hatch')
 
@@ -420,7 +420,7 @@ def gallery():
     for dx, dy, s, z in ((1.5, .5, .8, 0), (2.0, -.5, .65, 0), (1.35, 1.3, .5, 0), (1.9, .25, .5, .42)): sz = np.array([s, s * .72, s * .62]); stone(sz, P3(bx + dx, by + dy, z + sz[2] / 2 - .04), 'limestone_plain', rng.uniform(0, 180), rng.normal(0, 6), rng.normal(0, 6), .07); col(sz, P3(bx + dx, by + dy, z + sz[2] / 2))
     roots(P3(bx + .2, by, GH + 2.55), 2.2, 9, .6); [card(f'ivy{j % 2}', P3(bx + rng.normal(0, .6), by + rng.normal(0, .7), GH + 2.3), aim(rng.uniform(0, 180), 0), -Ua, 1.5, rng.uniform(1.4, 2.6)) for j in range(6)]; lamp(P3(bx, by, 5.0), PALE, 3.0, 9, 'shaft')
     for dx, dy in ((1.0, .9), (2.4, 1.1), (.9, -1.0), (2.5, -1.3)): fern_at(P3(bx + dx, by + dy), rng.uniform(.7, 1.1), rng)
-    moss_pad(P3(bx + 1.6, by - .9), .6, 6); moss_pad(P3(bx + .9, by + .4), .4, 5)
+    moss_pad(P3(bx + 1.6, by - .9), .6, 6, .45); moss_pad(P3(bx + .9, by + .4), .4, 5, .45)
     for s in (-1, 1):
         for h, r, m in ((2.95, .11, 'patina'), (2.68, .06, 'steel_rust')): run_pipe(P3(s * (GX - .16), GY0, h), P3(s * (GX - .16), GY1, h), r, m, 6)
     for s, r, lit in ((-1, 0, 1), (1, 2, 1), (-1, 3, 0), (1, 4, 1), (-1, 4, 1), (1, 0, 0)): wall_lamp(P3(s * (GX - .33), GY0 + ribs[r], 2.15), 90 * s, 'lamp' if lit else 'lamp_dead', bool(lit), 1.35, 7.5)
@@ -440,7 +440,7 @@ def store():
     # the find stands on a little pedestal under the only lamp that still works
     p = P3(x1 - .75, -49.7); keep(lathe('ped', [(.34, 0), (.34, .08), (.20, .14), (.17, .80), (.26, .90), (.26, .96), (.05, .97)], p, Ua, 'limestone_plain', 24, 32)); col((.5, .5, .95), p + Ua * .47); wall_lamp(P3(x1 - .02, -49.7, 2.15), 90, 'lamp_warm', power=1.05, reach=5, colour=WARM)
     city_bolt('CityBolt_store', p + Ua * .985); spot('bolt', p, 90, name='CityBolt_store')
-    patch(x0 + .3, x1 - 1, y0 + .7, y1 - .7, 9); wall_marks((x1, y0), (x1, y1), (-1, 0, 0), Z + .4, Z + 2.9, 7, .5); wall_marks((x0, y1), (x1, y1), (0, -1, 0), Z + .4, Z + 2.3, 4, .5); roots(P3(x1 - 1.3, y1 - .6, 3.2), 2.2, 6, .3); roots(P3(x1 - .5, y0 + .7, 3.0), 1.8, 5, .3); lamp(P3(x1 - .25, -50.1, 2.0), [1, .74, .42], 0, 4, 'spark'); fern_at(P3(x0 + .35, y0 + .4), .7, rng); moss_pad(P3(x0 + .5, y1 - .5), .35, 4); lamp(P3(x0 + 1.2, -49.6, 2.2), COOL, .55, 4)
+    patch(x0 + .3, x1 - 1, y0 + .7, y1 - .7, 9); wall_marks((x1, y0), (x1, y1), (-1, 0, 0), Z + .4, Z + 2.9, 7, .5); wall_marks((x0, y1), (x1, y1), (0, -1, 0), Z + .4, Z + 2.3, 4, .5); roots(P3(x1 - 1.3, y1 - .6, 3.2), 2.2, 6, .3); roots(P3(x1 - .5, y0 + .7, 3.0), 1.8, 5, .3); lamp(P3(x1 - .25, -50.1, 2.0), [1, .74, .42], 0, 4, 'spark'); fern_at(P3(x0 + .35, y0 + .4), .7, rng); moss_pad(P3(x0 + .5, y1 - .5), .35, 4, .4); lamp(P3(x0 + 1.2, -49.6, 2.2), COOL, .55, 4)
     finish('Store', (x0 - 1.1, y0 - 1, Z - 1), (x1 + 1, y1 + 1, Z + 5))
 
 
@@ -476,7 +476,7 @@ def canteen():
     patch(-3.3, 3.5, KY0 + .6, KY1 - .6, 12, .45, (.9, 1.8))
     for i in range(9):                      # the corner that came down, pushed aside and left
         d = .95 * math.sqrt(rng.random()); k_ = rng.uniform(.26, .58); stone((k_, k_ * .7, k_ * .6), P3(-KX + .75, KY1 - .8) + aim(rng.uniform(0, 360), 0) * d + Ua * (k_ * .22 + .28 * max(0, 1 - d) * (i % 2)), ('limestone_plain', 'limestone_trim')[i % 2], rng.uniform(0, 180), rng.normal(0, 14), rng.normal(0, 14), .05)
-    col((1.3, 1.3, .7), P3(-KX + .75, KY1 - .8, .3)); fern_at(P3(-KX + 1.5, KY1 - 1.3), .6, rng); moss_pad(P3(-KX + 1.1, KY1 - 1.6, .02), .4, 5)
+    col((1.3, 1.3, .7), P3(-KX + .75, KY1 - .8, .3)); fern_at(P3(-KX + 1.5, KY1 - 1.3), .6, rng); moss_pad(P3(-KX + 1.1, KY1 - 1.6, .02), .4, 5, .45)
     for x, y in ((-KX + .8, KY1 - .7), (KX - .6, -32.3), (-2.9, KY0 + .5)): roots(P3(x, y, KH + .75), 1.7, 5, .25); [card(f'ivy{j % 2}', P3(x + rng.normal(0, .25), y + rng.normal(0, .25), KH + .5), aim(rng.uniform(0, 180), 0), -Ua, 1.0, rng.uniform(.7, 1.5)) for j in range(3)]
     f = P3(.2, -34.3, .2); q = body(50, 84, 0); keep(lathe('st', [(.20, 0), (.20, .02), (.03, .05), (.03, .42), (.17, .44), (.19, .47), (.17, .51), (.04, .52)], f, unit(aim(50, 4)), 'leather', 20))
     a, b = P3(1.9, -33.6, KH + 1.15), P3(1.45, -33.2, 1.95); pts = [a + (b - a) * (i / 7) + Xa * .10 * math.sin(i * 1.3) for i in range(8)]; [keep(rod('torn', u_, v_, .016, 'pupil', seg=6)) for u_, v_ in zip(pts, pts[1:])]; lamp(b, [1, .74, .42], 0, 4.5, 'spark')

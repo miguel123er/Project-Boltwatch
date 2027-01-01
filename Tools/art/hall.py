@@ -205,9 +205,11 @@ def _fb(seed):
     g = np.random.default_rng(seed).random((64, 64)); return lambda x, y: .55 * g[int(y) % 64, int(x) % 64] + .45 * g[int(y / 3) % 64, int(x / 3) % 64]
 
 
-def moss_pad(at, r, n=5):
+def moss_pad(at, r, n=5, flat_=1.0):
     c = np.array(at, float); blobs = [(c + [rng.normal(0, r * .5), rng.normal(0, r * .5), 0], r * rng.uniform(.45, .8)) for _ in range(n)]
-    o = sdf_mesh('moss', lambda p: smin(.12, *[ellipsoid(p, b, (q, q, q * .22)) for b, q in blobs]), c - [r * 2.3, r * 2.3, .3], c + [r * 2.3, r * 2.3, .4], 'moss', .07, 32); keep(o)
+    o = sdf_mesh('moss', lambda p: smin(.12, *[ellipsoid(p, b, (q, q, q * .22)) for b, q in blobs]), c - [r * 2.3, r * 2.3, .3], c + [r * 2.3, r * 2.3, .4], 'moss', .07, 32)
+    for v in o.data.vertices: v.co.z = c[2] + (v.co.z - c[2]) * flat_
+    keep(o)
 
 
 def rubble():
