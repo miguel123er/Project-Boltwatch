@@ -163,9 +163,9 @@ public class Hero : Actor
         if (flask) flask.enabled = act == Act.Heal && cur != null && t > .20f && t < 1.16f;
         Vector3 a = Along("weapon", .30f), b = Along("weapon", .86f);
         if (act == Act.Attack && !landed && freeze <= 0 && cur.Hot(t))
-            for (int i = 0; i <= 3 && !landed; i++)
+            for (int i = 0; i <= 8 && !landed; i++)
             {
-                float k = i / 3f; if (!foe.Touch(Vector3.Lerp(lastA, a, k), Vector3.Lerp(lastB, b, k), .19f, out var at, out var what)) continue;
+                float k = i / 8f; if (!foe.Touch(Vector3.Lerp(lastA, a, k), Vector3.Lerp(lastB, b, k), .19f, out var at, out var what)) continue;
                 landed = true; bool heavy = cur.name == "heavy", counter = cur.name == "counter"; float full = heavy ? Mathf.InverseLerp(.38f, 1.1f, charge) : 0;
                 if (heavy) heaviesLanded++; else if (counter) counters++; else lightsLanded++;
                 float dmg = heavy ? Mathf.Lerp(24, 38, full) : counter ? 28 : cur.name == "light3" ? 15 : 10, strain = heavy ? Mathf.Lerp(20, 32, full) : counter ? 26 : cur.name == "light3" ? 11 : 7;
