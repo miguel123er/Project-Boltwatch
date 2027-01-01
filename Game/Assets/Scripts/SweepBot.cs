@@ -94,7 +94,7 @@ public partial class Bot
     /// Part 23: pictures of both heroes, standing in every kind of place and in the middle of every move.
     IEnumerator<Pad> Heroes()
     {
-        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; foreach (var x in g.robots) x.gameObject.SetActive(false); new[] { 2, 0, 1, 2 }.CopyTo(Traits.Fitted, 0); h.Rest();
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; foreach (var x in g.robots) x.gameObject.SetActive(false); g.mason.Down(); new[] { 2, 0, 1, 2 }.CopyTo(Traits.Fitted, 0); h.Rest(); foreach (var x in Wait(9)) yield return x;
         foreach (bool woman in new[] { true, false })
         {
             string who = woman ? "woman" : "man"; h.Be(woman);
@@ -107,7 +107,7 @@ public partial class Bot
                 h.Rest(); h.coil = 100; h.health = h.maxHealth * .5f; Stand(new Vector3(3, 3.3f, 60), new Vector3(3, 3.3f, 70)); foreach (var x in Wait(.5f)) yield return x; yield return Press(act);
                 for (int k = 0; k < n; k++) { foreach (var x in Wait(.1f)) yield return x; var m = h.Pos + Vector3.up; From($"{who}_{move}_{k}", m + h.transform.right * 2.6f + h.transform.forward * 1.2f + Vector3.up * .35f, m); } foreach (var x in Wait(1.2f)) yield return x;
             }
-            h.Rest(); Stand(new Vector3(3, 3.3f, 52), new Vector3(3, 3.3f, 70)); for (int k = 0; k < 5; k++) { for (float t = 0; t < .16f; t += Time.deltaTime) yield return Press(b => b.p.block = true); var m = h.Pos + Vector3.up; if (k > 1) From($"{who}_block_{k}", m + h.transform.forward * 2.3f + h.transform.right * (k - 3) * 1.6f + Vector3.up * .3f, m); }
+            h.Rest(); Stand(new Vector3(3, 3.3f, 56), new Vector3(3, 3.3f, 70)); for (int k = 0; k < 5; k++) { for (float t = 0; t < .16f; t += Time.deltaTime) yield return Press(b => b.p.block = true); var m = h.Pos + Vector3.up; if (k > 1) From($"{who}_block_{k}", m + h.transform.forward * 2.3f + h.transform.right * (k - 3) * 1.6f + Vector3.up * .3f, m); }
             for (int k = 0; k < 8; k++) { for (float t = 0; t < .13f; t += Time.deltaTime) yield return Press(b => { b.p.move = Vector2.up; b.p.sprint = k > 3; }); var m = h.Pos + Vector3.up; From($"{who}_run_{k}", m + h.transform.right * 2.4f + h.transform.forward * 1.1f + Vector3.up * .3f, m); }
         }
         Is(true, "both heroes shown");

@@ -9,7 +9,7 @@ public class FX : MonoBehaviour
 
     void Awake()
     {
-        me = this; puff = Make("puff", soft, .9f, -.02f, 2.2f, true, 3); spark = Make("spark", pixel, .22f, 1.2f, .5f, false, 0); chip = Make("chip", pixel, .8f, 2.2f, 1, false, 0); chip.GetComponent<ParticleSystemRenderer>().maxParticleSize = .014f; steam = Make("steam", soft, 1.3f, -.12f, 2.6f, true, 2); arc = Make("arc", pixel, .7f, 1.1f, 0, false, .6f);
+        me = this; puff = Make("puff", soft, .9f, -.02f, 2.2f, true, 3); spark = Make("spark", pixel, .22f, 1.2f, .5f, false, 0); chip = Make("chip", pixel, .8f, 2.2f, 1, false, 0); chip.GetComponent<ParticleSystemRenderer>().maxParticleSize = .014f; puff.GetComponent<ParticleSystemRenderer>().maxParticleSize = .16f; steam = Make("steam", soft, 1.3f, -.12f, 2.6f, true, 2); arc = Make("arc", pixel, .7f, 1.1f, 0, false, .6f);
         var h = arc.colorOverLifetime; h.enabled = true; var heat = new Gradient(); heat.SetKeys(new[] { new GradientColorKey(new Color(1, .97f, .86f), 0), new GradientColorKey(new Color(1, .68f, .26f), .25f), new GradientColorKey(new Color(.62f, .16f, .05f), 1) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 1) }); h.color = heat;
         var hit = arc.collision; hit.enabled = true; hit.type = ParticleSystemCollisionType.Planes; floor = new GameObject("spark floor").transform; floor.SetParent(transform, false); floor.position = Vector3.up * .02f; hit.SetPlane(0, floor); hit.bounce = .35f; hit.dampen = .4f;
         var a = arc.GetComponent<ParticleSystemRenderer>(); a.renderMode = ParticleSystemRenderMode.Stretch; a.velocityScale = .03f; a.lengthScale = 1;
