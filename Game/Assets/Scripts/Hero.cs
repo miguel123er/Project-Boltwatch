@@ -13,6 +13,7 @@ public class Hero : Actor
     float rest, blockT, charge, stepPhase, blend; Vector3 vel, rollDir; bool landed, healed; int combo; float counterT; Vector3 lastA, lastB; TrailRenderer trail;
     Vector2 blendDir;
 
+    public override bool FeetFree => act == Act.Roll || act == Act.Dead || cur != null && cur.name == "knockdown";
     public bool Busy => act != Act.Move && act != Act.Block;
     public bool Unbolting => act == Act.Unbolt; public bool Drinking => act == Act.Heal && !healed; public bool CounterReady => counterT > 0;
     public void Shove(Vector3 v) { if (!Dead) push = v; }
@@ -25,7 +26,7 @@ public class Hero : Actor
     {
         var g = new GameObject("trail"); g.transform.SetParent(Bone("weapon"), false); g.transform.position = Along("weapon", .74f); trail = g.AddComponent<TrailRenderer>();
         trail.time = .16f; trail.minVertexDistance = .04f; trail.widthCurve = AnimationCurve.Linear(0, .24f, 1, 0); trail.sharedMaterial = FX.Soft; trail.startColor = new Color(.85f, .93f, .90f, .42f); trail.endColor = new Color(.6f, .8f, .78f, 0); trail.emitting = false;
-        anim.Play("Move"); gameObject.AddComponent<Tail>().Init(this, 4);
+        anim.Play("Move"); gameObject.AddComponent<Tail>().Init(this, 4); gameObject.AddComponent<Feet>().Init(this, .12f, 1, .15f);
         // Drawn last and marked, so the part of the hero behind the Mason can show through as a quiet outline
         foreach (var r in anim.GetComponentsInChildren<SkinnedMeshRenderer>())
         {

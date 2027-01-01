@@ -6,7 +6,7 @@
 - No more safe spot at its chest: its whole front comes down with the overhead swing, and the backhand reaches you up close.
 - It closes in faster, strings attacks together, sometimes holds a swing back, and rushes you when you drink or back away.
 - Its overhead swing now lifts the hammer high above its head, so you can read it from the front.
-- Three clean hits are enough to kill you. It has more health (640, was 520).
+- Three clean hits are enough to kill you. It has more health (700, was 520).
 - After you fall, it walks back to its paving.
 
 **You**

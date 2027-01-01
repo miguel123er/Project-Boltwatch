@@ -4,7 +4,7 @@ using UnityEngine;
 [DefaultExecutionOrder(50)]
 public class Tail : MonoBehaviour
 {
-    Transform[] links; Transform chest; Vector3[] now, old; float[] len; Vector3 back; float gap, clock; Actor who;
+    Transform[] links; Transform chest; Vector3[] now, old; float[] len; Vector3 back, lastC, lastB; float gap, clock, lastH; Actor who;
 
     public void Init(Actor a, int n)
     {
@@ -17,10 +17,10 @@ public class Tail : MonoBehaviour
     void LateUpdate()
     {
         float dt = Mathf.Min(Time.deltaTime, .05f); if (links == null || dt <= 0) return; if ((links[0].position - now[0]).sqrMagnitude > 4) { Vector3 jump = links[0].position - now[0]; for (int i = 0; i < now.Length; i++) { now[i] += jump; old[i] += jump; } }
-        int steps = Mathf.CeilToInt(dt / .009f); float h = dt / steps; Vector3 from = now[0], to = links[0].position, b = chest.TransformDirection(back), c = chest.position; clock += dt;
+        int steps = Mathf.CeilToInt(dt / .009f); float h = dt / steps; Vector3 from = now[0], to = links[0].position, b = chest.TransformDirection(back), c1 = chest.position, b1 = b; if (lastH <= 0) { lastH = h; lastC = c1; lastB = b1; } clock += dt;
         for (int s = 1; s <= steps; s++)
         {
-            old[0] = now[0]; now[0] = Vector3.Lerp(from, to, (float)s / steps); float drag = Mathf.Exp(-3.2f * h);
+            old[0] = now[0]; now[0] = Vector3.Lerp(from, to, (float)s / steps); float drag = Mathf.Exp(-3.2f * h) * h / lastH; lastH = h; var c = Vector3.Lerp(lastC, c1, (float)s / steps); b = Vector3.Slerp(lastB, b1, (float)s / steps);
             for (int i = 1; i < now.Length; i++)
             {
                 var v = (now[i] - old[i]) * drag; var wind = new Vector3(Mathf.Sin(clock * 1.7f + i * .8f), .3f * Mathf.Sin(clock * 2.3f + i), Mathf.Cos(clock * 1.3f + i * .6f)) * .7f; old[i] = now[i]; now[i] += v + (Vector3.down * 9 + wind) * h * h;
@@ -32,6 +32,7 @@ public class Tail : MonoBehaviour
                     now[i] = now[i - 1] + (now[i] - now[i - 1]).normalized * len[i - 1]; float into = gap * (1 + .12f * i) - Vector3.Dot(now[i] - c, b); if (into > 0) now[i] += b * into;
                 }
         }
+        lastC = c1; lastB = b1;
         for (int i = 0; i < links.Length; i++) { var d = now[i + 1] - now[i]; if (d.sqrMagnitude > 1e-6f) links[i].rotation = Quaternion.FromToRotation(links[i].up, d) * links[i].rotation; }
     }
 }

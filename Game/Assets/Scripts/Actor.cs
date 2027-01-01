@@ -19,6 +19,8 @@ public abstract class Actor : MonoBehaviour
 
     public Vector3 Pos => transform.position;
     public bool Dead => health <= 0;
+    /// True while the whole body tumbles or lies down and no foot carries it.
+    public virtual bool FeetFree => false;
 
     protected virtual void Awake()
     {

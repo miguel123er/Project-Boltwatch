@@ -4,7 +4,7 @@ using UnityEngine;
 public class Rig : MonoBehaviour
 {
     public Camera cam; [HideInInspector] public Hero hero; [HideInInspector] public Mason foe;
-    public float yaw, pitch = 10, distance = 4.3f; float shake, punch, dist = 4.3f; float side = 46, lost, low; bool released, sided; Vector3 pivot; bool ready;
+    public float yaw, pitch = 10, distance = 4.3f; float shake, punch, dist = 4.3f; float side = 46, sideT, lost, low; bool released, sided; Vector3 pivot; bool ready;
     public static float ShakeScale = 1;
     public void Shake(float a) => shake = Mathf.Max(shake, a);
     public void Punch(float a) => punch = a;
@@ -29,7 +29,7 @@ public class Rig : MonoBehaviour
         else if (foe.Ending && !released)
         {
             // Hold both the hero and the fallen robot in frame until the player takes the camera back
-            var to = foe.Pos - hero.Pos; yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + side, 1 - Mathf.Exp(-2.5f * dt)); pitch = Mathf.Lerp(pitch, 15, 1 - Mathf.Exp(-3 * dt)); aim = 6.2f; released = foe.Gone && (pad.look.sqrMagnitude > .01f || pad.move.sqrMagnitude > .1f);
+            var to = foe.Pos - hero.Pos; yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + side, 1 - Mathf.Exp(-2.5f * dt)); pitch = Mathf.Lerp(pitch, 15, 1 - Mathf.Exp(-3 * dt)); aim = 6.2f; if (dist < 2.8f && (sideT -= dt) < 0) { side = Roomier(); sideT = 1.2f; } released = foe.Gone && (pad.look.sqrMagnitude > .01f || pad.move.sqrMagnitude > .1f);
         }
         else if (foe.Ending) { yaw += pad.look.x; pitch = Mathf.Clamp(pitch - pad.look.y, -32, 62); aim = 5.6f; }
         else if (!hero.locked) { yaw += pad.look.x; pitch = Mathf.Clamp(pitch - pad.look.y, -32, 62); }

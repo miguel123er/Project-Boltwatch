@@ -27,15 +27,15 @@ public class Sound : MonoBehaviour
     /// dread: before the fight. fight: first stage. fury: second stage, on top of the first. quiet: nothing but the room.
     public static void Mood(string m)
     {
-        if (!me) return; bool fight = m == "fight" || m == "fury"; me.dreadTo = m == "dread" ? .55f : 0; me.firstTo = fight ? .60f : 0; me.secondTo = m == "fury" ? .68f : 0; me.fade = m == "quiet" ? .45f : fight ? .9f : .18f; me.duckTo = 1;
+        if (!me) return; bool fight = m == "fight" || m == "fury"; me.dreadTo = m == "dread" ? .55f : 0; me.firstTo = fight ? .60f : 0; me.secondTo = m == "fury" ? .68f : 0; me.fade = m == "quiet" ? .45f : fight ? .9f : .18f; if (fight) me.duckTo = 1;
         if (fight && !me.first.isPlaying) { double at = AudioSettings.dspTime + .08; me.first.PlayScheduled(at); me.second.PlayScheduled(at); }     // the two layers start on the same sample and stay together
     }
     /// Holds the music back for a moment, for the bolt.
     public static void Duck(bool on) { if (me) me.duckTo = on ? .35f : 1; }
     void Update()
     {
-        if (!dread) return; float d = Mathf.Min(Time.unscaledDeltaTime, .05f); duck = Mathf.MoveTowards(duck, duckTo, d * 1.6f); a = Mathf.MoveTowards(a, firstTo, d * fade); b = Mathf.MoveTowards(b, secondTo, d * fade);
-        first.volume = a * duck; second.volume = b * duck; dread.volume = Mathf.MoveTowards(dread.volume, dreadTo, d * .3f); if (firstTo == 0 && a == 0 && first.isPlaying) { first.Stop(); second.Stop(); }
+        if (!dread || AudioListener.pause) return; float d = Mathf.Min(Time.unscaledDeltaTime, .05f); duck = Mathf.MoveTowards(duck, duckTo, d * 1.6f); a = Mathf.MoveTowards(a, firstTo, d * fade); b = Mathf.MoveTowards(b, secondTo, d * fade);
+        first.volume = a * duck; second.volume = b * duck; dread.volume = Mathf.MoveTowards(dread.volume, dreadTo, d * .3f); if (firstTo == 0 && a == 0 && b == 0 && first.isPlaying) { first.Stop(); second.Stop(); }
     }
     float a, b;
 }

@@ -50,6 +50,7 @@ public class Mason : Actor
     void Start()
     {
         cur = clips["work"]; var g = new GameObject("trail"); g.transform.SetParent(Bone("weapon"), false); g.transform.position = Along("weapon", 1.35f); trail = g.AddComponent<TrailRenderer>();
+        var feet = gameObject.AddComponent<Feet>(); feet.Init(this, .27f, 1.9f, .28f); feet.Landed = p => { Sound.At("tread", p, .30f, Random.Range(1.0f, 1.15f)); FX.Puff(p, FX.Dust, 3, .6f); };
         trail.time = .2f; trail.minVertexDistance = .08f; trail.widthCurve = AnimationCurve.Linear(0, .6f, 1, 0); trail.sharedMaterial = FX.Soft; trail.startColor = new Color(.80f, .82f, .74f, .28f); trail.endColor = new Color(.7f, .72f, .66f, 0); trail.emitting = false;
     }
 
@@ -92,6 +93,7 @@ public class Mason : Actor
         trail.emitting = mind == Mind.Attack && !cur.left && cur.name != "stomp" && cur.active.Length == 2 && t > cur.active[0] - .08f && t < cur.active[1] + .04f;
     }
 
+    public override bool FeetFree => mind == Mind.Dying || mind == Mind.Dead;
     public void Wake() { if (mind != Mind.Work) return; awake = true; mind = Mind.Notice; Do("notice", .25f); Happened?.Invoke("awake"); }
     void Stalk(float w) { mind = Mind.Stalk; glowTo = 1; wait = w; chain = 0; hold = 0; circle = Roll() < .5f ? -1 : 1; loco = Vector2.zero; cur = null; rate = 1; anim.CrossFadeInFixedTime("Walk", .25f); if (phase == 2 && health <= 1) CheckStrain(); }
 
