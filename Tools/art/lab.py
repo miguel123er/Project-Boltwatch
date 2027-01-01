@@ -139,7 +139,7 @@ def cradle(at, yaw, tilt=18, lid=None, plate=True):
         ring = []
         for i in range(36):
             a, b = 2 * math.pi * i / 36, 2 * math.pi * (i + 1) / 36; ring.append(rod('r', (.495 * sin(a), 1.075 * cos(a), 0), (.495 * sin(b), 1.075 * cos(b), 0), .034, 'patina', seg=8, cap=.1))
-        _shell['ring'] = join(ring, 'ring'); win = lathe('win', [(.02, .39), (.13, .38), (.21, .34), (.23, .30)], (0, .42, .0), Ua, 'pupil', 24, squash=(1, 1.25)); frm = lathe('frm', [(.21, .34), (.245, .345), (.26, .31), (.23, .27)], (0, .42, .0), Ua, 'patina', 24, squash=(1, 1.25)); _shell['win'] = join([win, frm], 'win')
+        _shell['ring'] = join(ring, 'ring'); wa, wn = np.array([0, .42, .372]), unit(np.array([0, .153, 1.0])); win = lathe('win', [(.20, -.02), (.20, .010), (.10, .020), (.02, .022)], wa, wn, 'pupil', 24, squash=(1, 1.15)); frm = lathe('frm', [(.195, -.03), (.195, .012), (.215, .026), (.245, .018), (.25, -.045)], wa, wn, 'patina', 24, squash=(1, 1.15)); _shell['win'] = join([win, frm], 'win')
     c = np.array(at, float) + Ua * .88
     for k in ('tub', 'pad', 'ring'): copy(_shell[k], c, yaw, -tilt)
     if lid is None: [copy(_shell[k], c, yaw, -tilt) for k in ('lid', 'win')]
@@ -227,6 +227,12 @@ def wall_marks(p, q, normal, z0, z1, n, rust=.35):
     for _ in range(n): s = rng.uniform(.9, 1.7); k = rng.random(); decal(p + (q - p) * rng.uniform(.12, .88) + Ua * rng.uniform(z0 + s / 2, max(z0 + s / 2 + .01, z1 - s / 2)), normal, s, 'rust_decal' if k < rust else f'crack_decal{rng.integers(2)}' if k < .65 else int(rng.integers(3)), 180 if k < rust else rng.integers(4) * 90)
 
 
+def city_bolt(name, at, yaw=0, lying=False):
+    """One of the city's own bolts, with its patina head. Fitted at a punch clock it makes you stronger."""
+    before = len(H.parts); b = np.array(at, float); d = unit(aim(yaw, 12)) if lying else Ua
+    keep(lathe('cb', [(.095, 0), (.095, .06), (.075, .078)], b, d, 'patina', 6)); keep(lathe('cb', [(.046, .07), (.046, .29), (.032, .305)], b, d, 'steel', 14)); [keep(lathe('th', [(.046, 0), (.056, .008), (.046, .016)], b + d * (.17 + .026 * i), d, 'steel', 14)) for i in range(4)]; loose(name, before)
+
+
 # ------------------------------------------------------------------ the rooms
 CR, CC = 4.9, (-14.7, -53.95)                # cradle room: apothem and centre
 def cradle_room():
@@ -245,7 +251,8 @@ def cradle_room():
     # eight walls: the sleeper's own cradle in the middle, five more around it, one wall of instruments
     disc = lambda u, v: (P3(cx, cy) + aim(u * 360, 0) * (R0 * v + .001), (sin(u * 2 * math.pi) * R0 * v, cos(u * 2 * math.pi) * R0 * v)); keep(face_to(grid('f', disc, 32, 6, 'flagstone'), P3(cx, cy, 50))); col((10, 10, .6), P3(cx, cy, -.3)); keep(lathe('step', [(1.9, 0), (1.9, .05), (1.84, .07), (.1, .07)], P3(cx - .6, cy), Ua, 'limestone_plain', 40, 32))
     cradle(P3(cx - .9, cy, .05), 90, 20, lid=100)
-    for i, (k, lid) in enumerate(((0, None), (45, None), (180, 70), (225, None), (315, None))): cradle(P3(cx, cy) + aim(k, 0) * (CR - 1.05), k + 90, 0, lid)
+    for i, (k, lid) in enumerate(((0, None), (45, None), (180, 70), (225, None), (315, None))): cradle(P3(cx, cy) + aim(k, 0) * (CR - 1.05), k + 270, 0, lid)
+    e = P3(cx, cy) + aim(180, 0) * (CR - 1.05); city_bolt('CityBolt_cradle', e + [.10, .04, .655]); spot('bolt', e, 180, name='CityBolt_cradle'); lamp(e + Ua * 1.5 + [.0, .5, 0], PALE, .7, 2.6)
     console(P3(cx, cy) + aim(270, 0) * (CR - .55), 270); console(P3(cx, cy) + aim(135, 0) * (CR - .55), 135, False)
     wall_lamp(P3(cx, cy, 2.05) + aim(67, 0) * (CR - .05) + aim(157, 0) * .0, 90 - 23, 'lamp_dead', False); wall_lamp(P3(cx + CR, cy + 1.25, 2.1), 90, 'lamp', power=1.4); wall_lamp(P3(cx + CR, cy - 1.25, 2.1), 90, 'lamp_dead', False)
     lamp(P3(cx - 3.6, cy, 1.9), COOL, .9, 4); patch(cx - 3.4, cx + 3.4, cy - 3.4, cy + 3.4, 9); roots(top + [.3, .2, -.1], 2.0, 6, .22)
@@ -331,7 +338,7 @@ def store():
     shelf(P3(7.3, y1 - .32), 0); shelf(P3(9.4, y1 - .32), 0, .5); shelf(P3(7.6, y0 + .32), 180, .6); lockers(P3(10.0, y0 + .30), 180, 3, (1,)); crate(P3(x1 - .6, -48.2), 8, .8, .6); crate(P3(x1 - .55, -48.15, .6), 24, .55, .42); crate(P3(x1 - .62, -51.1), -6, .75, .5)
     # the find stands on a little pedestal under the only lamp that still works
     p = P3(x1 - .75, -49.7); keep(lathe('ped', [(.34, 0), (.34, .08), (.20, .14), (.17, .80), (.26, .90), (.26, .96), (.05, .97)], p, Ua, 'limestone_plain', 24, 32)); col((.5, .5, .95), p + Ua * .47); wall_lamp(P3(x1 - .02, -49.7, 2.15), 90, 'lamp_warm', power=1.5, reach=5.5, colour=WARM)
-    before = len(H.parts); b = p + Ua * .985; keep(lathe('cb', [(.085, 0), (.085, .055), (.068, .07)], b, Ua, 'patina', 6)); keep(lathe('cb', [(.042, .06), (.042, .26), (.030, .275)], b, Ua, 'steel', 14)); loose('CityBolt_store', before); spot('bolt', p, 90, name='CityBolt_store')
+    city_bolt('CityBolt_store', p + Ua * .985); spot('bolt', p, 90, name='CityBolt_store')
     patch(x0 + .3, x1 - 1, y0 + .7, y1 - .7, 4); wall_marks((x1, y0), (x1, y1), (-1, 0, 0), Z + .4, Z + 2.6, 3); fern_at(P3(x0 + .35, y0 + .4), .7, rng); moss_pad(P3(x0 + .5, y1 - .5), .35, 4); lamp(P3(x0 + 1.2, -49.6, 2.2), COOL, .55, 4)
     finish('Store', (x0 - 1.1, y0 - 1, Z - 1), (x1 + 1, y1 + 1, Z + 5))
 
@@ -395,7 +402,7 @@ def lid():
 def build():
     material('col'); cradle_room(); corridor(); gallery(); store(); canteen(); stairs(); l = lid()
     info['foes'] += [dict(kind='Polisher', at=[.6, -51.2, Z], yaw=200, room='Gallery', post='work'), dict(kind='Polisher', at=[-1.8, -43.2, Z], yaw=30, room='Gallery', post='work'), dict(kind='Polisher', at=[1.3, -40.4, Z], yaw=-60, room='Gallery', post='work'), dict(kind='Polisher', at=[8.9, -49.6, Z], yaw=90, room='Store', post='work')]
-    info['route'] = [[-11.6, -53.95, Z], [-7.5, -53.95, Z], [-3, -53.95, Z], [1.2, -49.65, Z], [5.5, -49.65, Z], [9.6, -49.7, Z], [5.5, -49.65, Z], [1.2, -48, Z], [0, -43, Z], [0, -38.5, Z], [0, -34, Z], [0.9, -30.4, Z], [0, -28.5, Z], [0, -22.2, -2.7], [0, -16, 0], [0, -11, 0]]
+    info['route'] = [[-13.6, -55.9, Z], [-11.6, -53.95, Z], [-7.5, -53.95, Z], [-3, -53.95, Z], [1.2, -49.65, Z], [5.5, -49.65, Z], [9.6, -49.7, Z], [5.5, -49.65, Z], [1.2, -48, Z], [0, -43, Z], [0, -38.5, Z], [0, -34, Z], [0.9, -30.4, Z], [0, -28.5, Z], [0, -22.2, -2.7], [0, -16, 0], [0, -11, 0]]
     return rooms + H.pieces, l
 
 
