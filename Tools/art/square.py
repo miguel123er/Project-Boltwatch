@@ -129,11 +129,11 @@ def heave(x0, x1, y0, y1, z, n):
     for _ in range(n): k = grow.uniform(.55, 1.05); stone((k, k * grow.uniform(.6, .9), .16), (grow.uniform(x0, x1), grow.uniform(y0, y1), z - .035), 'flagstone', grow.uniform(0, 180), grow.normal(0, 5), grow.normal(0, 5), .03)
 
 
-def heap(at, r, n, z=None):
+def heap(at, r, n, z=None, solid_=None):
     """Stones that have come down from a front, with what has grown over them since."""
     c = np.array([*at, S if z is None else z], float)
     for i in range(n): a, d = rng.uniform(0, 360), r * math.sqrt(rng.random()); k = rng.uniform(.35, .85) * (1.1 - .4 * d / r); stone((k, k * .7, k * .6), c + aim(a, 0) * d + Ua * (k * .22 + .45 * max(0, 1 - d / r) * (i % 2)), ('limestone_plain', 'limestone_trim', 'plaster_sand')[i % 3], rng.uniform(0, 180), rng.normal(0, 14), rng.normal(0, 14), .06)
-    col((r * 1.5, r * 1.5, 1.0), c + Ua * .3, rng.uniform(0, 90)); moss_pad(c + [r * .4, -r * .3, .05], r * .32, 5, .4); [fern_at(c + aim(rng.uniform(0, 360), 0) * r * rng.uniform(.5, 1.1), rng.uniform(.4, .9), rng) for _ in range(4)]
+    turn = rng.uniform(0, 90); col(*(solid_ or ((r * 1.5, r * 1.5, 1.0), c + Ua * .3, turn))); moss_pad(c + [r * .4, -r * .3, .05], r * .32, 5, .4); [fern_at(c + aim(rng.uniform(0, 360), 0) * r * rng.uniform(.5, 1.1), rng.uniform(.4, .9), rng) for _ in range(4)]
 
 
 def palm(at, h, lean=(0, 0), n=11):
@@ -156,16 +156,23 @@ def string(a, b, sag=.7, broken=False):
     """Pennants between two masts."""
     a, b = np.array(a, float), np.array(b, float); LEN = np.linalg.norm(b - a); n = max(2, round(LEN / 2)); at = lambda s: a + (b - a) * s - Ua * sag * 4 * s * (1 - s)
     torn = broken or grow.random() < .45; stop = max(1, int(n * grow.uniform(.25, .7)))
-    if torn: f_, low = stop / n, a[2] - S - grow.uniform(.3, 1.6); at = lambda s: a + (b - a) * [1, 1, 0] * s * .42 - Ua * low * (s / f_) ** .62      # what is left hangs down from its mast
+    if torn:            # what is left hangs down close to its mast, and its end lies on the ground
+        out = unit((b - a) * [1, 1, 0]); side_ = np.cross(out, Ua); high = a[2] - S - .03; rest = max(1.4, LEN * stop / n - high); rest = min(rest, 3.2)
+        pts = [a + out * .8 * u ** 2 - Ua * high * u for u in (0, .25, .5, .75, .92)] + [a + out * (.8 + .25 + rest * u) - Ua * high + side_ * .35 * math.sin(4.2 * u) for u in (0, .34, .67, 1)]
+        for p, q in zip(pts, pts[1:]): cable(p, q, 0, 1, .012)
+        for p, q in zip(pts[5:], pts[6:]): p, q = p + Ua * .015, q + Ua * .015; bunt(p, q, unit(np.cross(q - p, Ua)) * grow.choice([-1, 1]), 0) if grow.random() > .3 else None
+        return
     for i in range(n):
-        if torn and i >= stop: break
         cable(at(i / n), at((i + 1) / n), 0, 1, .012)
         if grow.random() < .42: continue
-        p, q = at(i / n), at((i + 1) / n); m = unit(q - p)
-        if abs(m[2]) > .55: continue
-        dn = -Ua; me = bpy.data.meshes.new('bunt'); w = .5 * (.6 + .8 * rng.random()); sway = np.cross(m, Ua) * rng.uniform(-.25, .25); me.from_pydata([tuple(ROT @ v) for v in (p, q, q + dn * .95 + sway, p + dn * .95 + sway)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
-        for k, w_ in enumerate([(0, 1), (1, 1), (1, 0), (0, 0)]): uv.data[k].uv = w_
-        o = bpy.data.objects.new('bunt', me); bpy.context.collection.objects.link(o); me.materials.append(material('bunting')); growing.append(o)
+        p, q = at(i / n), at((i + 1) / n); bunt(p, q, -Ua, rng.uniform(-.25, .25))
+
+
+def bunt(p, q, dn, sway):
+    """One length of pennants under the line from p to q."""
+    me = bpy.data.meshes.new('bunt'); sway = np.cross(unit(q - p), Ua) * sway; me.from_pydata([tuple(ROT @ v) for v in (p, q, q + dn * .95 + sway, p + dn * .95 + sway)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
+    for k, w_ in enumerate([(0, 1), (1, 1), (1, 0), (0, 0)]): uv.data[k].uv = w_
+    o = bpy.data.objects.new('bunt', me); bpy.context.collection.objects.link(o); me.materials.append(material('bunting')); growing.append(o)
 
 
 def hang(i, at, along, w=1.25, h=3.7): card(f'banner{i}', at, -np.array(along, float), -Ua, w, h, -np.cross(along, Ua) * .05, n=6)
@@ -265,7 +272,7 @@ def arcade():
     p = np.array([19.4, 50.6, S]); [keep(rod('leg', p + Ua * 1.25, p + aim(a, 0) * .42, .022, 'leather', seg=6)) for a in (20, 140, 260)]; part((.26, .30, .24), p + Ua * 1.38, 'leather', 90, bev=.04); keep(lathe('lens', [(.07, 0), (.08, .12), (.09, .14)], p + Ua * 1.38 - Xa * .14, -Xa, 'patina', 14)); col((.4, .4, 1.5), p + Ua * .75)
     city_bolt('CityBolt_square', G3(22.2, 66.7, .56)); crate(G3(22.3, 66.7), 6, .75, .55); spots_('bolt', G3(22.2, 66.7), 90, name='CityBolt_square')
     for y in (45.3, 52.9, 60, 65): card(f'ivy{rng.integers(2)}', (AX0 - .55, y, S + 6.4), Fa, -Ua, 2.2, rng.uniform(2, 3.2), -Xa * .1)
-    for y, l_ in ((50.2, 1.7), (59.0, 2.2)): heap((22.1, y), .75, 8); roots((21.2, y + .4, S + 4.5), l_, 7, .5); lamp((20.6, y, S + 3.6), PALE, 1.5, 7); [card(f'ivy{i % 2}', (20.8 + grow.normal(0, .6), y + grow.normal(0, .9), S + 4.5), aim(grow.uniform(0, 180), 0), -Ua, 1.5, grow.uniform(1.3, 2.3)) for i in range(5)]
+    for y, l_ in ((50.2, 1.7), (59.0, 2.2)): heap((22.1, y), .75, 8, solid_=((2.05, 2.05, 1.2), (AX1, y, S + .4), 45)); roots((21.2, y + .4, S + 4.5), l_, 7, .5); lamp((20.6, y, S + 3.6), PALE, 1.5, 7); [card(f'ivy{i % 2}', (20.8 + grow.normal(0, .6), y + grow.normal(0, .9), S + 4.5), aim(grow.uniform(0, 180), 0), -Ua, 1.5, grow.uniform(1.3, 2.3)) for i in range(5)]
     for y, x in ((45.0, 20.9), (55.6, 20.2), (64.6, 21.2)): cable((x - .6, y - .7, S + 4.4), (x, y, S + 2.75), .2, 6); sparks((x, y, S + 2.75))
     heave(AX0 + .9, AX1 - 1.2, AY0 + 2, AY1 - 2, S, 12); wall_marks((AX1, AY0), (AX1, AY1), (-1, 0, 0), S + .6, S + 3.2, 9, .6)
     worn(AX0 + .6, AX1 - .6, AY0 + 1, AY1 - 1, S, 34, size=(.9, 1.9)); weeds(AX0 + .4, AX0 + .8, AY0, AY1, S, 12, (.35, .75)); weeds(AX1 - .5, AX1 - .3, AY0, AY1, S, 5, (.3, .5)); wall_marks((AX1, AY0), (AX1, AY1), (-1, 0, 0), S + .6, S + 3, 5)

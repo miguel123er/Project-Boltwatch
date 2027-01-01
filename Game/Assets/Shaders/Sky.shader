@@ -33,7 +33,7 @@ Shader "Boltwatch/Sky"
                 float turn = atan2(d.x, d.z), slant = turn + y * .35; float rain = smoothstep(.50, .76, n(float2(turn * 3.1 + t * .012, 2.5))) * smoothstep(.40, .06, y) * (.5 + .5 * n(float2(floor(slant * 130), floor(y * 26) + floor(t * 2)))); c = lerp(c, float3(.026, .034, .036), rain * .45);
                 c += float3(.42, .50, .56) * (_Bolt.y * pow(saturate(cos(turn - _Bolt.x)), 9) * smoothstep(.85, .10, y) * (.2 + v2 * 1.4));
                 // Painted in a limited number of tones, like everything else
-                static const float b[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; uint2 e = uint2(int2(floor(d.xz / (up + .10) * 170)) + 65536) % 4; float tone = sqrt(max(c.r, max(c.g, c.b))), step_ = floor(tone * 32 + (b[e.y * 4 + e.x] + .5) / 16) / 32; tone = max(tone, .0001); float s = step_ / tone; c *= lerp(1, s * s, smoothstep(.05, .22, y));
+                static const float b[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; uint2 e = uint2(int2(floor(d.xz / (up + .10) * 170)) + 65536) % 4; float tone = sqrt(max(c.r, max(c.g, c.b))), step_ = floor(tone * 48 + (b[e.y * 4 + e.x] + .5) / 16) / 48; tone = max(tone, .0001); float s = step_ / tone; c *= lerp(1, s * s, smoothstep(.05, .22, y));
                 return half4(c * 1.15, 1);
             }
             ENDHLSL
