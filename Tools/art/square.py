@@ -156,12 +156,14 @@ def string(a, b, sag=.7, broken=False):
     """Pennants between two masts."""
     a, b = np.array(a, float), np.array(b, float); LEN = np.linalg.norm(b - a); n = max(2, round(LEN / 2)); at = lambda s: a + (b - a) * s - Ua * sag * 4 * s * (1 - s)
     torn = broken or grow.random() < .45; stop = max(1, int(n * grow.uniform(.25, .7)))
-    if torn: s_ = at(stop / n); e = s_ + (at(min(1, (stop + 1) / n)) - s_) * .3; cable(s_, e * [1, 1, 0] + Ua * max(e[2] - grow.uniform(2.0, 4.4), S + .1), -.1, 6, .012)
+    if torn: f_, low = stop / n, a[2] - S - grow.uniform(.3, 1.6); at = lambda s: a + (b - a) * [1, 1, 0] * s * .42 - Ua * low * (s / f_) ** .62      # what is left hangs down from its mast
     for i in range(n):
         if torn and i >= stop: break
         cable(at(i / n), at((i + 1) / n), 0, 1, .012)
         if grow.random() < .42: continue
-        p, q = at(i / n), at((i + 1) / n); m = unit(q - p); dn = -Ua; me = bpy.data.meshes.new('bunt'); w = .5 * (.6 + .8 * rng.random()); sway = np.cross(m, Ua) * rng.uniform(-.25, .25); me.from_pydata([tuple(ROT @ v) for v in (p, q, q + dn * .95 + sway, p + dn * .95 + sway)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
+        p, q = at(i / n), at((i + 1) / n); m = unit(q - p)
+        if abs(m[2]) > .55: continue
+        dn = -Ua; me = bpy.data.meshes.new('bunt'); w = .5 * (.6 + .8 * rng.random()); sway = np.cross(m, Ua) * rng.uniform(-.25, .25); me.from_pydata([tuple(ROT @ v) for v in (p, q, q + dn * .95 + sway, p + dn * .95 + sway)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
         for k, w_ in enumerate([(0, 1), (1, 1), (1, 0), (0, 0)]): uv.data[k].uv = w_
         o = bpy.data.objects.new('bunt', me); bpy.context.collection.objects.link(o); me.materials.append(material('bunting')); growing.append(o)
 
