@@ -1,0 +1,135 @@
+"""The hero and the pipe wrench. Run: python hero.py [preview sheet.png]"""
+import sys
+from rig import *
+
+D = dict(hip=0.90, pelvis=0.10, spine=0.14, chest=0.26, neck=0.09, head=0.24, neckf=0.0, shoulder=0.175, hipw=0.095, upper=0.28, fore=0.25, palm=0.07,
+         thigh=0.42, shin=0.41, ankle=0.09, foot=0.20, grip2=-0.26, weapon=0.80)
+# Combat guard: knees bent, wrench held across the body in both hands
+STANCE = dict(pu=-.07, py=24, cy=22, pp=3, cp=9, hp=2, Lr=-.04, Lf=.17, Ly=-8, Rr=.06, Rf=-.20, Ry=38, ry=28, rp=-50, rd=.40, wy=-22, wp=52, lg=1, ly=-38, lp=-55, ld=.42)
+rig = Rig(D, STANCE)
+REST = dict({k: 0.0 for k in PARAMS}, ry=68, rp=-42, rd=.60, wy=0, wp=0, ly=-68, lp=-42, ld=.60, Lr=-.02, Rr=.02)
+
+
+def model():
+    arm, P = build_armature(rig, REST); objs = []
+    X, F, U = np.eye(3); o = lambda b: P[b][1]; tip = lambda b, k=1.0: P[b][1] + P[b][0][:, 1] * P[b][2] * k
+    hip, chest, head = o('pelvis'), o('chest'), o('head'); torso = ['pelvis', 'spine', 'chest', 'neck', 'clavicle.L', 'clavicle.R']
+    def add(ob, bones): soft(ob, arm, P, bones) if len(bones) > 1 else rigid(ob, arm, bones[0]); objs.append(ob); return ob
+    # Trousers
+    def trousers(p):
+        d = ellipsoid(p, hip + U * .02, (.155, .115, .12))
+        for s in 'LR': d = smin(.05, d, capsule(p, o(f'thigh.{s}') - U * .02, tip(f'thigh.{s}'), .088, .066), capsule(p, o(f'shin.{s}'), tip(f'shin.{s}', .62), .068, .066))
+        return d
+    add(sdf_mesh('Trousers', trousers, (-.32, -.25, .15), (.32, .25, 1.1), 'cloth_trousers'), ['pelvis', 'thigh.L', 'shin.L', 'thigh.R', 'shin.R'])
+    # Work coat with a short skirt and rolled collar
+    def coat(p):
+        d = smin(.06, ellipsoid(p, chest + U * .13, (.185, .125, .20)), ellipsoid(p, o('spine') + U * .04, (.155, .112, .16)))
+        skirt = ellipsoid(p, hip - U * .03, (.185, .145, .20)); skirt = np.maximum(skirt, -(p[:, 2] - (hip[2] - .13))); d = smin(.05, d, skirt)
+        for s in 'LR': d = smin(.045, d, capsule(p, o(f'upperarm.{s}'), tip(f'upperarm.{s}'), .070, .056), capsule(p, o(f'forearm.{s}'), tip(f'forearm.{s}', .55), .056, .058))
+        return d
+    add(sdf_mesh('Coat', coat, (-.62, -.3, .65), (.62, .3, 1.55), 'cloth_coat'), torso + [f'{b}.{s}' for s in 'LR' for b in ('upperarm', 'forearm')])
+    # Scarf and the hood folded behind the neck
+    def scarf(p):
+        q = p - (o('neck') + U * .015 + F * .005); ang = np.arctan2(q[:, 0], q[:, 1]); r = np.hypot(q[:, 0], q[:, 1] * 1.08)
+        return np.hypot(r - .088, (q[:, 2] - .018 * np.cos(ang * 2) + .02 * np.cos(ang)) * .8) - .040 - .006 * np.sin(ang * 5)
+    add(sdf_mesh('Scarf', scarf, (-.2, -.2, 1.25), (.2, .2, 1.58), 'rag', .010), ['neck', 'chest'])
+    add(sdf_mesh('Tail', lambda p: capsule(p * [1, 1, 1], chest + U * .24 - F * .11 + X * .05, chest - U * .06 - F * .165 + X * .075, .036, .026), (-.1, -.35, .9), (.22, 0, 1.5), 'rag', .010), ['chest'])
+    # Head
+    def face(p):
+        d = smin(.04, ellipsoid(p, head + U * .125 + F * .01, (.078, .092, .112)), ellipsoid(p, head + U * .055 + F * .035, (.055, .060, .060)))
+        d = smin(.012, d, capsule(p, head + U * .115 + F * .098, head + U * .082 + F * .112, .009, .014))
+        for s in (-1, 1): d = smin(.01, d, ellipsoid(p, head + U * .105 + X * .080 * s - F * .005, (.014, .024, .030)))
+        for s in (-1, 1): d = -smin(.012, -d, ellipsoid(p, head + U * .118 + X * .033 * s + F * .112, (.020, .018, .012)))
+        return smin(.03, d, capsule(p, o('neck') - U * .03, head + U * .05, .050, .048))
+    add(sdf_mesh('Face', face, (-.14, -.14, head[2] - .16), (.14, .18, head[2] + .28), 'skin', .0075), ['head', 'neck'])
+    for s in (-1, 1): add(ball(f'Eye{s}', head + U * .116 + X * .033 * s + F * .087, .0125, 'pupil', seg=12), ['head'])
+    def hair(p):
+        d = ellipsoid(p, head + U * .145 - F * .010, (.095, .108, .108)); cut = (p[:, 1] - head[1] - .052) - .5 * np.maximum(0, p[:, 2] - head[2] - .165); low = (head[2] + .045 + .3 * np.maximum(0, p[:, 1] - head[1] + .02)) - p[:, 2]
+        d = -smin(.02, -np.maximum(d, cut), -low * 1.0) if False else np.maximum(np.maximum(d, cut), low)
+        for i, (x, f, u, r) in enumerate([(-.050, .050, .215, .040), (.012, .056, .222, .042), (.062, .040, .205, .036), (0, -.095, .10, .05), (.055, -.07, .075, .040), (-.055, -.07, .075, .040), (-.05, -.03, .225, .045), (.045, -.05, .22, .045)]): d = smin(.025, d, ellipsoid(p, head + X * x + F * f + U * u, (r * 1.15, r, r * .7)))
+        return d
+    add(sdf_mesh('Hair', hair, (-.16, -.2, head[2] - .05), (.16, .16, head[2] + .33), 'hair', .009), ['head'])
+    # Gloves, boots, belt, tool satchel, lamp-less gear
+    for s, k in (('L', -1), ('R', 1)):
+        R, h, l = P[f'hand.{s}']; A = R[:, 1]; c = h + A * .07
+        def glove(p, h=h, A=A, c=c, R=R): return smin(.02, ellipsoid((p - c) @ R, (0, 0, 0), (.040, .050, .048)), capsule(p, h - A * .075, h + A * .03, .047, .036))
+        add(sdf_mesh(f'Glove{s}', glove, h - .2, h + .2, 'leather', .010), [f'hand.{s}', f'forearm.{s}'])
+        a = o(f'foot.{s}')
+        def boot(p, a=a): return np.maximum(smin(.03, capsule(p, a + U * .22, a, .070, .056), capsule(p, a - U * .035 - F * .045, a - U * .045 + F * .125, .050, .043)), -(p[:, 2] - .012))
+        add(sdf_mesh(f'Boot{s}', boot, a - .22, a + .32, 'leather', .011), [f'foot.{s}', f'shin.{s}'])
+        add(box(f'Sole{s}', (.098, .275, .030), a + F * .035 - U * .072, 'pupil', bev=.012), [f'foot.{s}'])
+    add(lathe('Belt', [(.150, 0), (.176, .004), (.176, .046), (.150, .05)], o('spine') - U * .045, U, 'leather', squash=(1, .74)), ['pelvis'])
+    add(box('Buckle', (.055, .018, .05), o('spine') - U * .02 + F * .132, 'patina', bev=.008), ['pelvis'])
+    add(box('Satchel', (.07, .17, .15), hip + X * .185 - U * .03 - F * .04, 'leather', bev=.025), ['pelvis']); add(box('Flap', (.078, .18, .06), hip + X * .187 + U * .025 - F * .04, 'cloth_trousers', bev=.02), ['pelvis'])
+    strap = lathe('Strap', [(.158, -.022), (.172, -.018), (.172, .018), (.158, .022)], chest + U * .085, (.55, 0, .83), 'leather', squash=(1.22, .86), ref=(.83, 0, -.55)); add(strap, ['chest'])
+    hero = join(objs, 'Hero')
+    # Pipe wrench, held a third of the way up the handle
+    R, g, l = P['weapon']; W, J = R[:, 1], R[:, 0]; H = np.column_stack([J, R[:, 2], W]); w = []
+    w.append(rod('handle', g - W * .36, g + W * .50, .021, 'steel_rust', .024)); w.append(rod('grip', g - W * .37, g + W * .06, .027, 'leather')); w.append(rod('pommel', g - W * .40, g - W * .355, .033, 'patina'))
+    w.append(box('frame', (.10, .075, .13), g + W * .535, 'steel', H, .016)); w.append(box('spine_', (.060, .070, .30), g + W * .66 - J * .045, 'steel', H, .016))
+    w.append(box('hook', (.185, .070, .065), g + W * .825 + J * .015, 'steel', H, .016)); w.append(box('tooth', (.05, .070, .06), g + W * .785 + J * .085, 'steel', H, .012))
+    w.append(box('heel', (.145, .070, .065), g + W * .64 + J * .035, 'patina', H, .014)); w.append(lathe('nut', [(.035, 0), (.052, .008), (.052, .037), (.035, .045)], g + W * .565 + J * .03, W, 'patina', seg=12))
+    for x in w: rigid(x, arm, 'weapon')
+    return arm, P, hero, join(w, 'Wrench')
+
+
+def breathe(t):
+    a = 2 * math.pi * t; s = STANCE
+    return dict(pu=s['pu'] + .008 * sin(a), cp=s['cp'] + 1.4 * sin(a + .4), rp=s['rp'] + 1.2 * sin(a + .6), wp=s['wp'] + 2.5 * sin(a + 1.0), cr=.8 * sin(a), hy=2 * sin(a))
+
+
+def runx(t, a, s): return dict(cp=14, ry=48, rp=-58 + 5 * cos(2 * a), rd=.46, wy=150, wp=-18 + 5 * cos(2 * a + .6), lg=0, ly=-38 + 20 * cos(a), lp=-58 + 30 * sin(a), ld=.42, le=.1, hp=0)
+def sprintx(t, a, s): return dict(cp=24, pp=12, ry=60 + 8 * cos(a), rp=-62 + 6 * cos(2 * a), rd=.48, wy=158, wp=-8 + 6 * cos(2 * a + .6), lg=0, ly=-30 + 34 * cos(a), lp=-50 + 38 * sin(a), ld=.43, hp=-4)
+
+
+S = {'STANCE': 1}
+TUCK = dict(pu=-.42, pp=40, cp=62, hp=60, py=0, cy=0, Lf=.16, Rf=.10, Lr=0, Rr=0, Lu=.06, Ru=.06, Ly=0, Ry=0, ry=20, rp=-62, rd=.42, wy=110, wp=-6, lg=0, ly=-20, lp=-62, ld=.40)
+RAISE = dict(cy=48, py=34, cp=-4, ry=70, rp=18, rd=.42, wy=165, wp=35, lg=1)
+CLIPS = [
+    Clip('idle', 2.6, fn=breathe, loop=True),
+    Clip('walk', 1.0, fn=gait(rig, .78, .10, 0, .018, .02, 4, 5, .60), loop=True, speed=.78 / .60 / 1.0),
+    Clip('walk_back', 1.0, fn=gait(rig, .70, .09, 180, .016, .02, 3, 4, .60), loop=True, speed=.70 / .60),
+    Clip('walk_left', .95, fn=gait(rig, .62, .08, -90, .016, .02, 3, 2, .60), loop=True, speed=.62 / .60 / .95),
+    Clip('walk_right', .95, fn=gait(rig, .62, .08, 90, .016, .02, 3, 2, .60), loop=True, speed=.62 / .60 / .95),
+    Clip('run', .66, fn=gait(rig, 1.05, .22, 0, .030, .015, 9, 9, .40, runx), loop=True, speed=1.05 / .40 / .66),
+    Clip('sprint', .54, fn=gait(rig, 1.18, .30, 0, .040, .010, 14, 11, .36, sprintx), loop=True, speed=1.18 / .36 / .54),
+    # Three light swings: right to left, left to right, overhead
+    Clip('light1', .95, [(.22, 'io', dict(cy=52, py=36, cp=2, ry=78, rp=2, rd=.44, wy=158, wp=28, Rf=-.24)), (.30, 'lin', dict(cy=55)), (.44, 'in', dict(cy=-18, py=-6, cp=16, ry=0, rp=-18, rd=.53, wy=0, wp=-6, Rf=-.1, Lf=.30)), (.54, 'out', dict(cy=-46, py=-20, ry=-42, rp=-26, rd=.46, wy=-98, wp=-10)),
+                         (.68, 'io', dict(cy=-44)), (.95, 'io', dict(S))], active=[.34, .50], move=[.26, .46, .75], cancel=.56, free=.74),
+    Clip('light2', .95, [(0, 'lin', dict(cy=-44, py=-20, cp=14, ry=-42, rp=-26, rd=.46, wy=-98, wp=-10, Lf=.30, Rf=-.1)), (.20, 'io', dict(cy=-52, ry=-50, rp=-8, wy=-142, wp=16)), (.27, 'lin', dict(cy=-54)), (.41, 'in', dict(cy=14, py=14, ry=14, rp=-16, rd=.53, wy=8, wp=-4, Rf=.22, Rr=.05)), (.52, 'out', dict(cy=50, py=30, ry=62, rp=-22, rd=.48, wy=108, wp=-4)),
+                         (.66, 'io', dict(cy=48)), (.95, 'io', dict(S))], active=[.31, .47], move=[.22, .42, .65], cancel=.54, free=.74),
+    Clip('light3', 1.20, [(0, 'lin', dict(cy=48, py=30, ry=62, rp=-22, rd=.48, wy=108, wp=-4, Rf=.22)), (.30, 'io', dict(cy=14, py=10, cp=-12, ry=14, rp=62, rd=.40, wy=178, wp=42, hp=-4)), (.40, 'lin', dict(cp=-15, wp=34)), (.55, 'in', dict(cy=-2, py=4, cp=36, pp=14, ry=0, rp=-34, rd=.55, wy=0, wp=-30, pu=-.20, Lf=.42, Rf=-.18)), (.63, 'out', dict(cp=40, pu=-.23, wp=-36)),
+                          (.84, 'io', dict(cp=38)), (1.20, 'io', dict(S))], active=[.44, .60], move=[.34, .56, .85], cancel=.84, free=.98),
+    # Heavy: wind-up can be held; the swing comes up from the floor and over
+    Clip('heavy_charge', .55, [(.35, 'io', dict(cy=62, py=40, cp=8, pu=-.17, ry=100, rp=-14, rd=.44, wy=175, wp=4, Rf=-.34, hp=4)), (.55, 'io', dict(cy=68, ry=106, wp=0))]),
+    Clip('heavy_hold', .5, fn=lambda t: dict(cy=68 + .8 * sin(6.283 * t), py=40, cp=8, pu=-.17 + .003 * sin(12.566 * t), ry=106, rp=-14, rd=.44, wy=175, wp=1.5 * sin(6.283 * t), Rf=-.34, hp=4), loop=True),
+    Clip('heavy', 1.30, [(0, 'lin', dict(cy=68, py=40, cp=8, pu=-.17, ry=106, rp=-14, rd=.44, wy=175, wp=0, Rf=-.34, hp=4)), (.12, 'io', dict(cy=40, rp=40, ry=70, wp=40, pu=-.06)), (.28, 'in', dict(cy=-10, py=-4, cp=40, pp=16, ry=-4, rp=-36, rd=.56, wy=-4, wp=-34, pu=-.25, Lf=.52, Rf=-.16)), (.38, 'out', dict(cp=46, pu=-.29, wp=-40)),
+                         (.72, 'io', dict(cp=43)), (1.30, 'io', dict(S))], active=[.15, .34], move=[.02, .28, 1.25], cancel=.95, free=1.05),
+    Clip('roll', .78, [(.10, 'out', dict(TUCK, tp=35)), (.27, 'lin', dict(tp=170, tu=.02)), (.42, 'lin', dict(tp=280, tu=-.30)), (.50, 'lin', dict(tp=330, tu=-.16)), (.60, 'out', dict(tp=360, tu=0, pu=-.34, cp=34)), (.78, 'io', {**{k: v for k, v in STANCE.items()}, 'pp': 3, 'Lu': 0, 'Ru': 0, 'cp': 12, 'tp': 360})], iframes=[.03, .44], move=[0, .58, 4.1], free=.62),
+    Clip('backstep', .50, [(.10, 'out', dict(cp=18, pu=-.16)), (.28, 'out', dict(Lf=.34, Rf=-.34, Lu=.05, cp=20, pu=-.13)), (.50, 'io', dict(S))], iframes=[.02, .24], move=[.02, .32, -1.9], free=.38),
+    # Guard
+    Clip('block', .8, fn=lambda t: dict(cy=10, py=18, cp=12, pu=-.13 + .004 * sin(6.283 * t), ry=32, rp=-14, rd=.42, wy=-88, wp=14, lg=0, ly=-34, lp=-8, ld=.44, hp=6, Rf=-.28), loop=True),
+    Clip('block_hit', .42, [(0, 'lin', dict(cy=10, py=18, cp=12, pu=-.13, ry=32, rp=-14, rd=.42, wy=-88, wp=14, lg=0, ly=-34, lp=-8, ld=.44, hp=6, Rf=-.28)), (.07, 'out', dict(cp=-6, rd=.30, ld=.32, pu=-.19, pf=-.07, hp=-4)), (.42, 'io', dict(cp=12, rd=.42, ld=.44, pu=-.13, pf=0, hp=6))], move=[0, .2, -.55], free=.3),
+    Clip('parry', .55, [(0, 'lin', dict(cy=10, py=18, cp=12, pu=-.13, ry=32, rp=-14, rd=.42, wy=-88, wp=14, lg=0, ly=-34, lp=-8, ld=.44, hp=6, Rf=-.28)), (.08, 'snap', dict(cy=-22, cp=-4, ry=18, rp=12, rd=.56, wy=-70, wp=46, ly=-40, lp=20, ld=.5)), (.24, 'io', dict(cy=-20)), (.55, 'io', dict(S))], free=.22),
+    Clip('guard_break', 1.15, [(.12, 'out', dict(cy=40, cp=-20, hp=-18, ry=95, rp=10, rd=.5, wy=150, wp=30, lg=0, ly=-80, lp=10, ld=.5, pf=-.10, Rf=-.40)), (.55, 'io', dict(cp=14, pu=-.20)), (1.15, 'io', dict(S))], move=[0, .3, -.9], free=1.0),
+    Clip('hit', .62, [(.08, 'snap', dict(cy=-16, cp=-16, cr=8, hp=-22, hy=18, pf=-.09, rp=-30, lg=0, lp=-15, ly=-70, pu=-.12, Rf=-.34)), (.26, 'io', dict(cp=18, hp=12, pu=-.17)), (.62, 'io', dict(S))], move=[0, .2, -.7], free=.48),
+    Clip('knockdown', 1.9, [(.14, 'out', dict(cp=-24, hp=-20, tp=-35, tu=.10, ry=95, rp=20, lg=0, ly=-95, lp=20, ld=.5, rd=.5, wy=120, wp=10, Lf=.35, Lu=.15, Rf=.10, Ru=.10)), (.42, 'in', dict(tp=-84, tu=-.74, pu=-.04, cp=4, hp=14, pp=0, py=0, cy=0, Lf=.10, Rf=.05, Lu=.02, Ru=.06)), (.54, 'out', dict(tu=-.70)), (.66, 'in', dict(tu=-.74)), (.95, 'lin', dict(hp=18)),
+                             (1.35, 'io', dict(tp=-20, tu=-.16, pu=-.46, cp=48, pp=20, Lf=.30, Rf=-.20, Rp=30, Lu=0, Ru=0, rp=-60, ry=40, ly=-50, lp=-70, wp=-5)), (1.9, 'io', dict(S, tp=0, tu=0))], move=[0, .42, -2.4], free=1.6, iframes=[0, 1.7]),
+    Clip('heal', 1.45, [(.30, 'io', dict(lg=0, cp=16, hp=22, ly=-8, lp=-52, ld=.30, ry=55, rp=-60, rd=.46, wy=140, wp=-20, py=10, cy=8)), (.55, 'io', dict(cp=18, ly=18, lp=-32, ld=.27)), (.80, 'io', dict(ly=22, lp=-38)), (.95, 'io', dict(cp=4, hp=-8, ly=12, lp=-28)), (1.45, 'io', dict(S))], heal=.72, free=1.3),
+    # Wrenching a part loose: clamp, three heaves, then it gives
+    Clip('unbolt', 2.1, [(.25, 'io', dict(cy=0, py=6, cp=10, ry=6, rp=18, rd=.50, wy=0, wp=18, lg=1, Lf=.24, Rf=-.30, hp=-8)), (.38, 'snap', dict(rd=.55, wp=14)), (.55, 'io', dict(cp=-6, cr=16, px=.03, ry=18, wp=12, pu=-.12)), (.68, 'io', dict(cp=10, cr=-4, ry=2)), (.82, 'io', dict(cp=-9, cr=20, ry=22, pu=-.14)), (.95, 'io', dict(cp=8, cr=-4, ry=2)), (1.10, 'io', dict(cp=-14, cr=22, ry=24, pu=-.17)),
+                         (1.24, 'snap', dict(cp=-22, cr=10, ry=40, rp=40, wy=60, wp=62, pf=-.16, hp=-12, Rf=-.46, pu=-.14)), (1.55, 'io', dict(cp=4)), (2.1, 'io', dict(S))], heaves=[.55, .82, 1.10], pop=1.20, free=1.85),
+    Clip('death', 2.6, [(.15, 'out', dict(cp=-14, hp=-20, rp=-35, lg=0, ly=-60, lp=-40)), (.65, 'io', dict(pu=-.44, cp=24, hp=30, Rp=45, Rf=-.34, Ru=.05, Lf=.18, rp=-66, wp=-16, wy=40, lp=-70)), (1.15, 'io', dict(cp=30, hp=40)), (1.75, 'in', dict(tp=84, tu=-.585, cp=6, hp=-4, hy=30, pp=2, Lp=40, Lf=-.06, Lr=-.08, Rf=-.02, Rr=.08, Rp=40, Ru=0, ry=60, rp=30, lp=35, ly=-50, pu=-.14, wy=60, wp=18, py=0, cy=0)), (1.9, 'out', dict(tp=82)), (2.6, 'lin', dict(tp=84))]),
+]
+
+if __name__ == '__main__':
+    reset(); arm, P, _, _ = model()
+    if len(sys.argv) > 1:
+        shots = []
+        names = sys.argv[2].split(',')
+        for n in names:
+            b = n.split('@'); c = next(c for c in CLIPS if c.name == b[0])
+            shots.append((n, lambda c=c, t=float(b[1]): set_pose(arm, rig, P, c.sample(rig, t)), (float(b[2]), 8) if len(b) > 2 else None))
+        preview(sys.argv[1], shots, size=int(sys.argv[3]) if len(sys.argv) > 3 else 260, cols=min(6, len(names)), target=(0, 0, .9), dist=4.2)
+    else:
+        bake(arm, rig, P, CLIPS); A = os.path.join(TEX, '..'); export(os.path.join(A, 'Characters', 'Hero.fbx')); write_events(os.path.join(A, 'Characters', 'HeroClips.json'), CLIPS)

@@ -1,0 +1,232 @@
+{
+ "clips": [
+  {
+   "name": "idle",
+   "length": 2.6,
+   "loop": true
+  },
+  {
+   "name": "walk",
+   "length": 1.0,
+   "loop": true,
+   "speed": 1.3
+  },
+  {
+   "name": "walk_back",
+   "length": 1.0,
+   "loop": true,
+   "speed": 1.1666666666666667
+  },
+  {
+   "name": "walk_left",
+   "length": 0.95,
+   "loop": true,
+   "speed": 1.087719298245614
+  },
+  {
+   "name": "walk_right",
+   "length": 0.95,
+   "loop": true,
+   "speed": 1.087719298245614
+  },
+  {
+   "name": "run",
+   "length": 0.66,
+   "loop": true,
+   "speed": 3.977272727272727
+  },
+  {
+   "name": "sprint",
+   "length": 0.54,
+   "loop": true,
+   "speed": 6.069958847736625
+  },
+  {
+   "name": "light1",
+   "length": 0.95,
+   "loop": false,
+   "active": [
+    0.34,
+    0.5
+   ],
+   "move": [
+    0.26,
+    0.46,
+    0.75
+   ],
+   "cancel": 0.56,
+   "free": 0.74
+  },
+  {
+   "name": "light2",
+   "length": 0.95,
+   "loop": false,
+   "active": [
+    0.31,
+    0.47
+   ],
+   "move": [
+    0.22,
+    0.42,
+    0.65
+   ],
+   "cancel": 0.54,
+   "free": 0.74
+  },
+  {
+   "name": "light3",
+   "length": 1.2,
+   "loop": false,
+   "active": [
+    0.44,
+    0.6
+   ],
+   "move": [
+    0.34,
+    0.56,
+    0.85
+   ],
+   "cancel": 0.84,
+   "free": 0.98
+  },
+  {
+   "name": "heavy_charge",
+   "length": 0.55,
+   "loop": false
+  },
+  {
+   "name": "heavy_hold",
+   "length": 0.5,
+   "loop": true
+  },
+  {
+   "name": "heavy",
+   "length": 1.3,
+   "loop": false,
+   "active": [
+    0.15,
+    0.34
+   ],
+   "move": [
+    0.02,
+    0.28,
+    1.25
+   ],
+   "cancel": 0.95,
+   "free": 1.05
+  },
+  {
+   "name": "roll",
+   "length": 0.78,
+   "loop": false,
+   "iframes": [
+    0.03,
+    0.44
+   ],
+   "move": [
+    0,
+    0.58,
+    4.1
+   ],
+   "free": 0.62
+  },
+  {
+   "name": "backstep",
+   "length": 0.5,
+   "loop": false,
+   "iframes": [
+    0.02,
+    0.24
+   ],
+   "move": [
+    0.02,
+    0.32,
+    -1.9
+   ],
+   "free": 0.38
+  },
+  {
+   "name": "block",
+   "length": 0.8,
+   "loop": true
+  },
+  {
+   "name": "block_hit",
+   "length": 0.42,
+   "loop": false,
+   "move": [
+    0,
+    0.2,
+    -0.55
+   ],
+   "free": 0.3
+  },
+  {
+   "name": "parry",
+   "length": 0.55,
+   "loop": false,
+   "free": 0.22
+  },
+  {
+   "name": "guard_break",
+   "length": 1.15,
+   "loop": false,
+   "move": [
+    0,
+    0.3,
+    -0.9
+   ],
+   "free": 1.0
+  },
+  {
+   "name": "hit",
+   "length": 0.62,
+   "loop": false,
+   "move": [
+    0,
+    0.2,
+    -0.7
+   ],
+   "free": 0.48
+  },
+  {
+   "name": "knockdown",
+   "length": 1.9,
+   "loop": false,
+   "move": [
+    0,
+    0.42,
+    -2.4
+   ],
+   "free": 1.6,
+   "iframes": [
+    0,
+    1.7
+   ]
+  },
+  {
+   "name": "heal",
+   "length": 1.45,
+   "loop": false,
+   "heal": 0.72,
+   "free": 1.3
+  },
+  {
+   "name": "unbolt",
+   "length": 2.1,
+   "loop": false,
+   "heaves": [
+    0.55,
+    0.82,
+    1.1
+   ],
+   "pop": 1.2,
+   "free": 1.85
+  },
+  {
+   "name": "death",
+   "length": 2.6,
+   "loop": false
+  }
+ ]
+}
