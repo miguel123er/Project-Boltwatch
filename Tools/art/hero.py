@@ -31,9 +31,15 @@ def model():
     # Scarf and the hood folded behind the neck
     def scarf(p):
         q = p - (o('neck') + U * .015 + F * .005); ang = np.arctan2(q[:, 0], q[:, 1]); r = np.hypot(q[:, 0], q[:, 1] * 1.08)
-        return np.hypot(r - .088, (q[:, 2] - .018 * np.cos(ang * 2) + .02 * np.cos(ang)) * .8) - .040 - .006 * np.sin(ang * 5)
+        return np.minimum(np.hypot(r - .088, (q[:, 2] - .012 * np.cos(ang * 2) + .025 * np.cos(ang)) * .9) - .030 - .004 * np.sin(ang * 7), np.hypot(r - .100, (q[:, 2] + .036 - .014 * np.cos(ang * 3) + .030 * np.cos(ang)) * .9) - .030 - .004 * np.sin(ang * 5 + 1))
     add(sdf_mesh('Scarf', scarf, (-.2, -.2, 1.25), (.2, .2, 1.58), 'rag', .010), ['neck', 'chest'])
-    add(sdf_mesh('Tail', lambda p: capsule(p * [1, 1, 1], chest + U * .24 - F * .11 + X * .05, chest - U * .06 - F * .165 + X * .075, .036, .026), (-.1, -.35, .9), (.22, 0, 1.5), 'rag', .010), ['chest'])
+    def tail(p):          # two flat cloth ends blown a little apart
+        d = 9
+        for x0, x1, z1, w in ((.03, .085, -.12, .050), (.0, -.015, -.01, .042)):
+            a, b = chest + U * .25 - F * .105 + X * x0, chest + U * z1 - F * .175 + X * x1; t = np.clip(((p - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1); q = p - a - t[:, None] * (b - a); wob = .010 * np.sin(t * 9 + x0 * 40)
+            e = np.maximum(np.abs(q[:, 0]) - w * (.55 + .5 * t), np.abs(q[:, 1] - wob) - .011); d = np.minimum(d, np.maximum(e, np.abs(q[:, 2]) - .012))
+        return d
+    add(sdf_mesh('Tail', tail, (-.12, -.35, .85), (.24, 0, 1.55), 'rag', .009), ['chest'])
     # Head
     def face(p):
         d = smin(.04, ellipsoid(p, head + U * .125 + F * .01, (.078, .092, .112)), ellipsoid(p, head + U * .055 + F * .035, (.055, .060, .060)))
@@ -41,14 +47,22 @@ def model():
         for s in (-1, 1): d = smin(.01, d, ellipsoid(p, head + U * .105 + X * .080 * s - F * .005, (.014, .024, .030)))
         for s in (-1, 1): d = -smin(.012, -d, ellipsoid(p, head + U * .118 + X * .033 * s + F * .112, (.020, .018, .012)))
         return smin(.03, d, capsule(p, o('neck') - U * .03, head + U * .05, .050, .048))
-    add(sdf_mesh('Face', face, (-.14, -.14, head[2] - .16), (.14, .18, head[2] + .28), 'skin', .0075), ['head', 'neck'])
-    for s in (-1, 1): add(ball(f'Eye{s}', head + U * .116 + X * .033 * s + F * .087, .0125, 'pupil', seg=12), ['head'])
+    add(sdf_mesh('Face', face, (-.14, -.14, head[2] - .16), (.14, .18, head[2] + .28), 'skin', .0065), ['head', 'neck'])
+    for s in (-1, 1): add(ball(f'Eye{s}', head + U * .116 + X * .032 * s + F * .0935, .0078, 'pupil', seg=12), ['head'])
+    for s in (-1, 1):
+        e = head + U * .1165 + X * .033 * s + F * .083; add(ball(f'White{s}', e, .0155, 'eyewhite', squash=(1.15, .8, .75), seg=12), ['head'])
+        add(rod(f'Brow{s}', head + U * .139 + X * .016 * s + F * .100, head + U * .143 + X * .050 * s + F * .084, .0055, 'hair', .004, 8), ['head'])
+    add(rod('Mouth', head + U * .046 - X * .017 + F * .0935, head + U * .046 + X * .017 + F * .0935, .0032, 'mouth', seg=8), ['head'])
+    LOCKS = [((-.02, .055, .225), (.055, .085, .190), .030), ((-.05, .050, .215), (-.072, .066, .165), .024), ((.03, .050, .225), (.075, .050, .165), .024), ((0, .02, .250), (-.03, -.06, .262), .034), ((.04, 0, .245), (.06, -.085, .235), .032),
+             ((-.05, -.02, .235), (-.065, -.10, .205), .032), ((.02, -.08, .215), (.025, -.135, .150), .034), ((-.045, -.085, .17), (-.05, -.125, .085), .030), ((.05, -.08, .16), (.062, -.115, .075), .029), ((0, -.10, .13), (-.005, -.128, .045), .032), ((-.085, -.01, .17), (-.088, .012, .095), .018), ((.085, -.01, .17), (.088, .012, .095), .018)]
     def hair(p):
-        d = ellipsoid(p, head + U * .145 - F * .010, (.095, .108, .108)); cut = (p[:, 1] - head[1] - .052) - .5 * np.maximum(0, p[:, 2] - head[2] - .165); low = (head[2] + .045 + .3 * np.maximum(0, p[:, 1] - head[1] + .02)) - p[:, 2]
-        d = -smin(.02, -np.maximum(d, cut), -low * 1.0) if False else np.maximum(np.maximum(d, cut), low)
-        for i, (x, f, u, r) in enumerate([(-.050, .050, .215, .040), (.012, .056, .222, .042), (.062, .040, .205, .036), (0, -.095, .10, .05), (.055, -.07, .075, .040), (-.055, -.07, .075, .040), (-.05, -.03, .225, .045), (.045, -.05, .22, .045)]): d = smin(.025, d, ellipsoid(p, head + X * x + F * f + U * u, (r * 1.15, r, r * .7)))
+        q = p - head; d = np.maximum(ellipsoid(p, head + U * .150 - F * .012, (.092, .106, .108)), np.maximum(q[:, 1] - .050 - .55 * np.maximum(0, q[:, 2] - .175), .050 + .55 * np.maximum(0, q[:, 1] + .03) - q[:, 2]))
+        for a, b, r in LOCKS: d = smin(.018, d, capsule(q, a, b, r, r * .35))
         return d
-    add(sdf_mesh('Hair', hair, (-.16, -.2, head[2] - .05), (.16, .16, head[2] + .33), 'hair', .009), ['head'])
+    add(sdf_mesh('Hair', hair, (-.17, -.22, head[2] - .06), (.17, .18, head[2] + .36), 'hair', .008), ['head'])
+    # A salvaged shoulder plate on the left
+    R, o_, l = P['upperarm.L']; A = R[:, 1]; out_ = unit(-X * .8 + U * .6)
+    for i, (k, r) in enumerate(((.03, .098), (.085, .090), (.14, .080))): add(lathe(f'Plate{i}', [(r, 0), (r + .006, .004), (r - .012, .050), (r - .03, .062), (.01, .066)], o_ + A * k + out_ * .012, out_, 'patina' if i != 1 else 'steel', 18, squash=(1, .82)), ['upperarm.L', 'clavicle.L'] if i == 0 else ['upperarm.L'])
     # Gloves, boots, belt, tool satchel, lamp-less gear
     for s, k in (('L', -1), ('R', 1)):
         R, h, l = P[f'hand.{s}']; A = R[:, 1]; c = h + A * .07

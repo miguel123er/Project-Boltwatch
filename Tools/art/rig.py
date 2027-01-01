@@ -164,7 +164,7 @@ def reset():
 
 
 _mats = {}
-PLAIN = {'pupil': (.012, .011, .010), 'eye': (.05, .9, .25), 'core': (.35, .03, .03)}
+PLAIN = {'eyewhite': (.52, .50, .45), 'mouth': (.16, .07, .06), 'pupil': (.012, .011, .010), 'eye': (.05, .9, .25), 'core': (.35, .03, .03)}
 def material(name, tex=None, emit=None, scale=1.0):
     if name in _mats and name in bpy.data.materials: return bpy.data.materials[name]
     m = bpy.data.materials.new(name); _mats[name] = m; m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
