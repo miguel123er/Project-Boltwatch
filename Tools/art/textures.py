@@ -111,11 +111,12 @@ save('rag', ramp(0.5 + 0.5 * (fbm(18, 5, 4) - 0.5), '6b2f2c 7c3a34 8d473e', 0.4)
 def woven(seed, colours, cells=7, loose=.34, spread=.55):
     r = np.random.default_rng(seed); px = r.random((N, N)); run = np.repeat(r.random((N, N // 2)), 2, 1); thread = .55 * px + .45 * run
     return ramp(np.clip(.5 + spread * (fbm(seed, cells, 3) - .5) + loose * (thread - .5), 0, .999), colours, .15)
-save('hero_coat', woven(301, '1d2129 242a35 2b3240 343c4b'))
+save('hero_coat', woven(301, '1e2228 262b33 2e343e 383e4a'))
 save('hero_canvas', woven(302, '3a3230 4a403d 5a4f4a 695d57', 8, .30, .8))
 save('hero_leather', woven(303, '3a2419 4d3122 60402c 745038', 9, .30, .7))
 save('hero_strap', woven(304, '33231a 443025 554030 64503e', 9, .30, .6))
 save('hero_patch', woven(305, '2a1f19 382a22 463529', 8, .30, .6))
+save('hero_metal', woven(309, '45464a 5b5c5e 72726f 88867f', 9, .30, .7))
 save('hero_scarf', woven(306, '662a24 7c362e 924339 a65347', 9, .42, .5))
 save('hero_skin', woven(307, '92644a a07054 ab7a5c b48364', 3, .10, .45))
 save('hero_hair', woven(308, '1b1310 261b16 32241d 3e2e25', 6, .22, .6))

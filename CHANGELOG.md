@@ -32,7 +32,9 @@
 
 **Controls**
 - The punch clock works from right in front of it, whichever way the camera looks. So do notes, bolts and hatches.
-- Escape closes the pause menu, and choosing Continue no longer swings the wrench.
+- Mouse wheel: the camera comes closer, but not all the way, and goes a little further out. On a controller it's up and down on the D-pad. The distance is kept and is also in the settings.
+- When nobody is around to fight, a swing turns and bends to the bottle or crate in front of you.
+- Escape closes the pause menu, and choosing Continue no longer swings the wrench. Escape also puts a note away.
 
 ## Boltwatch 0.7 (January 1, 2027)
 

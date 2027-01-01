@@ -255,7 +255,7 @@ public static class Build
 
     public static void All()
     {
-        Directory.CreateDirectory(Gen); Scene(); var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-buildOut"); var dir = i >= 0 ? a[i + 1] : "../Builds/Test";
+        Directory.CreateDirectory(Gen); Scene(); var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-buildOut"); if (i < 0 || i + 1 >= a.Length) throw new Exception("Say where the build goes: -buildOut folder"); var dir = a[i + 1];
         var rep = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { Gen + "Fight.unity" }, locationPathName = Path.Combine(dir, "Boltwatch.exe"), target = BuildTarget.StandaloneWindows64, options = BuildOptions.None });
         Debug.Log($"BUILD {rep.summary.result} errors {rep.summary.totalErrors} size {rep.summary.totalSize / 1048576} MB"); if (rep.summary.result != BuildResult.Succeeded) EditorApplication.Exit(3);
     }

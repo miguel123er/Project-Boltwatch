@@ -34,6 +34,7 @@ public class Rig : MonoBehaviour
         else if (end) { yaw += pad.look.x; pitch = Mathf.Clamp(pitch - pad.look.y, -32, 62); aim = 5.6f; }
         else if (!hero.locked) { yaw += pad.look.x; pitch = Mathf.Clamp(pitch - pad.look.y, -32, 62); }
         var rot = Quaternion.Euler(pitch + lost * (1.2f + low * 4), yaw, 0); Vector3 shoulder = pivot + rot * new Vector3(hero.locked ? .55f : .35f, .25f, 0), back = rot * Vector3.back;
+        if (pad.zoom != 0 && !hero.Dead) Options.Zoom -= pad.zoom * .07f; if (!hero.Unbolting && !end) aim *= Options.Zoom;
         // The camera stays inside the walls. What it loses in distance it gets back as a wider view
         dist = Mathf.Lerp(dist, aim, 1 - Mathf.Exp(-5 * dt)); bool hall = InHall(hero.Pos); if (!hall) shoulder = pivot + (shoulder - pivot).normalized * Clear(pivot, shoulder - pivot, (shoulder - pivot).magnitude); float room = hall ? Room(shoulder, back) : Clear(shoulder, back, 7); dist = Mathf.Max(hall ? .6f : .05f, Mathf.Min(dist, room)); lost = Mathf.Lerp(lost, Mathf.Clamp(aim - room, 0, 3), 1 - Mathf.Exp(-5 * dt));
         shake = Mathf.Max(0, shake - dt * (1.6f + shake * 2)); punch = Mathf.Lerp(punch, 0, 1 - Mathf.Exp(-6 * dt)); float s = shake * shake * 1.3f * Options.Shake, q = Time.time * 27;

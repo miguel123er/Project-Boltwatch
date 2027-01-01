@@ -294,6 +294,7 @@ def display(kind, y, w):
     for i in range(5):
         if rng.random() < .25: continue
         p = np.array([AX1 - .17, y + w * (i - 2) * .18, S + .70])
+        if kind in ('toys', 'cakes') and min(abs(p[1] - 50.2), abs(p[1] - 59.0)) < .95: continue      # rubble lies there
         if kind == 'toys':          # small tin sailors and a ball
             if i % 2: keep(ball('b', p + Ua * .11, .11, ('rag', 'patina')[i // 2 % 2], seg=14))
             else: prop('toy', p + Xa * .02, 270 + deal.uniform(-25, 25))
@@ -439,7 +440,7 @@ def stall(at, yaw, trade):
     """Market stall with a striped roof. Somebody still lays out its goods every morning. yaw: where the customers stand."""
     G = turn(at, yaw); part((2.6, 1.0, .9), G(0, 0, .45), ('plaster_rose', 'plaster_sea', 'plaster_sand')[int(rng.integers(3))], yaw, bev=.06, density=32); part((2.8, 1.15, .07), G(0, 0, .93), 'patina', yaw, bev=.03); [part((.07, .07, 2.3), G(x, y, 1.15), 'steel_rust', yaw, bev=.02) for x in (-1.3, 1.3) for y in (-.5, .5)]; part((2.9, .95, .06), G(0, -.42, 2.40), 'awning', yaw, pitch=22, bev=.015, density=32); part((2.9, .95, .06), G(0, .42, 2.40), 'awning', yaw, pitch=-22, bev=.015, density=32)
     col((2.8, 1.15, .965), G(0, 0, .4825), yaw, name='COL_wood'); [col((.10, .10, 2.3), G(x, y, 1.15), yaw, name='COL_metal') for x in (-1.3, 1.3) for y in (-.5, .5)]; [col((2.9, .95, .10), G(0, s * .42, 2.40), yaw, -s * 22, name='COL_wood') for s in (-1, 1)]
-    signboard('sign_' + trade, G(0, .60, 1.96), yaw, {'fruit': 1.0, 'soda': 1.0, 'clay': 1.3, 'gifts': 1.7}[trade], .32); [keep(_rod('w', G(s * .4, .58, 2.1), G(s * .4, .50, 2.38), .010, 'pupil', seg=5)) for s in (-1, 1)]; z = .967; f = lambda x, y, h=0.0: G(x, y, z + h)
+    signboard('sign_' + trade, G(0, .60, 1.96), yaw, {'fruit': 1.0, 'soda': 1.0, 'clay': 1.3, 'gifts': 1.7}[trade], .32); _part({'fruit': (1.06, .012, .38), 'soda': (1.06, .012, .38), 'clay': (1.36, .012, .38), 'gifts': (1.76, .012, .38)}[trade], G(0, .545, 1.96), 'pupil', yaw, bev=.004); [keep(_rod('w', G(s * .4, .58, 2.1), G(s * .4, .50, 2.38), .010, 'pupil', seg=5)) for s in (-1, 1)]; z = .967; f = lambda x, y, h=0.0: G(x, y, z + h)
     if trade == 'fruit':
         for x, k, n in ((-.88, 'orange', 30), (0, 'mango', 20), (.88, 'papaya', 5)): filled(f(x, -.14, .115), yaw, k, n, -27, 'tray'); part((.56, .05, .19), f(x, -.32, .095), 'crate_wood', yaw, bev=.01)      # tilted, so that one sees what there is
         for i in range(3): prop('pineapple', f(-1.14 + .27 * i, .36), None)
@@ -461,7 +462,7 @@ def stall(at, yaw, trade):
         for i in range(4): prop('cup', f(-1.15 + .17 * i, .34))
         for x in (-.28, .06): prop('plate', f(x, .34))
         filled(f(.86, -.14), yaw, 'jar', 6, 0, 'tray'); prop('vase', f(.40, .30), None, .8); prop('teapot', f(.80, .40), yaw + 40); prop('toy', f(1.16, .36), yaw - 15); filled(G(-1.86, .05, 0), yaw + 5, 'melon', 2); prop('keg', G(1.82, 0, 0))
-    on = trade != 'clay'; keep(_rod('w', G(0, 0, 2.52), G(0, 0, 2.30), .010, 'pupil', seg=5)); keep(ball('bulb', G(0, 0, 2.25), .055, 'lamp_warm' if on else 'lamp_dead', seg=10)); lamp(G(0, .25, 2.0), WARM, .8, 3.6) if on else None
+    on = True; keep(_rod('w', G(0, 0, 2.52), G(0, 0, 2.30), .010, 'pupil', seg=5)); keep(ball('bulb', G(0, 0, 2.25), .055, 'lamp_warm' if on else 'lamp_dead', seg=10)); lamp(G(0, .25, 2.0), WARM, .8 if trade != 'clay' else .55, 3.6)
     fern_at(G(1.5, .5, 0), .7, rng); fern_at(G(-1.4, -.6, 0), .5, rng)
 
 
@@ -495,7 +496,7 @@ def handcart(at, yaw):
     """Two wheels, a deck and two handles that rest on the ground. yaw: where it is pushed."""
     G = turn(at, yaw); [part((.20, 1.5, .05), G(-.36 + .24 * i, .05, .60), 'crate_wood', yaw, bev=.012) for i in range(4)]; [part((1.0, .08, .08), G(0, y, .54), 'leather', yaw, bev=.02) for y in (-.5, .6)]; [part((.05, 1.5, .16), G(s * .50, .05, .70), 'leather', yaw, bev=.015) for s in (-1, 1)]
     x_ = unit(G(1, 0, 0) - G(0, 0, 0)); [keep(lathe('wheel', [(.30, -.03), (.36, -.03), (.36, .03), (.30, .03), (.30, -.03)], G(s * .60, .15, .37), x_, 'steel_rust', 20)) for s in (-1, 1)]; keep(rod('axle', G(-.62, .15, .37), G(.62, .15, .37), .03, 'steel_rust', seg=8)); [keep(rod('spoke', G(s * .60, .15, .37), G(s * .60, .15 + .32 * math.cos(rad(a)), .37 + .32 * math.sin(rad(a))), .018, 'leather', seg=5)) for s in (-1, 1) for a in range(15, 375, 60)]
-    [keep(rod('h', G(s * .44, -.66, .56), G(s * .42, -1.25, .66), .024, 'leather', seg=7)) for s in (-1, 1)]; [part((.06, .06, .56), G(s * .44, -.62, .28), 'leather', yaw, bev=.01) for s in (-1, 1)]; col((1.06, 1.55, .66), G(0, .05, .35), yaw, name='COL_wood'); return G
+    [keep(rod('h', G(s * .44, -.66, .56), G(s * .42, -1.25, .66), .024, 'leather', seg=7)) for s in (-1, 1)]; [part((.06, .06, .56), G(s * .44, -.62, .28), 'leather', yaw, bev=.01) for s in (-1, 1)]; col((1.06, 1.55, .62), G(0, .05, .315), yaw, name='COL_wood'); return G
 
 
 def gateway():
@@ -513,7 +514,7 @@ def gateway():
     part((.07, 1.25, .92), G3(-17.42, 51.15, 1.62), 'leather', bev=.02); part((.12, 1.37, .09), G3(-17.40, 51.15, 2.12), 'patina', bev=.02); [part((.09, .09, 1.2), G3(-17.44, 51.15 + s * .52, .60), 'leather', bev=.015) for s in (-1, 1)]; col((.12, 1.3, 2.1), G3(-17.42, 51.15, 1.05), name='COL_wood')
     for i, (y, z, w, h) in enumerate(((-.42, .18, .24, .32), (-.10, .14, .28, .36), (.26, .20, .22, .28), (.44, -.18, .24, .32), (-.34, -.22, .30, .22), (.08, -.24, .20, .26))): part((.008, w, h), G3(-17.378, 51.15 + y, 1.62 + z), ('paper', 'eyewhite', 'rag')[i % 3], roll=0, bev=0)
     # bananas and pineapples that were to go out with the morning ship
-    G = handcart(G3(-15.55, 63.95), 270); filled(G(0, .40, .635), 0, 'banana', 6); filled(G(0, -.24, .635), 0, 'pineapple', 3, 0, 'tray'); [prop('keg', G3(x, y)) for x, y in ((-17.22, 63.85), (-17.20, 64.48), (-16.66, 64.90))]
+    G = handcart(G3(-15.55, 63.95), 270); filled(G(0, .40, .635), 0, 'banana', 6); filled(G(0, -.24, .635), 0, 'pineapple', 3, 0, 'tray'); [prop('keg', G3(x, y)) for x, y in ((-17.16, 63.42), (-16.64, 63.38))]
     weeds(-17.4, -16.0, 50.3, 52.0, S, 4, (.3, .6)); weeds(-17.4, -17.0, 63.3, 65.2, S, 3, (.4, .7)); worn(-17.5, -14, 55.4, 61.6, S, 7, .5, (1.2, 2.2))
 
 

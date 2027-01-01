@@ -460,8 +460,8 @@ def home():
     roots(top - Ua * .1, 1.3, 9, .5)
     for k, s_, d_ in ((112, -.2, 1.5), (247, .2, 1.3)):      # buckets under the drips
         prop('bucket', at(k, d_, s_))
-    for s_ in (-1, 1): prop('pot', at(90, .42, s_ * 1.40))          # seedlings on both sides of the door, and what the garden still gives
-    filled(at(292, .95), 292, 'papaya', 4); prop('vase', at(0, .40, 0))
+    for s_ in (-1, 1): prop('pot', at(90, .42, s_ * 1.25))          # seedlings on both sides of the door, and what the garden still gives
+    filled(at(292, .95), 292, 'papaya', 4); prop('vase', at(0, .54, 0))
     part((.42, .14, .56), at(135, .10, -1.35, 1.75), 'steel_rust', 135, bev=.02); a, b = at(135, .22, -1.35, 1.5), at(135, .5, -1.1, .95); pts = [a + (b - a) * (i / 6) + Ua * .12 * math.sin(i) for i in range(7)]; [keep(rod('torn', p, q, .016, 'pupil', seg=6)) for p, q in zip(pts, pts[1:])]; lamp(b, [1, .74, .42], 0, 4, 'spark')
     spot('wake', P3(cx - 1.0, cy - 1.75), 72)
     finish('Home', (cx - 5, cy - 5, Z - 1), (cx + 4.9, cy + 5, Z + 7))
@@ -512,7 +512,7 @@ def gallery():
         for i in range(5): prop(('flask', 'jar', 'flask', 'amber', 'bottle')[i], G(-.12 + .21 * i, rng.uniform(.0, .24), .89))
         filled(G(.36, 0, .275), w_, 'mango' if x > 0 else 'orange', 9); prop('bucket', G(-.5, .05, .275))
         part((.30, .22, .012), G(.1, -.22, .897), 'rag', w_ + 20, bev=0)
-    crate(P3(4.2, GY1 - 3.4), 12, .8, .6); filled(P3(4.2, GY1 - 3.4, .605), 20, 'melon', 2); prop('keg', P3(4.45, GY1 - 4.25)); prop('keg', P3(4.35, GY1 - 4.85)); prop('pot', P3(-4.55, GY0 + 9.35)); prop('pot', P3(-4.5, GY0 + 9.95), scale=.8)
+    crate(P3(3.80, GY1 - 3.4), 12, .8, .6); filled(P3(3.80, GY1 - 3.4, .605), 20, 'melon', 2); prop('keg', P3(3.98, GY1 - 4.25)); prop('keg', P3(3.94, GY1 - 4.85)); prop('pot', P3(-4.55, GY0 + 9.44)); prop('pot', P3(-4.5, GY0 + 9.95), scale=.8)
     for n_, (x, y_) in enumerate(((-2.2, GY0 + 7.6), (-1.7, GY0 + 7.9))):
         last = P3(x, y_, GH + 2.3); [(keep(rod('cable', last, q, .028, 'pupil', seg=7, cap=.2)), last := q) for q in [P3(x + .5 * sin(j * .5) * (1 - n_ * 1.6), y_ + .1 * j * (-1) ** n_, GH + 2.3 - j * (.32 - .09 * n_)) for j in range(1, 10)]]
         if not n_: info['lamps'].append(dict(at=[float(v) for v in last], colour=[1, .74, .42], power=0, reach=5, kind='spark', tube=''))
@@ -540,7 +540,7 @@ def store():
     y0, y1, x0, x1 = -52.5, -46.7, GX + 1.0, 11.2; sy = -49.65; m = ((x0 + x1) / 2, (y0 + y1) / 2); hs = 2.5
     wall((x0, y0), (x0, y1), Z, Z + 4, m, [(sy - .9 - y0, sy + .9 - y0, 2.45)], plinth=False, reveal=False); wall((x1, y0), (x1, y1), Z, Z + 4, m); wall((x0, y0), (x1, y0), Z, Z + hs, m, course=Z + hs - .05); wall((x0, y1), (x1, y1), Z, Z + hs, m, course=Z + hs - .05)
     w = (y1 - y0) / 2; vault((x0, m[1]), (x1, m[1]), w, Z + hs, 1.45, (1.2, 4.0), rib=.24); floor(x0 - 1, x1, y0, y1)
-    shelf(P3(7.3, y1 - .32), 0); shelf(P3(9.4, y1 - .32), 0, .5); shelf(P3(7.6, y0 + .32), 180, .6); lockers(P3(10.0, y0 + .30), 180, 3, (1,)); crate(P3(x1 - .6, -48.2), 8, .8, .6); crate(P3(x1 - .55, -48.15, .6), 24, .55, .42); crate(P3(x1 - .62, -51.1), -6, .75, .5); filled(P3(x1 - .62, -51.1, .505), 84, 'bottle', 9); prop('keg', P3(8.86, y0 + .36)); prop('keg', P3(6.42, y0 + .42)); filled(P3(x0 + .55, y1 - .45), 8, 'coconut', 7); filled(P3(x0 + .55, y1 - .47, .34), -6, 'banana', 4)
+    shelf(P3(7.3, y1 - .32), 0); shelf(P3(9.4, y1 - .32), 0, .5); shelf(P3(7.6, y0 + .32), 180, .6); lockers(P3(10.0, y0 + .30), 180, 3, (1,)); crate(P3(x1 - .6, -48.2), 8, .8, .6); crate(P3(x1 - .55, -48.15, .6), 24, .55, .42); crate(P3(x1 - .62, -51.1), -6, .75, .5); filled(P3(x1 - .62, -51.1, .505), 84, 'bottle', 9); prop('keg', P3(8.86, y0 + .36)); prop('keg', P3(6.42, y0 + .42)); filled(P3(x1 - .42, -47.32), 84, 'coconut', 7); filled(P3(x1 - .43, -47.30, .34), 96, 'banana', 4)
     # the find stands on a little pedestal under the only lamp that still works
     p = P3(x1 - .75, -49.7); keep(lathe('ped', [(.34, 0), (.34, .08), (.20, .14), (.17, .80), (.26, .90), (.26, .96), (.05, .97)], p, Ua, 'limestone_plain', 24, 32)); col((.5, .5, .95), p + Ua * .47, name='COL_stone'); wall_lamp(P3(x1 - .02, -49.7, 2.15), 90, 'lamp_warm', power=1.05, reach=5, colour=WARM)
     city_bolt('CityBolt_store', p + Ua * .985); spot('bolt', p, 90, name='CityBolt_store')

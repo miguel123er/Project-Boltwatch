@@ -1,4 +1,4 @@
-"""The hero and the pipe wrench. Run: python hero.py [preview sheet.png]"""
+"""The pipe wrench and everything the two heroes of people.py do with it. Run: python hero.py [preview sheet.png clip@time@angle,... size man|woman]"""
 import sys
 from rig import *
 import motion
@@ -11,73 +11,8 @@ rig = Rig(D, STANCE)
 REST = dict({k: 0.0 for k in PARAMS}, ry=68, rp=-42, rd=.60, wy=0, wp=0, ly=-68, lp=-42, ld=.60, Lr=-.02, Rr=.02)
 
 
-def model():
-    arm, P = build_armature(rig, REST); objs = []
-    X, F, U = np.eye(3); o = lambda b: P[b][1]; tip = lambda b, k=1.0: P[b][1] + P[b][0][:, 1] * P[b][2] * k
-    hip, chest, head = o('pelvis'), o('chest'), o('head'); torso = ['pelvis', 'spine', 'chest', 'neck', 'clavicle.L', 'clavicle.R']
-    def add(ob, bones): soft(ob, arm, P, bones) if len(bones) > 1 else rigid(ob, arm, bones[0]); objs.append(ob); return ob
-    # Trousers
-    def trousers(p):
-        d = ellipsoid(p, hip + U * .02, (.155, .115, .12))
-        for s in 'LR': d = smin(.05, d, capsule(p, o(f'thigh.{s}') - U * .02, tip(f'thigh.{s}'), .088, .066), capsule(p, o(f'shin.{s}'), tip(f'shin.{s}', .62), .068, .066))
-        return d
-    add(sdf_mesh('Trousers', trousers, (-.32, -.25, .15), (.32, .25, 1.1), 'cloth_trousers'), ['pelvis', 'thigh.L', 'shin.L', 'thigh.R', 'shin.R'])
-    # Work coat with a short skirt and rolled collar
-    def coat(p):
-        d = smin(.06, ellipsoid(p, chest + U * .13, (.185, .125, .20)), ellipsoid(p, o('spine') + U * .04, (.155, .112, .16)))
-        skirt = ellipsoid(p, hip - U * .03, (.185, .145, .20)); skirt = np.maximum(skirt, -(p[:, 2] - (hip[2] - .13))); d = smin(.05, d, skirt)
-        for s in 'LR': d = smin(.045, d, capsule(p, o(f'upperarm.{s}'), tip(f'upperarm.{s}'), .070, .056), capsule(p, o(f'forearm.{s}'), tip(f'forearm.{s}', .55), .056, .058))
-        return d
-    add(sdf_mesh('Coat', coat, (-.62, -.3, .65), (.62, .3, 1.55), 'cloth_coat'), torso + [f'{b}.{s}' for s in 'LR' for b in ('upperarm', 'forearm')])
-    # Scarf and the hood folded behind the neck
-    def scarf(p):
-        q = p - (o('neck') + U * .015 + F * .005); ang = np.arctan2(q[:, 0], q[:, 1]); r = np.hypot(q[:, 0], q[:, 1] * 1.08)
-        return np.minimum(np.hypot(r - .088, (q[:, 2] - .012 * np.cos(ang * 2) + .025 * np.cos(ang)) * .9) - .030 - .004 * np.sin(ang * 7), np.hypot(r - .100, (q[:, 2] + .036 - .014 * np.cos(ang * 3) + .030 * np.cos(ang)) * .9) - .030 - .004 * np.sin(ang * 5 + 1))
-    add(sdf_mesh('Scarf', scarf, (-.2, -.2, 1.25), (.2, .2, 1.58), 'rag', .010), ['neck', 'chest'])
-    def tail(p):          # two flat cloth ends blown a little apart
-        d = 9
-        for x0, x1, z1, w in ((.03, .085, -.12, .050), (.0, -.015, -.01, .042)):
-            a, b = chest + U * .25 - F * .105 + X * x0, chest + U * z1 - F * .175 + X * x1; t = np.clip(((p - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1); q = p - a - t[:, None] * (b - a); wob = .010 * np.sin(t * 9 + x0 * 40)
-            e = np.maximum(np.abs(q[:, 0]) - w * (.55 + .5 * t), np.abs(q[:, 1] - wob) - .011); d = np.minimum(d, np.maximum(e, np.abs(q[:, 2]) - .012))
-        return d
-    add(sdf_mesh('Tail', tail, (-.12, -.35, .85), (.24, 0, 1.55), 'rag', .009), ['tail1', 'tail2', 'tail3', 'tail4'])
-    # Head
-    def face(p):
-        d = smin(.04, ellipsoid(p, head + U * .125 + F * .01, (.078, .092, .112)), ellipsoid(p, head + U * .055 + F * .035, (.055, .060, .060)))
-        d = smin(.012, d, capsule(p, head + U * .115 + F * .098, head + U * .082 + F * .112, .009, .014))
-        for s in (-1, 1): d = smin(.01, d, ellipsoid(p, head + U * .105 + X * .080 * s - F * .005, (.014, .024, .030)))
-        for s in (-1, 1): d = -smin(.012, -d, ellipsoid(p, head + U * .118 + X * .033 * s + F * .112, (.020, .018, .012)))
-        return smin(.03, d, capsule(p, o('neck') - U * .03, head + U * .05, .050, .048))
-    add(sdf_mesh('Face', face, (-.14, -.14, head[2] - .16), (.14, .18, head[2] + .28), 'skin', .0065), ['head', 'neck'])
-    for s in (-1, 1): add(ball(f'Eye{s}', head + U * .116 + X * .032 * s + F * .0935, .0078, 'pupil', seg=12), ['head'])
-    for s in (-1, 1):
-        e = head + U * .1165 + X * .033 * s + F * .083; add(ball(f'White{s}', e, .0155, 'eyewhite', squash=(1.15, .8, .75), seg=12), ['head'])
-        add(rod(f'Brow{s}', head + U * .139 + X * .016 * s + F * .100, head + U * .143 + X * .050 * s + F * .084, .0055, 'hair', .004, 8), ['head'])
-    add(rod('Mouth', head + U * .046 - X * .017 + F * .0935, head + U * .046 + X * .017 + F * .0935, .0032, 'mouth', seg=8), ['head'])
-    LOCKS = [((-.02, .055, .225), (.055, .085, .190), .030), ((-.05, .050, .215), (-.072, .066, .165), .024), ((.03, .050, .225), (.075, .050, .165), .024), ((0, .02, .250), (-.03, -.06, .262), .034), ((.04, 0, .245), (.06, -.085, .235), .032),
-             ((-.05, -.02, .235), (-.065, -.10, .205), .032), ((.02, -.08, .215), (.025, -.135, .150), .034), ((-.045, -.085, .17), (-.05, -.125, .085), .030), ((.05, -.08, .16), (.062, -.115, .075), .029), ((0, -.10, .13), (-.005, -.128, .045), .032), ((-.085, -.01, .17), (-.088, .012, .095), .018), ((.085, -.01, .17), (.088, .012, .095), .018)]
-    def hair(p):
-        q = p - head; d = np.maximum(ellipsoid(p, head + U * .150 - F * .012, (.092, .106, .108)), np.maximum(q[:, 1] - .050 - .55 * np.maximum(0, q[:, 2] - .175), .050 + .55 * np.maximum(0, q[:, 1] + .03) - q[:, 2]))
-        for a, b, r in LOCKS: d = smin(.018, d, capsule(q, a, b, r, r * .35))
-        return d
-    add(sdf_mesh('Hair', hair, (-.17, -.22, head[2] - .06), (.17, .18, head[2] + .36), 'hair', .008), ['head'])
-    # A salvaged shoulder plate on the left
-    R, o_, l = P['upperarm.L']; A = R[:, 1]; out_ = unit(-X * .8 + U * .6)
-    for i, (k, r) in enumerate(((.03, .098), (.085, .090), (.14, .080))): add(lathe(f'Plate{i}', [(r, 0), (r + .006, .004), (r - .012, .050), (r - .03, .062), (.01, .066)], o_ + A * k + out_ * .012, out_, 'patina' if i != 1 else 'steel', 18, squash=(1, .82)), ['upperarm.L', 'clavicle.L'] if i == 0 else ['upperarm.L'])
-    # Gloves, boots, belt, tool satchel, lamp-less gear
-    for s, k in (('L', -1), ('R', 1)):
-        R, h, l = P[f'hand.{s}']; A = R[:, 1]; c = h + A * .07
-        def glove(p, h=h, A=A, c=c, R=R): return smin(.02, ellipsoid((p - c) @ R, (0, 0, 0), (.040, .050, .048)), capsule(p, h - A * .075, h + A * .03, .047, .036))
-        add(sdf_mesh(f'Glove{s}', glove, h - .2, h + .2, 'leather', .010), [f'hand.{s}', f'forearm.{s}'])
-        a = o(f'foot.{s}')
-        def boot(p, a=a): return np.maximum(smin(.03, capsule(p, a + U * .22, a, .070, .056), capsule(p, a - U * .035 - F * .045, a - U * .045 + F * .125, .050, .043)), -(p[:, 2] - .012))
-        add(sdf_mesh(f'Boot{s}', boot, a - .22, a + .32, 'leather', .011), [f'foot.{s}', f'shin.{s}'])
-        add(box(f'Sole{s}', (.098, .275, .030), a + F * .035 - U * .072, 'pupil', bev=.012), [f'foot.{s}'])
-    add(lathe('Belt', [(.150, 0), (.176, .004), (.176, .046), (.150, .05)], o('spine') - U * .045, U, 'leather', squash=(1, .74)), ['pelvis'])
-    add(box('Buckle', (.055, .018, .05), o('spine') - U * .02 + F * .132, 'patina', bev=.008), ['pelvis'])
-    add(box('Satchel', (.07, .17, .15), hip + X * .185 - U * .03 - F * .04, 'leather', bev=.025), ['pelvis']); add(box('Flap', (.078, .18, .06), hip + X * .187 + U * .025 - F * .04, 'cloth_trousers', bev=.02), ['pelvis'])
-    strap = lathe('Strap', [(.158, -.022), (.172, -.018), (.172, .018), (.158, .022)], chest + U * .085, (.55, 0, .83), 'leather', squash=(1.22, .86), ref=(.83, 0, -.55)); add(strap, ['chest'])
-    hero = join(objs, 'Hero')
+def gear(arm, P):
+    """The pipe wrench and the tonic, the same for both heroes (people.py)."""
     # Pipe wrench, held a third of the way up the handle
     R, g, l = P['weapon']; W, J = R[:, 1], R[:, 0]; H = np.column_stack([J, R[:, 2], W]); w = []
     w.append(rod('handle', g - W * .36, g + W * .50, .021, 'steel_rust', .024)); w.append(rod('grip', g - W * .37, g + W * .06, .027, 'leather')); w.append(rod('pommel', g - W * .40, g - W * .355, .033, 'patina'))
@@ -88,7 +23,7 @@ def model():
     # The tonic bottle, only out of its pocket while drinking
     h = P['hand.L'][1]; A = P['hand.L'][0][:, 1]; b = [lathe('glass', [(.012, 0), (.033, .004), (.036, .030), (.036, .085), (.016, .112), (.014, .140), (.019, .142), (.019, .152), (.010, .153)], h + A * .055, A, 'patina', 14), lathe('label', [(.0372, .036), (.0378, .038), (.0378, .070), (.0372, .072)], h + A * .055, A, 'rag', 14)]
     for x in b: rigid(x, arm, 'hand.L')
-    join(b, 'Flask'); return arm, P, hero, join(w, 'Wrench')
+    return join(w, 'Wrench'), join(b, 'Flask')
 
 
 def breathe(t):
@@ -157,13 +92,21 @@ def show(c, t): p = motion.perform(rig, c, 60, 1.0); return p[min(round(t * 60),
 
 
 if __name__ == '__main__':
-    reset(); arm, P, _, _ = model()
-    if len(sys.argv) > 1:
-        shots = []
-        names = sys.argv[2].split(',')
+    import people
+    reset(); arm, P = build_armature(rig, REST); made = []
+    def light(obs):          # each one baked alone, both heroes stand in the same place
+        for o in made: o.hide_render = True
+        contact(obs); made.extend(obs)
+    look = len(sys.argv) > 1; who = sys.argv[4] if len(sys.argv) > 4 else 'man'
+    for n in ('man', 'woman'):
+        if not look or n == who: body = people.model(rig, arm, P, n); light([body]); people.shade(body)
+    light(list(gear(arm, P)))
+    for o in made: o.hide_render = False
+    if look:
+        shots = []; names = sys.argv[2].split(',')
         for n in names:
             b = n.split('@'); c = next(c for c in CLIPS if c.name == b[0])
             shots.append((n, lambda c=c, t=float(b[1]): set_pose(arm, rig, P, show(c, t)), (float(b[2]), 8) if len(b) > 2 else None))
         preview(sys.argv[1], shots, size=int(sys.argv[3]) if len(sys.argv) > 3 else 260, cols=min(8, len(names)), target=(0, 0, .9), dist=4.2)
     else:
-        contact([o for o in bpy.data.objects if o.type == 'MESH']); bake(arm, rig, P, CLIPS); A = os.path.join(TEX, '..'); export(os.path.join(A, 'Characters', 'Hero.fbx')); write_events(os.path.join(A, 'Characters', 'HeroClips.json'), CLIPS)
+        bake(arm, rig, P, CLIPS); A = os.path.join(TEX, '..'); out = os.environ.get('OUT', os.path.join(A, 'Characters')); export(os.path.join(out, 'Hero.fbx')); write_events(os.path.join(out, 'HeroClips.json'), CLIPS)

@@ -18,6 +18,9 @@ public static class Options
     public static float Effects { get => Get("effects", 1); set => Set("effects", Mathf.Clamp01(value)); }
     public static float Brightness { get => Get("brightness", .5f); set { Set("brightness", Mathf.Clamp01(value)); Light(); } }
     public static float Fov { get => Get("fov", 58); set => Set("fov", Mathf.Clamp(value, 48, 80)); }
+    /// How far the camera stands behind the hero, as a share of the usual distance: closer, but never at the hero's back, and only a little further out.
+    public const float Nearest = .6f, Farthest = 1.3f;
+    public static float Zoom { get => Get("zoom", 1); set => Set("zoom", Mathf.Clamp(value, Nearest, Farthest)); }
     public static float MouseSpeed { get => Get("mouse", 1); set => Set("mouse", Mathf.Clamp(value, .2f, 3)); }
     public static float StickSpeed { get => Get("stick", 1); set => Set("stick", Mathf.Clamp(value, .4f, 2)); }
     public static float Shake { get => Get("shake", 1); set => Set("shake", Mathf.Clamp01(value)); }

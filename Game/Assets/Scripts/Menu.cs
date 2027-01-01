@@ -60,7 +60,7 @@ public class Menu : MonoBehaviour
 
     void Draw(bool usingPad)
     {
-        if (!Shown) return; var page = Now; veil.color = new Color(.02f, .03f, .03f, page.veil); title.text = page.title; title.fontSize = open.Count == 1 && page.title.Length < 12 ? 150 : 110; text.text = page.text; bool wide = page.text != "" || Array.Exists(page.rows, r => r.value != null); panel.sizeDelta = new Vector2(wide ? 1240 : 820, 0);
+        if (!Shown) return; var page = Now; veil.color = new Color(.02f, .03f, .03f, page.veil); title.text = page.title; title.fontSize = open.Count == 1 && page.title.Length < 12 ? 150 : 110; text.text = page.text; text.lineSpacing = page.text.Split('\n').Length > 13 ? .98f : 1.08f; bool wide = page.text != "" || Array.Exists(page.rows, r => r.value != null); panel.sizeDelta = new Vector2(wide ? 1240 : 820, 0);
         float top = page.text == "" ? -330 : -250 - text.preferredHeight - 62;
         for (int i = 0; i < lines.Count; i++)
         {

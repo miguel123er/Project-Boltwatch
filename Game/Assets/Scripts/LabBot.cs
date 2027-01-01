@@ -33,7 +33,7 @@ public partial class Bot
         // Goes right up to a bolt or the clock instead of past it
         bool errand = false; foreach (var s in g.spots) { var v = s.transform.position - g.route[step]; v.y = 0; if (v.magnitude < 2 && (s.kind == "bolt" && !s.done || s.kind == "clock" && Save.Now.place < (s.title == "Tram stop" ? 2 : 1))) { errand = true; to = s.transform.position - h.Pos; to.y = 0; } }
         if (!errand && to.magnitude < .8f) { step++; return p; }
-        Look(ref p, to, dt); var l = Quaternion.Inverse(Quaternion.Euler(0, g.rig.yaw, 0)) * to.normalized; p.move = new Vector2(l.x, l.z); stillT += dt; if ((h.Pos - still).magnitude > .8f) { still = h.Pos; stillT = 0; } if (stillT > 1.5f && frame % 40 == 0) p.light = true; if (stillT > 4) { Note($"STUCK on the way to point {step} at {h.Pos}"); log.AppendLine($"STUCK run {run} point {step} at {h.Pos}"); Shoot($"stuck_{step}_{run}"); stillT = 0; step++; }
+        Look(ref p, to, dt); var l = Quaternion.Inverse(Quaternion.Euler(0, g.rig.yaw, 0)) * to.normalized; p.move = new Vector2(l.x, l.z); stillT += dt; if ((h.Pos - still).magnitude > .8f) { still = h.Pos; stillT = 0; } if (stillT > 1.5f && frame % 40 == 0 && !g.Near) p.light = true; if (stillT > 4) { Note($"STUCK on the way to point {step} at {h.Pos}"); log.AppendLine($"STUCK run {run} point {step} at {h.Pos}"); Shoot($"stuck_{step}_{run}"); stillT = 0; step++; }
         return p;
     }
     /// Pictures the bar that announces a courier outside the view, and says whether it is on the side the courier is on.
