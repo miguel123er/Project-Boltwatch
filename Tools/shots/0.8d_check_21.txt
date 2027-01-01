@@ -1,0 +1,111 @@
+     10158 places to stand, half a metre apart
+ok   the ground comes to an end
+ok   nowhere to fall out of the world
+ok   the hero stays inside the rooms: 0 places outside:
+ok   no place without a way back: 0 places:
+ok   bolt "CityBolt_home" is offered: from 10 places, the nearest 0.73 m away; 0 of 43 looks without it
+ok   note "All of us" is offered: from 16 places, the nearest 1.01 m away; 0 of 32 looks without it
+ok   hatch "Hatch" is offered: from 21 places, the nearest 0.19 m away; 0 of 56 looks without it
+ok   note "Garden book" is offered: from 14 places, the nearest 1.00 m away; 0 of 33 looks without it
+ok   bolt "CityBolt_store" is offered: from 13 places, the nearest 0.70 m away; 0 of 38 looks without it
+ok   radio "" is offered: from 10 places, the nearest 1.05 m away; 0 of 31 looks without it
+ok   clock "Canteen" is offered: from 3 places, the nearest 0.19 m away; 0 of 21 looks without it
+ok   note "Canteen book" is offered: from 28 places, the nearest 0.24 m away; 0 of 45 looks without it
+ok   note "Parade order" is offered: from 17 places, the nearest 0.87 m away; 0 of 35 looks without it
+ok   bolt "CityBolt_square" is offered: from 15 places, the nearest 0.73 m away; 0 of 47 looks without it
+ok   clock "Tram stop" is offered: from 6 places, the nearest 0.11 m away; 0 of 48 looks without it
+ok   note "Left on the bench" is offered: from 18 places, the nearest 0.47 m away; 0 of 41 looks without it
+ok   note "Market rules" is offered: from 10 places, the nearest 0.76 m away; 0 of 31 looks without it
+ok   bolt "CityBolt_parade" is offered: from 22 places, the nearest 0.73 m away; 0 of 50 looks without it
+FAIL Home: no hole to the outside: 19 of 624 looks from 26 places
+       0.18% with the hero at (-13.0, -5.4, -51.0), camera (-11.4, -1.8, -52.1) looking (44, 315, 0)
+       0.10% with the hero at (-16.5, -5.4, -57.0), camera (-13.8, -1.1, -56.7) looking (42, 270, 0)
+       0.09% with the hero at (-17.5, -5.4, -51.0), camera (-18.5, -1.9, -52.5) looking (44, 45, 0)
+FAIL Home: nothing missing that should be there: 5 of 624 looks
+       0.13% with the hero at (-13.0, -5.4, -53.0), camera (-15.8, -3.3, -56.3) looking (6, 45, 0)
+ok   Home: no wall from behind: 0 of 624 looks
+FAIL Hall: no hole to the outside: 147 of 3744 looks from 156 places
+       0.08% with the hero at (10.0, -0.4, 0.5), camera (11.3, 1.5, 0.8) looking (10, 270, 0)
+       0.08% with the hero at (1.0, -0.4, 10.0), camera (0.7, 1.5, 11.3) looking (9, 180, 0)
+       0.07% with the hero at (3.0, 0.0, -3.0), camera (6.0, 4.5, -2.7) looking (42, 270, 0)
+       0.07% with the hero at (5.0, -0.4, -10.0), camera (5.6, 1.4, -10.1) looking (10, 315, 0)
+       0.06% with the hero at (-9.5, -0.4, -5.0), camera (-10.0, 1.9, -5.4) looking (46, 90, 0)
+FAIL Hall: nothing missing that should be there: 27 of 3744 looks
+       1.13% with the hero at (1.5, 0.0, -11.5), camera (-0.9, 4.4, -9.5) looking (42, 135, 0)
+       0.74% with the hero at (-0.5, 0.0, -8.5), camera (1.4, 4.5, -6.1) looking (42, 225, 0)
+       0.29% with the hero at (1.0, 0.0, -5.0), camera (-1.4, 4.5, -3.1) looking (42, 135, 0)
+       0.04% with the hero at (1.0, 0.0, -1.0), camera (-1.4, 4.5, 0.9) looking (42, 135, 0)
+FAIL Square: no hole to the outside: 354 of 4632 looks from 193 places
+       2.97% with the hero at (-2.0, 3.3, 82.5), camera (-1.7, 5.3, 80.0) looking (8, 0, 0)
+       2.51% with the hero at (5.0, 3.3, 82.5), camera (5.3, 5.1, 82.3) looking (46, 315, 0)
+       1.69% with the hero at (-4.5, 3.3, 82.5), camera (-5.3, 5.9, 82.2) looking (45, 90, 0)
+       1.24% with the hero at (4.0, 3.3, 82.5), camera (4.4, 5.4, 78.2) looking (6, 0, 0)
+       0.71% with the hero at (4.0, 3.3, 82.5), camera (1.0, 7.8, 82.2) looking (42, 90, 0)
+FAIL Square: nothing missing that should be there: 18 of 4632 looks
+       0.28% with the hero at (14.0, 3.3, 40.0), camera (13.7, 3.5, 42.8) looking (332, 180, 0)
+       0.27% with the hero at (-1.5, 3.8, 41.0), camera (1.3, 6.0, 44.3) looking (6, 225, 0)
+       0.15% with the hero at (-14.0, 3.3, 43.5), camera (-14.4, 4.4, 44.8) looking (334, 180, 0)
+       0.11% with the hero at (16.5, 3.3, 44.0), camera (16.2, 3.9, 46.1) looking (332, 180, 0)
+       0.05% with the hero at (-10.5, 3.3, 52.0), camera (-13.8, 5.4, 54.8) looking (6, 135, 0)
+FAIL Square: no wall from behind: 12 of 4632 looks
+       31.11% with the hero at (16.5, 3.3, 49.5), camera (18.4, 7.8, 51.9) looking (42, 225, 0)
+       31.11% with the hero at (16.5, 3.3, 56.5), camera (18.4, 7.8, 58.9) looking (42, 225, 0)
+       17.78% with the hero at (16.5, 3.3, 44.0), camera (16.9, 7.8, 41.0) looking (42, 0, 0)
+       15.56% with the hero at (14.0, 3.3, 52.5), camera (13.8, 5.0, 52.2) looking (10, 90, 0)
+       15.56% with the hero at (16.5, 3.3, 49.5), camera (16.9, 7.8, 46.5) looking (42, 0, 0)
+FAIL Canteen: no hole to the outside: 7 of 624 looks from 26 places
+       0.24% with the hero at (0.5, -5.4, -29.0), camera (-1.2, -5.2, -31.2) looking (332, 45, 0)
+FAIL Canteen: nothing missing that should be there: 8 of 624 looks
+       0.53% with the hero at (2.0, -5.4, -29.0), camera (0.3, -5.2, -31.2) looking (332, 45, 0)
+FAIL Canteen: no wall from behind: 2 of 624 looks
+       80.00% with the hero at (2.0, -5.4, -29.0), camera (2.0, -3.9, -28.9) looking (10, 225, 0)
+ok   Tram: no hole to the outside: 0 of 552 looks from 23 places
+ok   Tram: nothing missing that should be there: 0 of 552 looks
+FAIL Tram: no wall from behind: 8 of 552 looks
+       100.00% with the hero at (26.5, 3.3, 82.0), camera (26.5, 4.7, 82.0) looking (334, 180, 0)
+FAIL Stairs: no hole to the outside: 1 of 888 looks from 37 places
+       2.26% with the hero at (1.5, -4.5, -26.0), camera (1.6, -2.8, -27.1) looking (10, 0, 0)
+FAIL Stairs: nothing missing that should be there: 72 of 888 looks
+       0.58% with the hero at (0.5, 0.0, -13.0), camera (-1.2, 0.2, -15.2) looking (332, 45, 0)
+       0.46% with the hero at (1.5, -0.2, -17.0), camera (-1.2, 1.7, -19.8) looking (6, 45, 0)
+       0.13% with the hero at (0.5, -2.7, -22.5), camera (-1.2, -0.6, -24.7) looking (8, 45, 0)
+ok   Stairs: no wall from behind: 0 of 888 looks
+FAIL Way: no hole to the outside: 1 of 960 looks from 40 places
+       0.03% with the hero at (1.5, 0.0, 13.5), camera (-0.9, 4.5, 15.4) looking (42, 135, 0)
+FAIL Way: nothing missing that should be there: 84 of 960 looks
+       0.84% with the hero at (0.5, 0.0, 17.5), camera (-1.4, 0.5, 18.9) looking (332, 135, 0)
+       0.62% with the hero at (0.5, 2.5, 23.0), camera (-1.0, 3.3, 24.0) looking (333, 135, 0)
+       0.24% with the hero at (0.5, 4.5, 31.5), camera (-1.3, 5.1, 32.8) looking (332, 135, 0)
+       0.18% with the hero at (-1.0, 4.5, 26.5), camera (0.7, 4.7, 28.7) looking (332, 225, 0)
+ok   Way: no wall from behind: 0 of 960 looks
+FAIL Corridor: no hole to the outside: 1 of 120 looks from 5 places
+       0.07% with the hero at (-9.5, -5.4, -54.0), camera (-11.2, -1.7, -52.8) looking (44, 135, 0)
+ok   Corridor: nothing missing that should be there: 0 of 120 looks
+ok   Corridor: no wall from behind: 0 of 120 looks
+FAIL Gallery: no hole to the outside: 1 of 1512 looks from 63 places
+       1.54% with the hero at (3.0, -5.1, -43.0), camera (3.4, -0.6, -46.0) looking (42, 0, 0)
+ok   Gallery: nothing missing that should be there: 0 of 1512 looks
+ok   Gallery: no wall from behind: 0 of 1512 looks
+FAIL Arcade: no hole to the outside: 6 of 432 looks from 18 places
+       0.05% with the hero at (21.5, 3.3, 46.5), camera (22.8, 6.4, 46.9) looking (45, 270, 0)
+       0.04% with the hero at (20.0, 3.3, 40.5), camera (22.5, 5.3, 40.9) looking (8, 270, 0)
+       0.03% with the hero at (21.0, 3.3, 50.0), camera (20.7, 7.6, 52.7) looking (42, 180, 0)
+ok   Arcade: nothing missing that should be there: 0 of 432 looks
+ok   Arcade: no wall from behind: 0 of 432 looks
+FAIL Terrace: no hole to the outside: 28 of 624 looks from 26 places
+       0.36% with the hero at (-16.5, 3.3, 37.5), camera (-14.6, 7.8, 39.9) looking (42, 225, 0)
+       0.25% with the hero at (14.5, 3.8, 38.0), camera (14.2, 5.9, 42.3) looking (6, 180, 0)
+       0.13% with the hero at (-16.5, 3.3, 38.0), camera (-17.5, 6.8, 36.5) looking (44, 45, 0)
+       0.08% with the hero at (16.5, 3.3, 37.5), camera (19.3, 5.4, 40.8) looking (6, 225, 0)
+       0.06% with the hero at (-16.0, 3.3, 37.5), camera (-13.6, 7.8, 35.6) looking (42, 315, 0)
+FAIL Terrace: nothing missing that should be there: 5 of 624 looks
+       0.14% with the hero at (1.0, 4.5, 33.0), camera (1.3, 5.8, 33.8) looking (334, 225, 0)
+       0.11% with the hero at (-2.0, 4.5, 36.0), camera (-1.1, 5.4, 37.4) looking (333, 225, 0)
+FAIL Terrace: no wall from behind: 1 of 624 looks
+       80.00% with the hero at (13.5, 4.3, 37.5), camera (13.9, 4.5, 34.2) looking (331, 0, 0)
+ok   Store: no hole to the outside: 0 of 192 looks from 8 places
+FAIL Store: nothing missing that should be there: 15 of 192 looks
+       0.33% with the hero at (6.5, -5.4, -51.5), camera (8.2, -5.2, -49.3) looking (332, 225, 0)
+       0.06% with the hero at (8.5, -5.4, -50.0), camera (11.0, -3.3, -47.0) looking (6, 225, 0)
+ok   Store: no wall from behind: 0 of 192 looks
+part 21: 22 failed
