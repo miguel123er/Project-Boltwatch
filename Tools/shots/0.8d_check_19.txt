@@ -1,0 +1,85 @@
+  424 things: cup 30 orange 55 plate 8 amber 39 mango 35 bottle 66 flask 14 vase 8 jar 19 box 14 coconut 16 toy 9 papaya 10 pot 18 teapot 4 tray 7 melon 10 banana 18 tin 16 keg 14 sundae 2 bucket 5 pineapple 7
+   keg in COL_box.173 (-17.2, 3.3, 63.4)
+ok   everything breakable stands on something: 0 don't: keg in COL_box.173 (-17.2, 3.3, 63.4)
+FAIL nothing big stands inside a wall: 1
+ok   every kind stands somewhere: 23 kinds
+  cup at (13.84, 4.27, 77.82), 0.96 up, 1.14 away: head of the wrench between 1.61 and 1.68, stopped 4 times by COL_metal.040
+ok   cup breaks when hit: after 0.33 s, try 2
+ok   orange breaks when hit: after 0.33 s, try 1
+  plate at (13.20, 4.27, 78.12), 0.96 up, 1.14 away: head of the wrench between 1.62 and 1.70, stopped 10 times by COL_metal.040
+ok   plate breaks when hit: after 0.33 s, try 2
+  amber at (-14.87, 4.27, 45.40), 0.96 up, 1.20 away: head of the wrench between 1.23 and 1.64, stopped 15 times by COL_metal.029
+  amber at (4.19, -4.51, -52.26), 0.88 up, 1.36 away: head of the wrench between 1.62 and 1.66, stopped 19 times by COL_metal.024
+  amber at (22.83, 4.00, 66.56), 0.40 up, 1.40 away: head of the wrench between 1.78 and 1.93, stopped 23 times by COL_box.106
+ok   amber breaks when hit: after 0.33 s, try 4
+  mango at (3.83, -5.10, -52.22), 0.29 up, 1.00 away: head of the wrench between 1.59 and 1.66, stopped 29 times by COL_box.067
+  mango at (3.83, -5.10, -52.11), 0.29 up, 1.47 away: head of the wrench between 1.59 and 1.66, stopped 33 times by COL_box.067
+  mango at (3.95, -5.10, -52.22), 0.29 up, 1.36 away: head of the wrench between 1.59 and 1.66, stopped 37 times by COL_box.067
+  mango at (3.83, -5.10, -51.89), 0.29 up, 1.28 away: head of the wrench between 1.74 and 2.00, stopped 40 times by COL_metal.021
+  mango at (3.83, -5.10, -52.00), 0.29 up, 1.58 away: head of the wrench between 1.59 and 2.00, stopped 44 times by COL_box.067
+FAIL mango breaks when hit: after 0.00 s, try 5
+  bottle at (3.54, -5.37, -31.90), 0.02 up, 1.37 away: head of the wrench between 2.00 and 2.05, stopped 48 times by COL_box.122
+  bottle at (22.19, 3.33, 56.56), 0.02 up, 1.92 away: head of the wrench between 1.97 and 2.01, stopped 52 times by COL_box.092
+  bottle at (22.83, 4.00, 47.56), 0.19 up, 1.30 away: head of the wrench between 1.98 and 2.05, stopped 56 times by COL_box.092
+  bottle at (22.25, 3.79, 47.75), 0.48 up, 1.17 away: head of the wrench between 1.71 and 1.87, stopped 60 times by COL_box.092
+  bottle at (10.42, -4.87, -50.89), 0.52 up, 1.37 away: head of the wrench between 1.84 and 1.85, stopped 64 times by COL_metal.080
+FAIL bottle breaks when hit: after 0.00 s, try 5
+  flask at (4.15, -4.51, -51.63), 0.88 up, 1.42 away: head of the wrench between 0.99 and 2.00, stopped 68 times by COL_metal.036
+  flask at (-4.12, -4.51, -39.33), 0.88 up, 1.37 away: head of the wrench between 0.97 and 2.01, stopped 72 times by COL_metal.043
+  flask at (-4.15, -4.51, -38.91), 0.88 up, 1.66 away: head of the wrench between 1.62 and 1.64, stopped 76 times by COL_box.079
+  flask at (4.10, -4.51, -52.05), 0.88 up, 1.09 away: head of the wrench between 1.59 and 1.66, stopped 81 times by COL_box.067
+  flask at (22.83, 4.00, 55.25), -0.05 up, 1.82 away: head of the wrench between 2.00 and 2.05, stopped 85 times by COL_box.092
+FAIL flask breaks when hit: after 0.00 s, try 5
+ok   vase breaks when hit: after 0.33 s, try 1
+  jar at (22.83, 4.00, 54.80), -0.08 up, 0.95 away: head of the wrench between 1.98 and 2.02, stopped 91 times by COL_box.092
+  jar at (-4.10, -4.51, -39.12), 0.88 up, 1.38 away: head of the wrench between 0.97 and 2.01, stopped 95 times by COL_metal.043
+  jar at (4.12, -4.51, -51.84), 0.88 up, 1.49 away: head of the wrench between 0.98 and 2.00, stopped 98 times by COL_metal.021
+ok   jar breaks when hit: after 0.33 s, try 4
+  box at (-15.95, 3.94, 63.95), -0.35 up, 0.21 away: head of the wrench between -0.47 and 2.05, stopped 102 times by COL_wood.021
+  box at (3.68, -5.40, -31.95), -0.01 up, 1.29 away: head of the wrench between 2.00 and 2.05, stopped 106 times by COL_box.122
+ok   box breaks when hit: after 0.35 s, try 3
+ok   coconut breaks when hit: after 1.00 s, try 1
+  toy at (22.85, 4.00, 51.18), -0.21 up, 1.48 away: head of the wrench between 2.00 and 2.05, stopped 114 times by COL_box.092
+  toy at (22.85, 4.00, 52.09), 0.69 up, 1.11 away: head of the wrench between 1.72 and 1.74, stopped 117 times by COL_box.092
+  toy at (12.20, 4.27, 78.56), 0.96 up, 1.02 away: head of the wrench between 1.25 and 1.58, stopped 121 times by COL_wood.027
+FAIL toy breaks when hit: after 0.00 s, try 3
+  papaya at (-18.29, -5.30, -52.70), 0.09 up, 0.88 away: head of the wrench between -0.42 and 2.04, stopped 124 times by COL_wood.002
+ok   papaya breaks when hit: after 0.35 s, try 2
+  pot at (-13.23, 4.27, 78.28), 0.96 up, 1.51 away: head of the wrench between 1.57 and 1.61, stopped 129 times by COL_metal.037
+ok   pot breaks when hit: after 0.33 s, try 2
+  teapot at (-16.53, 4.29, 53.05), 0.98 up, 0.90 away: head of the wrench between 1.57 and 1.62, stopped 135 times by COL_box.176
+ok   teapot breaks when hit: after 0.33 s, try 2
+  tray at (-15.31, 3.94, 63.95), 0.62 up, 1.25 away: head of the wrench between -0.17 and 2.01, stopped 140 times by COL_box.173
+FAIL tray breaks when hit: after 0.00 s, try 1
+ok   melon breaks when hit: after 1.02 s, try 1
+  banana at (10.78, -5.03, -47.16), 0.36 up, 1.39 away: head of the wrench between 1.72 and 2.05, stopped 146 times by COL_metal.082
+  banana at (-15.21, 3.33, 68.34), 0.02 up, 1.32 away: head of the wrench between 2.00 and 2.05, stopped 150 times by COL_metal.031
+  banana at (-15.13, 3.33, 68.61), 0.02 up, 1.33 away: head of the wrench between -0.47 and 2.05, stopped 151 times by COL_metal.032
+  banana at (-15.14, 3.39, 68.58), 0.08 up, 0.66 away: head of the wrench between -0.47 and 2.05, stopped 154 times by COL_wood.021
+  banana at (-15.20, 3.39, 68.37), 0.08 up, 0.73 away: head of the wrench between -0.47 and 2.05, stopped 157 times by COL_wood.021
+FAIL banana breaks when hit: after 0.00 s, try 5
+  tin at (7.46, -5.13, -52.13), 0.26 up, 1.13 away: head of the wrench between 1.32 and 1.37, stopped 162 times by COL_box.114
+ok   tin breaks when hit: after 0.38 s, try 2
+  keg at (30.45, 3.30, 80.00), -0.01 up, 1.09 away: head of the wrench between 2.00 and 2.05, stopped 167 times by COL_box.125
+  keg at (22.40, 3.30, 55.62), -0.01 up, 1.12 away: head of the wrench between 1.97 and 2.01, stopped 171 times by COL_box.092
+  keg at (22.38, 3.30, 57.02), -0.01 up, 1.05 away: head of the wrench between 1.72 and 2.05, stopped 174 times by COL_box.092
+ok   keg breaks when hit: after 0.33 s, try 4
+FAIL sundae breaks when hit: no place to stand
+  bucket at (-2.55, -5.40, -35.50), -0.01 up, 1.02 away: head of the wrench between 2.00 and 2.05, stopped 179 times by COL_box.123
+  bucket at (-11.47, -5.40, -55.04), -0.01 up, 1.08 away: head of the wrench between -0.47 and 2.05, stopped 181 times by COL_box.013
+  bucket at (-18.09, -5.40, -55.17), -0.01 up, 1.44 away: head of the wrench between 2.00 and 2.05, stopped 186 times by COL_box.021
+  bucket at (4.00, -5.13, -51.25), 0.27 up, 1.26 away: head of the wrench between 1.01 and 1.98, stopped 190 times by COL_metal.036
+  bucket at (-3.98, -5.13, -39.70), 0.27 up, 1.19 away: head of the wrench between 1.01 and 1.98, stopped 194 times by COL_metal.043
+FAIL bucket breaks when hit: after 0.00 s, try 5
+ok   pineapple breaks when hit: after 0.33 s, try 1
+ok   the wrench is stopped by the stall: 3 times, by COL_wood.018
+ok   the wrench is stopped by the stall 2: 2 times, by COL_wood.027
+ok   the wrench is stopped by the parade float: 2 times, by COL_box.203
+ok   the wrench is stopped by the canteen counter: 3 times, by COL_wood.018
+ok   the wrench is stopped by the shelf: 2 times, by COL_box.119
+ok   the wrench is stopped by the gatekeeper's booth: 2 times, by COL_wood.035
+FAIL the wrench is stopped by the bench: 0 times, by 
+ok   the bandstand's railing holds from both sides
+ok   railings of the terrace, the arcade and the harbor gate hold
+ok   a courier's shot hits the robot in its path, not the hero behind it: robot 75 to 55, hero 100 to 100
+part 19: 10 failed
