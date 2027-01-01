@@ -18,7 +18,13 @@ def place(o, at, yaw=0, pitch=0, roll=0):
 def keep(o):
     """Parts wait outside the scene until they are joined: Blender slows down with every object in it."""
     for c in list(o.users_collection): c.objects.unlink(o)
+    me = o.data
+    if len(me.materials) == 1 and me.materials[0].name.startswith(('paint_', 'oak')) and me.uv_layers:      # no two boards carry the same stains
+        d = shift.integers(0, 128, 2) / 128; a = np.zeros(len(me.loops) * 2, 'f'); me.uv_layers[0].data.foreach_get('uv', a); a.reshape(-1, 2)[:] += d; me.uv_layers[0].data.foreach_set('uv', a)
     parts.append(o); return o
+
+
+shift = np.random.default_rng(3)
 def stone(size, at, mat='limestone_trim', yaw=0, pitch=0, roll=0, bev=.03, taper=1.0, cut=0):
     o = box('b', size, (0, 0, 0), mat, bev=bev, density=32, taper=taper, seg=2)
     if cut: subdivide(o, cut)
@@ -177,22 +183,51 @@ def arch(out, tan, a, W, base, top, t, mat):
     stone((t * 1.3, t * 1.3, t * 1.6), c + Ua * (top + 2 * W * sin(rad(60)) + .02), mat, a, bev=.05)
 
 
+# ------------------------------------------------------------------ the city's shield, as a thing of plate and bar
+def slab(outline, y0, y1, mat, bev=.008, density=64):
+    """A plate cut to an outline of (x, z) points, from y0 at the back to y1 in front. Not placed yet."""
+    n = len(outline); v = [(x, y0, z) for x, z in outline] + [(x, y1, z) for x, z in outline]; f = [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    o = mesh_obj('slab', v, f, mat, density, smooth=False)
+    if bev: bevel(o, bev, 1, 50); box_uv(o.data, density)
+    return o
+
+
+def shield_line(h, inset_=0.0, n=14):
+    """The shield's outline, its tip at the origin. The same shape as in textures.py: straight sides above, half round below."""
+    w = h * .4576 - inset_; c = h * .4576; top = h - inset_; return [(w, top), (w, (top + c) / 2)] + [(w * cos(math.pi * i / (2 * n)), c - w * sin(math.pi * i / (2 * n))) for i in range(2 * n + 1)] + [(-w, (top + c) / 2), (-w, top), (-w * .5, top), (0, top), (w * .5, top)]
+
+
+def crest(at, yaw, h, pitch=0, bites=(), thick=.05, board='patina', edge='steel', bolt='enamel', back=True, seed=5):
+    """The city's shield, built: a plate, a raised rim, a bolt on it, and battens behind that carry it. at is its foot, yaw the way it faces.
+    bites: (how far along the rim 0 to 1, width, depth) where a corner is bent off or gone."""
+    g = np.random.default_rng(seed); out, mid = shield_line(h), np.array([0, h * .55]); n = len(out); t = h * .035; inner = shield_line(h, t * 1.5); made = []
+    def eat(q, i, more=0.0):
+        d = max([0] + [(dp + more) * max(0, 1 - (min(abs(i / n - c), 1 - abs(i / n - c)) / w) ** 2) for c, w, dp in bites]); q = np.array(q); return q + (mid - q) * min(.9, d * (1 + .35 * g.uniform(-1, 1)))
+    line = [tuple(eat(q, i)) for i, q in enumerate(out)]; made.append(slab(line, -thick / 2, thick / 2, board, .006))
+    for i in range(n):           # the rim, bar by bar, missing where the plate is gone
+        j = (i + 1) % n
+        if any(min(abs((i + .5) / n - c), 1 - abs((i + .5) / n - c)) < w * .9 for c, w, d in bites): continue
+        made.append(slab([out[i], out[j], inner[j], inner[i]], -thick / 2 - .012, thick / 2 + h * .018, edge, 0))
+    k = h / 59.0; P = lambda pts: [(x * k, (61 - y) * k) for x, y in pts]; y1 = thick / 2 + h * .016
+    made.append(slab(P([(-10.5, 12), (10.5, 12), (13, 18), (10.5, 23), (-10.5, 23), (-13, 18)]), thick / 2 - .002, y1 + h * .010, bolt, .008)); made.append(slab(P([(-5, 23), (5, 23), (5, 49), (3.4, 51), (-3.4, 51), (-5, 49)]), thick / 2 - .002, y1, bolt, .006))
+    for i in range(4): y = 33 + i * 4; made.append(slab(P([(-6.8, y), (6.8, y - 1.6), (6.8, y + .2), (-6.8, y + 1.8)]), thick / 2 - .002, y1 + h * .007, bolt, 0))
+    if back:
+        for z in (.50, .84): made.append(slab([(-h * .40, h * (z - .035)), (h * .40, h * (z - .035)), (h * .40, h * (z + .035)), (-h * .40, h * (z + .035))], -thick / 2 - h * .035, -thick / 2, 'leather', .006))
+    for o in made: keep(place(o, at, yaw, pitch))
+
+
 def make_door(out, tan, a, name):
-    """Patina door leaf with the city emblem. The far one opens when the Mason falls."""
-    before = len(parts); c = out * (WALL + .22); W, top = 1.85, 3.0
-    def fn(u, v):
-        x = (u - .5) * 2 * W; lim = top + math.sqrt(max((2 * 1.62) ** 2 - (min(abs(x), 1.5) + 1.62) ** 2, 0)); h = min(v * 5.9 - .45, lim - .1); p = c + tan * x + Ua * h; return p, (x, h)
-    keep(face_to(grid('leaf', fn, 18, 24, 'patina'), (0, 0, 2)))
-    for x in (-1.02, -.35, .35, 1.02): stone((.09, .12, 2.75), c - out * .04 + tan * x + Ua * 1.38, 'steel', a, bev=.02)
-    for h in (.12, 1.05, 2.80): stone((2.5, .15, .13), c - out * .06 + Ua * h, 'steel', a, bev=.025)
-    for x in (-1.02, -.35, .35, 1.02):
-        for h in (1.05, 2.80): keep(lathe('b', [(.06, 0), (.06, .04), (.045, .06)], c - out * .12 + tan * x + Ua * h, -out, 'steel', 6, 32))
-    e = c - out * .125; q = [e + tan * s * .62 + Ua * h for s, h in ((-1, 1.28), (1, 1.28), (1, 2.62), (-1, 2.62))]; me = bpy.data.meshes.new('em'); me.from_pydata([tuple(ROT @ p) for p in q], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
-    for i, t in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]): uv.data[i].uv = t
-    o = bpy.data.objects.new('em', me); bpy.context.collection.objects.link(o); me.materials.append(material('emblem')); keep(face_to(o, (0, 0, 2)))
+    """The gate: a grating of flat iron with copper plate between, like a portcullis. Wider and higher than the arch, so that it fills it to the top,
+    it slides in the joint between the hall's wall and the passage and looks the same from both sides. The far one goes up when the Mason falls."""
+    before = len(parts); c = out * (WALL + .215); W, lo, hi = 1.78, -.45, 5.84; m = (lo + hi) / 2
+    stone((2 * W, .06, hi - lo), c + Ua * m, 'patina', a, bev=0, cut=1)
+    for f in (-1, 1):
+        e = c + out * f * .03
+        for x in (-1.36, -.68, 0, .68, 1.36): stone((.10, .045, hi - lo), e + out * f * .0225 + tan * x + Ua * m, 'steel', a, bev=.012, cut=3)
+        for h in (.10, 1.02, 1.94, 2.86, 3.78, 4.70): stone((2 * W, .03, .11), e + out * f * .055 + Ua * h, 'steel', a, bev=.010, cut=2); [keep(lathe('b', [(.040, 0), (.040, .018), (.022, .032)], e + out * f * .068 + tan * x + Ua * h, out * f, 'steel_rust', 6, 32)) for x in (-1.36, -.68, 0, .68, 1.36)]
+    crest(c - out * .125 + Ua * 1.18, a + 180, 1.5, thick=.035, back=False)
     g = parts[before:]; del parts[before:]; j = join(g, name); leaves.append(j)
-    # a dark passage behind, so nothing bright leaks past the door
-    for s, at in (((.4, 4.4, 7), tan * 2.3 + Ua * 2.6), ((.4, 4.4, 7), tan * -2.3 + Ua * 2.6), ((5, 4.4, .4), Ua * 6.2), ((5, 4.4, .4), Ua * -.22), ((5, .4, 7), out * 2.2 + Ua * 2.6))[3:4]: stone(s, out * (WALL + 2.35) + at, 'limestone_wall', a, bev=0)
+    stone((5, 4.4, .4), out * (WALL + 2.35) + Ua * -.22, 'limestone_wall', a, bev=0)      # the floor of the passage
     stone((3.4, 1.4, .36), out * (WALL - .25) + Ua * -.20, 'limestone_trim', a, bev=.04, cut=1); solid((3.4, 1.6, .36), out * (WALL - .3) + Ua * -.20, a)
 
 
@@ -208,15 +243,19 @@ def vault():
         a0 = 360 / SIDES * k - 22.5
         def fn(u, v):
             a = a0 + u * 45; lim = WALL / math.cos(rad(a - a0 - 22.5)); r = lim + (RING - lim) * v; h = rise(v) + .55 * sin(math.pi * u) * sin(math.pi * v) ** .6; return aim(a, 0) * r + Ua * h, (u * 8 * (1 - .6 * v), v * 9.5)
-        lim = gone[k]; o = grid('cell', fn, 18, 18, 'limestone_wall', lambda u, v: v < lim + .30 * (n1(u * 18 + k * 19, v * 18) - .5))
+        lim = gone[k]; there = {(i, j) for i in range(18) for j in range(18) if (j + .5) / 18 < lim + .30 * (n1((i + .5) + k * 19, j + .5) - .5)}; held, edge = set(), [(i, 0) for i in range(18) if (i, 0) in there]
+        while edge:                  # only what still rests on the wall: a stone that touches nothing would have come down
+            i, j = c_ = edge.pop()
+            if c_ not in held: held.add(c_); edge += [q for q in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)) if q in there]
+        o = grid('cell', fn, 18, 18, 'limestone_wall', lambda u, v: (int(u * 18), int(v * 18)) in held)
         m = o.modifiers.new('s', 'SOLIDIFY'); m.thickness = .34; m.offset = 0; apply(o); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); keep(o)
         # ribs from each corner; some have snapped
         end = {0: .58, 1: .34, 2: .72, 3: 1}.get(k, 1); n = 14; pts = []
         for i in range(n + 1): v = i / n * end; pts.append(aim(a0, 0) * (R0 - .25 + (RING - R0 + .25) * v) + Ua * (rise(v) - .18))
         for p, q in zip(pts, pts[1:]): d = q - p; L = np.linalg.norm(d); o = box('rib', (.42, .46, L + .05), (0, 0, 0), 'limestone_trim', bev=.05, density=32, seg=2); keep(place(o, (p + q) / 2, a0 + 180, 90 - math.degrees(math.asin(d[2] / L))))
-    for i in range(20):              # the part of the centre ring that still hangs on
-        a = 110 + i * 9 + 22.5
-        if a < 292: stone((.62, .6, .6), aim(a, 0) * RING + Ua * (CROWN - .1), yaw=a, bev=.06)
+    for i in range(21):              # the half of the centre ring that still stands, from one whole rib to another
+        a = 112.5 + i * 9
+        if a < 293: stone((.62, .6, .6), aim(a, 0) * RING + Ua * (CROWN - .1), yaw=a, bev=.06)
 
 
 def _fb(seed):
@@ -234,8 +273,11 @@ def moss_pad(at, r, n=5, flat_=1.0):
 def rubble():
     """Fallen vault stones, kept at the edge so they never trip a dodge."""
     for a, r, n in ((52, 10.3, 7), (104, 10.5, 6), (-62, 10.5, 4), (148, 10.6, 4)):
+        under = []
         for i in range(n):
-            s = np.array([rng.uniform(.5, 1.05), rng.uniform(.4, .7), rng.uniform(.35, .6)]); p = aim(a + rng.normal(0, 4.5), 0) * (r + rng.normal(0, .35)); z = -.42 + s[2] / 2 - .05 + (.38 if i > n - 3 else 0)
+            s = np.array([rng.uniform(.5, 1.05), rng.uniform(.4, .7), rng.uniform(.35, .6)]); p = aim(a + rng.normal(0, 4.5), 0) * (r + rng.normal(0, .35)); z = -.42 + s[2] / 2 - .05
+            if i > n - 3: q, h = under[i - n + 2]; p = q + .12 * unit(p - q); z = h + s[2] / 2 - .07      # the last two lie on top of the first
+            under.append((p, z + s[2] / 2))
             stone(s, p + Ua * z, 'limestone_trim' if i % 2 else 'limestone_plain', rng.uniform(0, 180), rng.normal(0, 9), rng.normal(0, 9), .07); solid(s, p + Ua * z, 0) if i < 4 else None
         moss_pad(aim(a, 0) * r + Ua * .02, .55)
 
@@ -266,14 +308,15 @@ def pipes():
             if k == 1 and h < 5.8: continue
             p = out * (WALL - .22) + Ua * h; L = half - .75; end = .15 if k in (3, 6) and h < 5.8 else 1; keep(rod('pipe', p - tan * L, p + tan * L * end, r, m, seg=12, density=32))
             if end < 1:              # snapped: the loose end hangs down
-                q = p + tan * (L * end + .25) - Ua * .12; keep(rod('bent', q, q + tan * .55 - Ua * 1.25 - out * .18, r, 'rust', seg=12, density=32)); keep(rod('bent', p + tan * (L * .55), p + tan * L, r, m, seg=12, density=32))
+                q = p + tan * L * end; e_ = q + tan * .16 - Ua * .16; keep(rod('bent', q - tan * .05, e_, r, 'rust', seg=12, density=32)); keep(rod('bent', e_ - unit(e_ - q) * .05, e_ + tan * .40 - Ua * 1.15 - out * .18, r, 'rust', seg=12, density=32)); keep(rod('bent', p + tan * (L * .55), p + tan * L, r, m, seg=12, density=32))
+            [keep(rod('hold', p + tan * L * e_, p + tan * L * e_ + out * .34, .022, 'steel_rust', seg=8)) for e_ in ((-.62, .62) if end == 1 else (-.62, -.1))]      # held off the wall by irons
             for s in (-.9, 0, .9) if end == 1 else (-.9, -.3, .95): keep(lathe('joint', [(r, 0), (r + .05, .01), (r + .05, .09), (r, .10)], p + tan * L * s * .8, tan, 'steel', 12, 32))
         if k in (3, 5):              # loudspeaker: a dented horn on a bracket
-            p = out * (WALL - .15) + Ua * 4.55; d = unit(-out - Ua * .25); stone((.34, .25, .5), p, 'enamel', a, bev=.06)
+            p = out * (WALL - .17) + Ua * 4.55; d = unit(-out - Ua * .25); stone((.34, .25, .5), p, 'enamel', a, bev=.06); [stone((2.6, .07, .07), out * (WALL - .015) + Ua * (4.55 + e), 'steel_rust', a, bev=.015, cut=1) for e in (-.16, .16)]      # on two flat irons, which also bridge the stones that fell out
             keep(lathe('horn', [(.08, 0), (.11, .25), (.19, .5), (.34, .68), (.52, .78), (.50, .79), (.32, .70), (.16, .5), (.05, .3)], p - out * .05, d, 'patina', 28, 32))
         if k in (1, 7, 3, 5):        # wall lamps: frosted tubes in patina cages
             for s in (-1, 1):
-                p = out * (WALL - .30) + tan * s * 3.6 + Ua * 2.6; stone((.22, .30, .10), p - Ua * .40, 'patina', a, bev=.02); stone((.26, .34, .10), p + Ua * .42, 'patina', a, bev=.03)
+                p = out * (WALL - .30) + tan * s * 3.6 + Ua * 2.6; stone((.22, .30, .10), p - Ua * .40, 'patina', a, bev=.02); stone((.26, .34, .10), p + Ua * .42, 'patina', a, bev=.03); stone((.14, .05, 1.02), out * (WALL + .0) + tan * s * 3.6 + Ua * 2.61, 'patina', a, bev=.015); [stone((.07, .20, .06), p + out * .20 + Ua * e, 'patina', a, bev=.01) for e in (-.40, .42)]
                 tube = rod('tube', p - Ua * .34, p + Ua * .36, .075, 'lamp' if (k, s) in ((1, -1), (5, 1), (3, 1)) else 'lamp_dead', seg=12)
                 if (k, s) == (3, 1): tube.name = 'Tube'; pieces.append(tube)
                 else: keep(tube)
@@ -289,6 +332,7 @@ def cables():
             if last is not None: keep(rod('cable', last, q, .034, 'pupil', seg=7, cap=.2))
             last = q
         for d in (-.05, 0, .05): keep(rod('wire', last, last - Ua * .13 + tan * d - out * d * .6, .010, 'rust', seg=5))
+        stone((.30, .30, .40), out * (WALL - .12) + tan * x0 + Ua * 5.76, 'steel_rust', a, bev=.03); stone((.24, .30, .30), out * (WALL - .12) + tan * (x0 - 2.2) + Ua * 5.76, 'steel_rust', a, bev=.03)
         for x in (x0, x0 - 2.2): keep(rod('cable', out * (WALL - .25) + tan * x + Ua * (5.7 if x == x0 else 5.78), out * (WALL - .25) + tan * (x - 2.2) + Ua * 5.78, .034, 'pupil', seg=7, cap=.2)) if x == x0 else None
 
 
@@ -336,7 +380,11 @@ def fern_at(p, size, g):
 decals, spots = [], []
 
 
+voids = []                                     # the openings in walls: middle, along, out of the wall, half width, foot, top
 def decal(at, normal, size, i, spin):
+    for c, t, n, hw, z0, z1 in voids:            # nothing is painted on the air of a doorway
+        r = np.array(at, float) - c
+        if abs(r @ n) < .35 and abs(np.array(normal, float) @ n) > .9 and abs(r @ t) < hw + size * .42 and z0 - size * .4 < at[2] < z1 + size * .40: return
     if any(np.linalg.norm(np.array(at) - p) < (size + z) * .46 for p, z in spots): return      # never overlap: avoids flicker
     spots.append((np.array(at), size))
     n = unit(np.array(normal, float)); t = unit(np.cross(n, [0, 0, 1.0]) if abs(n[2]) < .9 else np.array([1.0, 0, 0])); b = np.cross(n, t); c, s = cos(rad(spin)), sin(rad(spin)); t, b = t * c + b * s, b * c - t * s

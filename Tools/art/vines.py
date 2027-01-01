@@ -5,7 +5,7 @@ from mathutils import Vector
 from collections import defaultdict
 bpy.ops.wm.read_factory_settings(use_empty=True)
 for f in ('Hall','Lab','Square'): bpy.ops.import_scene.fbx(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Game/Assets/Art/World', f + '.fbx'))
-SOFT=('ivy','fern','palm','moss','decal','bunting','banner','root')
+SOFT=('ivy','fern','leaves','palm','moss','decal','bunting','banner','root')
 V,F=[],[]; tops=[]
 for o in bpy.data.objects:
     if o.type!='MESH' or o.name.startswith(('COL_','PROP_')): continue

@@ -8,7 +8,7 @@ else:
     import square as Q; from square import *
 from mathutils.bvhtree import BVHTree
 reset(); [material(n, emit=e) for n, e in (('lamp', (.75, .95, .88)), ('lamp_warm', (1, .70, .36)))]; Q.build()
-SOFT = ('fern', 'ivy', 'palm', 'moss', 'banner', 'bunting', 'rag', 'decal', 'pupil', 'paper')
+SOFT = ('fern', 'ivy', 'leaves', 'palm', 'moss', 'banner', 'bunting', 'rag', 'decal', 'pupil', 'paper')
 V, F, C, D = [], [], [], []
 for o in list(bpy.data.objects):
     if o.type != 'MESH' or o.name.startswith(('Lid', 'Decals', 'Growth', 'Water', 'PROP_')): continue

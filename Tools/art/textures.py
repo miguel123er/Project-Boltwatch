@@ -1,6 +1,6 @@
 """Paints every pixel-art texture for the game. Run: python textures.py <output folder>
 128 px tiles. World surfaces use 32 px per metre, characters 64 px per metre."""
-import sys, os
+import math, sys, os
 import numpy as np
 from PIL import Image
 
@@ -395,3 +395,44 @@ def props_():
 
 
 props_()
+
+
+# ------------------------------------------------------------------ painted wood and boards, and twigs
+def paint(seed, colours, under='2f261e 43362a 57483a'):
+    """Oil paint on boards, twenty-four summers old: one even tone gone chalky, rain stains, flakes off at a few places only."""
+    f = fbm(seed + 2, 13, 3) * .72 + fbm(seed + 3, 4, 2) * .28 + (np.tile(BAYER, (N // 4, N // 4)) - .5) * .02; img = ramp(.55 + .34 * (fbm(seed, 4, 3) - .5) + .10 * (noise(seed + 5, 64)[:1].repeat(N, 0) - .5), colours); img = blend(img, ramp(fbm(seed + 6, 8, 3), under), f > .665); return grime(img, seed + 8, .50)
+
+
+def oak():
+    """Old oak boards: grain from top to bottom, gone grey and black where the rain runs."""
+    img = ramp(.5 + .60 * (noise(801, 64)[:1].repeat(N, 0) - .5) + .42 * (fbm(802, 5, 3) - .5), '1f1914 2d251d 3d3228 4d4033 5c4e3f', .5); return blend(img, np.broadcast_to(hexes('17120e')[0], img.shape), (noise(804, 32)[:1].repeat(N, 0) > .80) & (fbm(805, 4, 3) > .48))
+
+
+def leaves():
+    """A spray of leaves on a twig, for the crown of a small tree. Its foot is in the middle of the lower edge."""
+    im = np.zeros((64, 64, 4)); r = np.random.default_rng(820); g = hexes('1f2c1c 2b3d25 3a5130 4b653c 5d7848'); y, x = np.mgrid[0:64, 0:64]
+    def twig(a, b): n = 40; [im.__setitem__((slice(int(py), int(py) + 1), slice(int(px), int(px) + 1)), [58, 44, 32, 255]) for px, py in ((a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1))]
+    ends = [((32, 63), (32, 20)), ((32, 50), (14, 34)), ((32, 46), (50, 32)), ((32, 34), (20, 14)), ((32, 32), (45, 12))]
+    for a, b in ends: twig(a, b)
+    for a, b in ends:
+        for k in np.linspace(.30, 1.05, 8):
+            px, py = a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k; s = r.choice((-1, 1)); ang = math.atan2(b[1] - a[1], b[0] - a[0]) + s * r.uniform(.5, 1.2); L = r.uniform(7, 10); cx, cy = px + math.cos(ang) * L / 2, py + math.sin(ang) * L / 2; u = (x - cx) * math.cos(ang) + (y - cy) * math.sin(ang); v = -(x - cx) * math.sin(ang) + (y - cy) * math.cos(ang); m = np.abs(v) < 2.3 * np.sqrt(np.clip(1 - (2 * u / L) ** 2, 0, 1)); t = int(r.integers(1, 4)); im[m] = [*g[t], 255]; im[m & (v < -.6)] = [*g[min(4, t + 1)], 255]; im[m & (np.abs(v) < .5)] = [*g[t - 1], 255]
+    save('leaves', im)
+
+
+save('oak', oak()); save('paint_rose', paint(830, '6b4740 7a544b 866056 906a5f')); save('paint_cream', paint(840, '7d745c 8d8369 9a9076 a49b82')); save('paint_mint', paint(850, '435f55 4f6e63 5c7b6f 68877a')); save('paint_red', paint(860, '4d2723 5b2e29 683730 723f37')); leaves()
+
+
+def poster(i):
+    """Printed for the hundredth birthday, pasted up in frames and rained on ever since. 48 by 64 pixels, for a sheet of 90 by 120 cm."""
+    h, w = 64, 48; y, x = np.mgrid[0:h, 0:w]; im = np.zeros((h, w, 3)); c = lambda k: hexes(k)[0]
+    if i == 0:                   # rays behind the towers of the city
+        a = np.arctan2(40 - y, x - 23.5); im[...] = c('a3946c'); im[(np.floor(a / .26) % 2) == 0] = c('93654a'); im[y > 41] = c('2f4f4b')
+        for x0, x1, t in ((4, 11, 30), (11, 17, 24), (18, 29, 15), (30, 36, 26), (36, 44, 33)): im[(y >= t) & (y <= 46) & (x >= x0) & (x <= x1)] = c('26302d')
+        im[(np.abs(x - 23.5) < 1) & (y >= 8) & (y < 16)] = c('26302d'); im[(y % 4 == 1) & (x % 3 == 1) & (y > 27) & (y < 45) & (x > 18) & (x < 29)] = c('b79a5c'); words(im, '100', 1, 16, '4a2723'); words(im, 'YEARS', 47, 16, 'b0a78c')
+    else:                        # the tram along the sea
+        im[:] = c('8d9a88'); im[y > 24] = c('3f655c'); im[(y > 24) & ((y * 3 + x // 4) % 7 == 0)] = c('5b766c'); im[y > 42] = c('746850'); b = (y > 20) & (y < 41) & (x > 5) & (x < 43); im[b] = c('6a2f2b'); im[b & (y < 30)] = c('a3946c'); im[b & (y > 22) & (y < 29) & (x % 6 > 1)] = c('26302d'); im[(np.hypot(x - 13.5, y - 41) < 3) | (np.hypot(x - 34.5, y - 41) < 3)] = c('1f2624'); words(im, 'TO THE', 0, 15, '2f2d26'); words(im, 'HARBOR', 46, 15, 'b0a78c')
+    im = im * (.74 + .34 * fbm(870 + i, 4, 4, 64)[:h, :w])[..., None]; t = fbm(880 + i, 6, 3, 64)[:h, :w] + .10 * (y > 52) + .10 * (x > 42); im = blend(im, ramp(fbm(884, 7, 2, 64)[:h, :w], "4b4435 5d5543 6c6450"), t > .775); im[[0, h - 1]] = im[:, [0, w - 1]] = c('7d7353'); save(f'poster{i}', im)
+
+
+poster(0); poster(1)

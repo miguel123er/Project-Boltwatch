@@ -28,12 +28,14 @@ public class FX : MonoBehaviour
     ParticleSystem leaf, mist;
     void Open()
     {
-        leaf = Make("leaf", pixel, 5, .03f, 1, false, 0); leaf.GetComponent<ParticleSystemRenderer>().maxParticleSize = .012f; mist = Make("mist", null, 11, 0, 1.5f, true, 0); mist.GetComponent<ParticleSystemRenderer>().maxParticleSize = 3;
+        // a small ragged leaf with a stalk and a dark rib, not a bare square
+        string[] cut = { "......##", "...####.", "..####+.", ".###+##.", ".##+###.", "##+###..", ".+###...", "+......." }; var lt = new Texture2D(8, 8, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) { char k = cut[7 - y][x]; float v = k == '+' ? .55f : .82f + .18f * ((x * 7 + y * 5) % 3) / 2; lt.SetPixel(x, y, new Color(v, v, v, k == '.' ? 0 : 1)); } lt.Apply(); var lm = new Material(soft); lm.SetTexture("_MainTex", lt); lm.SetColor("_Color", Color.white);
+        leaf = Make("leaf", lm, 5, .03f, 1, false, 0); leaf.GetComponent<ParticleSystemRenderer>().maxParticleSize = .012f; mist = Make("mist", null, 11, 0, 1.5f, true, 0); mist.GetComponent<ParticleSystemRenderer>().maxParticleSize = 3;
         const int n = 64; var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float v = Mathf.Clamp01(1 - new Vector2(x - 31.5f, y - 31.5f).magnitude / 31); t.SetPixel(x, y, new Color(1, 1, 1, v * v * (3 - 2 * v) * (.55f + .45f * Mathf.PerlinNoise(x * .09f, y * .13f)))); } t.Apply();
         var m = new Material(soft); m.SetTexture("_MainTex", t); m.SetColor("_Color", Color.white); mist.GetComponent<ParticleSystemRenderer>().sharedMaterial = m; var c = mist.colorOverLifetime; var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .3f), new GradientAlphaKey(1, .65f), new GradientAlphaKey(0, 1) }); c.color = g;
     }
     /// Something dry that the wind has got hold of.
-    public static void Leaf(Vector3 at, Vector3 v) { if (!me) return; if (!me.leaf) me.Open(); Emit(me.leaf, at, v, Color.Lerp(new Color(.40f, .31f, .15f), new Color(.27f, .34f, .16f), Random.value) * Random.Range(.5f, 1.1f), Random.Range(.05f, .11f), Random.Range(2.5f, 5)); }
+    public static void Leaf(Vector3 at, Vector3 v) { if (!me) return; if (!me.leaf) me.Open(); var c = Color.Lerp(new Color(.34f, .25f, .13f), new Color(.22f, .28f, .13f), Random.value) * Random.Range(.5f, 1); c.a = 1; me.leaf.Emit(new ParticleSystem.EmitParams { position = at, velocity = v, startColor = c, startSize = Random.Range(.07f, .13f), startLifetime = Random.Range(2.5f, 5), rotation = Random.Range(0, 360f), angularVelocity = Random.Range(-160f, 160f) }, 1); }
     public static void Mist(Vector3 at, Vector3 v) { if (!me) return; if (!me.mist) me.Open(); var c = RenderSettings.fogColor * 1.25f; c.a = Random.Range(.16f, .30f); Emit(me.mist, at, v, c, Random.Range(4, 8), Random.Range(8, 12)); }
     Material band;
     /// Soft at its edges and even along its length, for a ring on the ground.
