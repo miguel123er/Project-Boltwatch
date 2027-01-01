@@ -80,6 +80,8 @@ def footwork(rig, clip, q, raw, T, dt, weight):
     for s in 'LR':
         own = np.ptp(raw[s + 'u']) > .03          # a foot the keys lift themselves keeps its keyed path
         wf = raw[s + 'f'] + root; wr = raw[s + 'r']; st[s] = dict(own=own, wf=wf, wr=wr, yaw=raw[s + 'y'], p=np.array([wr[0], wf[0]]), a=raw[s + 'y'][0], step=-1, air=0)
+    # In a lunge the front foot is already on its way when the body starts to move, and lands with the blow
+    if clip.events.get('active') and mv[1] > mv[0] and mv[0] < .10 and not st['L']['own']: st['L'].update(step=0, a0=st['L']['a'], len=max(D, int(mv[1] / dt))); st['L']['from'] = st['L']['p'].copy()
     out = {s: dict(r=np.zeros(n), f=np.zeros(n), u=np.zeros(n), y=np.zeros(n), p=np.zeros(n)) for s in 'LR'}
     for i in range(n):
         at = lambda s, j: np.array([st[s]['wr'][min(j, n - 1)], st[s]['wf'][min(j, n - 1)]])

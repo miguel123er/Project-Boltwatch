@@ -20,7 +20,8 @@ Shader "Boltwatch/Behind"
             struct A { float4 pos : POSITION; float3 n : NORMAL; };
             struct V { float4 pos : SV_POSITION; float3 n : TEXCOORD0; float3 w : TEXCOORD1; };
             V vert (A i) { V o; o.w = TransformObjectToWorld(i.pos.xyz); o.pos = TransformWorldToHClip(o.w); o.n = TransformObjectToWorldNormal(i.n); return o; }
-            half4 frag (V i) : SV_Target { half rim = 1 - saturate(dot(normalize(i.n), normalize(GetCameraPositionWS() - i.w))); return half4(_Tint.rgb * (.35 + 1.1 * rim * rim), .42 + .45 * rim); }
+            float4 _HeroAt;
+            half4 frag (V i) : SV_Target { clip(i.w.y - _HeroAt.y + .87); half rim = 1 - saturate(dot(normalize(i.n), normalize(GetCameraPositionWS() - i.w))); return half4(_Tint.rgb * (.35 + 1.1 * rim * rim), .42 + .45 * rim); }
             ENDHLSL
         }
     }

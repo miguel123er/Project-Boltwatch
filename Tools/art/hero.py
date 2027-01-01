@@ -97,8 +97,9 @@ def breathe(t):
     return dict(px=.016 * sin(b), pr=-1.6 * sin(b), py=s['py'] + 2.2 * sin(b - .5), pu=s['pu'] + .007 * sin(a) - .006 * abs(sin(b)), cp=s['cp'] + 1.5 * sin(a + .4), cy=s['cy'] + 1.5 * sin(b - 1.0), cr=1.0 * sin(b + .3), rp=s['rp'] + 1.3 * sin(a + .6), rd=s['rd'] + .006 * sin(a + .9), wp=s['wp'] + 2.6 * sin(a + 1.1), wy=s['wy'] + 2 * sin(b - 1.4), hy=3 * sin(b - .9), hp=s['hp'] - 1.2 * sin(a + .2))
 
 
-def runx(t, a, s): return dict(cp=21, pp=9, ry=48 + 5 * cos(a), rp=-56 + 5 * cos(2 * a), rd=.45, wy=150, wp=-18 + 5 * cos(2 * a + .6), lg=0, ly=-38 + 20 * cos(a), lp=-58 + 30 * sin(a), ld=.42, le=.1, hp=-5, cr=3 * cos(a + 1.2))
-def sprintx(t, a, s): return dict(cp=31, pp=15, ry=60 + 8 * cos(a), rp=-62 + 6 * cos(2 * a), rd=.48, wy=158, wp=-8 + 6 * cos(2 * a + .6), lg=0, ly=-30 + 34 * cos(a), lp=-50 + 38 * sin(a), ld=.43, hp=-11, cr=4 * cos(a + 1.2))
+# The wrench always leads with its head: across the body at a run, low and level beside the hip at a sprint
+def runx(t, a, s): return dict(cp=19, pp=9, ry=20 + 5 * cos(a), rp=-46 + 4 * cos(2 * a), rd=.41, wy=-30 + 5 * cos(a), wp=44 + 5 * cos(2 * a + .6), lg=1, hp=-5, cr=3 * cos(a + 1.2))
+def sprintx(t, a, s): return dict(cp=31, pp=15, ry=58 + 8 * cos(a), rp=-58 + 6 * cos(2 * a), rd=.50, wy=-4 + 5 * cos(a), wp=7 + 6 * cos(2 * a + .6), lg=0, ly=-30 + 34 * cos(a), lp=-50 + 38 * sin(a), ld=.43, hp=-11, cr=4 * cos(a + 1.2))
 
 
 S = {'STANCE': 1}
@@ -142,7 +143,7 @@ CLIPS = [
     Clip('hit', .62, [(.08, 'snap', dict(cy=-16, cp=-16, cr=8, hp=-22, hy=18, pf=-.09, rp=-30, lg=0, lp=-15, ly=-70, pu=-.12, Rf=-.34)), (.26, 'io', dict(cp=18, hp=12, pu=-.17)), (.62, 'io', dict(S))], move=[0, .2, -.7], free=.48),
     Clip('knockdown', 1.9, [(.14, 'out', dict(cp=-24, hp=-20, tp=-35, tu=.10, ry=95, rp=20, lg=0, ly=-95, lp=20, ld=.5, rd=.5, wy=120, wp=10, Lf=.35, Lu=.15, Rf=.10, Ru=.10)), (.42, 'in', dict(tp=-84, tu=-.74, pu=-.04, cp=4, hp=14, pp=0, py=0, cy=0, Lf=.10, Rf=.05, Lu=.02, Ru=.06)), (.54, 'out', dict(tu=-.70)), (.66, 'in', dict(tu=-.74)), (.95, 'lin', dict(hp=18)),
                              (1.35, 'io', dict(tp=-20, tu=-.16, pu=-.46, cp=48, pp=20, Lf=.30, Rf=-.20, Rp=30, Lu=0, Ru=0, rp=-60, ry=40, ly=-50, lp=-70, wp=-5)), (1.9, 'io', dict(S, tp=0, tu=0))], move=[0, .42, -2.4], free=1.6, iframes=[0, 1.7]),
-    Clip('heal', 1.45, [(.30, 'io', dict(lg=0, cp=16, hp=22, ly=-24, lp=-58, ld=.36, ry=55, rp=-60, rd=.46, wy=140, wp=-20, py=10, cy=8)), (.54, 'io', dict(cp=2, hp=-10, ly=-22, lp=36, ld=.27, le=.25)), (.66, 'io', dict(cp=-6, hp=-24, ly=-20, lp=46, ld=.285)), (.90, 'io', dict(cp=-7, hp=-26, lp=46)), (1.10, 'io', dict(cp=10, hp=4, ly=-30, lp=-40, ld=.40, le=0)), (1.45, 'io', dict(S))], heal=.72, free=1.3),
+    Clip('heal', 1.45, [(.30, 'io', dict(lg=0, cp=16, hp=22, ly=-24, lp=-58, ld=.36, ry=44, rp=-58, rd=.47, wy=18, wp=-34, py=10, cy=8)), (.54, 'io', dict(cp=2, hp=-10, ly=-22, lp=36, ld=.27, le=.25)), (.66, 'io', dict(cp=-6, hp=-24, ly=-20, lp=46, ld=.285)), (.90, 'io', dict(cp=-7, hp=-26, lp=46)), (1.10, 'io', dict(cp=10, hp=4, ly=-30, lp=-40, ld=.40, le=0)), (1.45, 'io', dict(S))], heal=.72, free=1.3),
     # Wrenching a part loose: clamp, three heaves, then it gives
     Clip('unbolt', 2.1, [(.25, 'io', dict(cy=0, py=6, cp=10, ry=6, rp=18, rd=.50, wy=0, wp=18, lg=1, Lf=.24, Rf=-.30, hp=-8)), (.38, 'snap', dict(rd=.55, wp=14)), (.55, 'io', dict(cp=-6, cr=16, px=.03, ry=18, wp=12, pu=-.12)), (.68, 'io', dict(cp=10, cr=-4, ry=2)), (.82, 'io', dict(cp=-9, cr=20, ry=22, pu=-.14)), (.95, 'io', dict(cp=8, cr=-4, ry=2)), (1.10, 'io', dict(cp=-14, cr=22, ry=24, pu=-.17)),
                          (1.24, 'snap', dict(cp=-22, cr=10, ry=40, rp=40, wy=60, wp=62, pf=-.16, hp=-12, Rf=-.46, pu=-.14)), (1.55, 'io', dict(cp=4)), (2.1, 'io', dict(S))], heaves=[.55, .82, 1.10], pop=1.20, move=[1.24, 1.7, -.9], free=1.85),
