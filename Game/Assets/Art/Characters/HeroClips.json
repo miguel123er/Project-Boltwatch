@@ -67,51 +67,71 @@
   },
   {
    "name": "light1",
-   "length": 0.95,
+   "length": 0.84,
+   "loop": false,
+   "active": [
+    0.23,
+    0.39
+   ],
+   "move": [
+    0.14,
+    0.35,
+    0.8
+   ],
+   "cancel": 0.45,
+   "free": 0.6
+  },
+  {
+   "name": "light2",
+   "length": 0.82,
+   "loop": false,
+   "active": [
+    0.21,
+    0.37
+   ],
+   "move": [
+    0.12,
+    0.32,
+    0.75
+   ],
+   "cancel": 0.43,
+   "free": 0.6
+  },
+  {
+   "name": "light3",
+   "length": 1.1,
    "loop": false,
    "active": [
     0.34,
     0.5
    ],
    "move": [
-    0.26,
-    0.46,
-    0.75
-   ],
-   "cancel": 0.56,
-   "free": 0.74
-  },
-  {
-   "name": "light2",
-   "length": 0.95,
-   "loop": false,
-   "active": [
-    0.31,
-    0.47
-   ],
-   "move": [
     0.22,
-    0.42,
-    0.65
+    0.46,
+    0.95
    ],
-   "cancel": 0.54,
-   "free": 0.74
+   "cancel": 0.68,
+   "free": 0.84
   },
   {
-   "name": "light3",
-   "length": 1.2,
+   "name": "counter",
+   "length": 0.98,
    "loop": false,
    "active": [
-    0.44,
-    0.6
+    0.17,
+    0.36
    ],
    "move": [
-    0.34,
-    0.56,
-    0.85
+    0.04,
+    0.28,
+    1.15
    ],
-   "cancel": 0.84,
-   "free": 0.98
+   "iframes": [
+    0,
+    0.3
+   ],
+   "cancel": 0.62,
+   "free": 0.74
   },
   {
    "name": "heavy_charge",
@@ -136,8 +156,8 @@
     0.28,
     1.25
    ],
-   "cancel": 0.95,
-   "free": 1.05
+   "cancel": 0.8,
+   "free": 0.95
   },
   {
    "name": "roll",

@@ -12,7 +12,7 @@ public class Game : MonoBehaviour
     void Awake()
     {
         Shader.SetGlobalColor("_AmbSky", ambSky); Shader.SetGlobalColor("_AmbSide", ambSide); Shader.SetGlobalColor("_AmbGround", ambGround);
-        Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; hero.foe = mason; hero.rig = rig; hero.view = rig.transform; mason.hero = hero; mason.rig = rig; rig.hero = hero; rig.foe = mason; gateShut = gate.position;
+        Time.maximumDeltaTime = .05f; Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; hero.foe = mason; hero.rig = rig; hero.view = rig.transform; mason.hero = hero; mason.rig = rig; rig.hero = hero; rig.foe = mason; gateShut = gate.position;
         Bot.Setup(this); Stats.Begin(this); sound.Init(speaker.position); mason.Happened += On; state = seenTitle || bot ? State.Play : State.Title; seenTitle = true; Sound.Mood(.34f, 1, 0); Cursor.lockState = bot ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = false;
     }
 
@@ -31,14 +31,14 @@ public class Game : MonoBehaviour
         {
             if (pad.pause) Pause(false); var k = Keyboard.current; var g = Gamepad.current;
             if (k != null && k.minusKey.wasPressedThisFrame || g != null && g.dpad.down.wasPressedThisFrame) Sound.Master -= .1f; if (k != null && k.equalsKey.wasPressedThisFrame || g != null && g.dpad.up.wasPressedThisFrame) Sound.Master += .1f;
-            if (k != null && k.tKey.wasPressedThisFrame || g != null && g.buttonNorth.wasPressedThisFrame) { Pause(false); Again(false); return; }
+            if (k != null && k.tKey.wasPressedThisFrame || g != null && g.buttonNorth.wasPressedThisFrame) { Pause(false); Again(mason.awake && !mason.Ending); return; }
             if (k != null && k.xKey.wasPressedThisFrame || g != null && g.selectButton.wasPressedThisFrame) { Application.Quit(); return; }
             hud.Card("Paused", PauseText(), 1); hud.Veil(.72f); return;
         }
-        if (pad.pause && (state == State.Play || state == State.Title)) { Pause(true); return; }
+        if (pad.pause && state != State.Lost) { Pause(true); return; }
         if (state == State.Title)
         {
-            hud.Veil(Mathf.Lerp(1, .70f, since / 1.5f)); hud.Card("The Mason", TitleText(), Mathf.Clamp01(since - .3f)); if (pad.any && since > .6f) { state = State.Play; since = 0; }
+            hud.Veil(Mathf.Lerp(1, .70f, since / 1.5f)); hud.Card("The Mason", TitleText(), Mathf.Clamp01(since - .3f)); if (pad.any && since > .6f) { state = State.Play; since = 0; Pad.Eat(); }
             pad = new Pad();
         }
         else if (state == State.Play)
@@ -46,7 +46,7 @@ public class Game : MonoBehaviour
             if (!mason.Gone && mason.awake && !hero.Dead) time += dt; hud.Veil(Mathf.Clamp01(1 - since * 1.4f) * (tries > 1 ? 1 : .55f)); hud.Card("", "", 0);
             if (hero.Dead) { state = State.Lost; since = 0; Stats.End("lost"); Sound.Mood(0, .35f, 0); Sound.At("lost", hero.Pos, .7f); if (bot) bot.Note("lost"); }
         }
-        else if (state == State.Lost) { pad.move = Vector2.zero; float a = Mathf.Clamp01((since - 1.6f) / 1.2f); hud.Veil(a * .8f); hud.Card("You fell", $"The Mason goes back to its paving.\n\n{K("Space", "A")}  Try again", a); if (since > 1.8f && (pad.any || pad.roll)) { Again(true); return; } }
+        else if (state == State.Lost) { pad.move = Vector2.zero; float a = Mathf.Clamp01((since - 1.6f) / 1.2f); hud.Veil(a * .8f); hud.Card("You fell", $"{Tips[(tries - 1) % Tips.Length]}\n\n{K("Space", "A")}  Try again", a); if (since > 1.8f && (pad.any || pad.roll)) { Again(true); return; } }
         else if (state == State.Won)
         {
             gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 3.6f, dt * .7f); float a = Mathf.Clamp01((since - 1.5f) / 1.5f) * Mathf.Clamp01((16 - since) / 2); hud.Veil(a * .74f);
@@ -56,20 +56,26 @@ public class Game : MonoBehaviour
         hud.Tick(hero, mason, mason.awake && !mason.Gone, state == State.Play, Line(dt), dt);
     }
 
+    static readonly string[] Tips =
+    {
+        "The Mason goes back to its paving.", "A swing right after a well-timed roll hits harder.", "Its hammer wedges in the stone stacks. So does the Mason.", "It rushes anyone who stops to drink.", "Sometimes it holds a swing back. Roll when the hammer moves."
+    };
+
     public string PauseText() => $"{K("Esc", "Start")}  Continue        {K("T", "Y")}  Start again        {K("X", "Back")}  Quit\nVolume  {Mathf.RoundToInt(Sound.Master * 100)}%        {K("-  and  =", "D-pad down and up")}\n\n{Controls()}";
     public string TitleText() => $"{Controls()}\n\n{K("Press any key", "Press any button")}";
 
     string Line(float dt)
     {
+        if (state == State.Won && since > 16) return $"{K("T", "Y")}  Fight again        {K("Esc", "Start")}  Menu";
         if (state != State.Play) return ""; if (hero.CanUnbolt) return $"{K("E", "A")}  Put the wrench on the bolt"; if (mason.Loose) return "It has buckled. Get in front of it.";
         if (mason.awake && !hero.locked && !mason.Ending && (lockHint -= dt) > 0) return $"{K("Q", "Right stick")}  Lock on"; return "";
     }
     string K(string key, string pad) => $"<color=#8FC9B6>{(usingPad ? pad : key)}</color>";
-    string Controls() => usingPad ? "<color=#8FC9B6>Left stick</color>  Move          <color=#8FC9B6>Right stick click</color>  Lock on\n<color=#8FC9B6>B</color>  Roll          <color=#8FC9B6>Hold B</color>  Sprint          <color=#8FC9B6>X</color>  Drink tonic\n<color=#8FC9B6>RB</color>  Light swing          <color=#8FC9B6>RT</color>  Heavy swing, hold to charge\n<color=#8FC9B6>LB</color>  Block          Tap LB just before a hit  Perfect block"
-        : "<color=#8FC9B6>WASD</color>  Move          <color=#8FC9B6>Q</color>  Lock on          <color=#8FC9B6>R</color>  Drink tonic\n<color=#8FC9B6>Space</color>  Roll          <color=#8FC9B6>Shift</color>  Sprint\n<color=#8FC9B6>Left mouse</color>  Light swing          <color=#8FC9B6>F</color>  Heavy swing, hold to charge\n<color=#8FC9B6>Right mouse</color>  Block          Tap it just before a hit  Perfect block";
+    string Controls() => usingPad ? "<color=#8FC9B6>Left stick</color>  Move          <color=#8FC9B6>Right stick click</color>  Lock on\n<color=#8FC9B6>B</color>  Roll          <color=#8FC9B6>Hold B</color>  Sprint          <color=#8FC9B6>X</color>  Drink tonic\n<color=#8FC9B6>RB</color>  Light swing          <color=#8FC9B6>RT</color>  Heavy swing, hold to charge\n<color=#8FC9B6>LB</color>  Block          Tap LB just before a hit  Perfect block\nLast-moment roll or perfect block, then <color=#8FC9B6>RB</color>  Counter"
+        : "<color=#8FC9B6>WASD</color>  Move          <color=#8FC9B6>Q</color>  Lock on          <color=#8FC9B6>R</color>  Drink tonic\n<color=#8FC9B6>Space</color>  Roll          <color=#8FC9B6>Shift</color>  Sprint\n<color=#8FC9B6>Left mouse</color>  Light swing          <color=#8FC9B6>F</color>  Heavy swing, hold to charge\n<color=#8FC9B6>Right mouse</color>  Block          Tap it just before a hit  Perfect block\nLast-moment roll or perfect block, then <color=#8FC9B6>Left mouse</color>  Counter";
 
     State before; void Pause(bool on) { if (on) { before = state; Stats.Paused(); } state = on ? State.Paused : before; Time.timeScale = on ? 0 : 1; AudioListener.pause = on; if (!on) { hud.Veil(0); hud.Card("", "", 0); } }
     void OnApplicationQuit() => Stats.End("quit");
-    void Again(bool lost) { Stats.End("restarted"); tries = lost ? tries + 1 : 1; Time.timeScale = 1; AudioListener.pause = false; SceneManager.LoadScene(0); }
+    void Again(bool lost) { Stats.End("restarted"); Pad.Eat(); tries = lost ? tries + 1 : 1; Time.timeScale = 1; AudioListener.pause = false; SceneManager.LoadScene(0); }
     void OnApplicationFocus(bool f) { if (bot) return; if (f) Cursor.lockState = CursorLockMode.Locked; else if (state == State.Play && !Application.isEditor) Pause(true); }
 }

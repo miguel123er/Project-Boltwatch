@@ -13,26 +13,26 @@ public static class Stats
     public class Fight
     {
         public string version, started, player, result, lostTo = ""; public int session, fight, attempt; public bool controller;
-        public float seconds, secondsBeforeFight, secondsToFirstPull = -1, heroHealth, masonHealth; public int masonPhase, tonicsLeft, rolls, heals, buckles, pulls, missedPulls, outOfStamina, pauses;
+        public float seconds, secondsBeforeFight, secondsToFirstPull = -1, heroHealth, masonHealth; public int masonPhase, tonicsLeft, rolls, heals, buckles, pulls, missedPulls, outOfStamina, pauses, counters, baits;
         public float lockedOnShare, sprintShare, blockShare, lowStaminaShare, averageDistance, framesPerSecond, slowestFrameMs; public int slowFrames;
         public List<Blow> mason = new List<Blow>(); public List<Swing> hero = new List<Swing>(); public List<string> log = new List<string>();
     }
 
     static readonly int session = (int)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() % 100000000); static int count;
-    static Fight f; static Game g; static Blow open; static string outcome; static float locked, sprint, block, low, far, real; static int frames; static bool saved = true;
+    static Fight f; static Game g; static Blow open; static string outcome; static float locked, sprint, block, low, far, real, clock; static int frames; static bool saved = true;
     public static string Folder;      // the test bot sets its own
 
     public static void Begin(Game game)
     {
         End("left"); g = game; f = new Fight { version = Application.version, session = session, started = DateTime.Now.ToString("s", CultureInfo.InvariantCulture), player = Bot.Style ?? "human", attempt = Game.tries };
-        open = null; locked = sprint = block = low = far = real = 0; frames = 0; saved = false;
+        open = null; locked = sprint = block = low = far = real = clock = 0; frames = 0; saved = false;
     }
 
     /// Called once per frame of play.
     public static void Tick(Pad pad, float dt, float frame)
     {
         if (saved) return; if (pad.usingPad) f.controller = true; var h = g.hero; var m = g.mason;
-        if (!m.awake) { f.secondsBeforeFight += dt; return; } if (m.Ending) return;
+        if (!m.awake) { f.secondsBeforeFight += dt; return; } if (m.Ending) return; clock += dt;
         if (h.locked) locked += dt; if (h.Sprinting) sprint += dt; if (h.Blocking) block += dt; if (h.stamina < 15) low += dt; var d = m.Pos - h.Pos; d.y = 0; far += d.magnitude * dt;
         frames++; real += frame; f.slowestFrameMs = Mathf.Max(f.slowestFrameMs, frame * 1000); if (frame > 1 / 30f) f.slowFrames++;
     }
@@ -65,18 +65,18 @@ public static class Stats
     public static void Tired() { if (!saved) f.outOfStamina++; }
     public static void Paused() { if (!saved) f.pauses++; }
 
-    /// Turning points: awake, loose, unbolt, recovered, final.
+    /// Turning points: awake, loose, unbolt, recovered, final, stuck, crash.
     public static void Note(string e)
     {
-        if (saved) return; if (e == "loose") { Close("interrupted"); f.buckles++; } if (e == "unbolt" || e == "final") { f.pulls++; if (f.secondsToFirstPull < 0) f.secondsToFirstPull = g.time; } if (e == "recovered") f.missedPulls++; Log(e);
+        if (saved) return; if (e == "loose") { Close("interrupted"); f.buckles++; } if (e == "unbolt" || e == "final") { f.pulls++; if (f.secondsToFirstPull < 0) f.secondsToFirstPull = g.time; } if (e == "recovered") f.missedPulls++; if (e == "stuck" || e == "crash") f.baits++; Log(e);
     }
 
     /// Writes the fight. Anything that never started is not worth a line.
     public static void End(string result)
     {
         if (saved || f == null) return; if (!g || !g.mason || !g.mason.awake) { saved = true; return; }
-        Close("interrupted"); Log(result); saved = true; var h = g.hero; float t = Mathf.Max(.01f, g.time), r = Mathf.Max(.01f, real);
-        f.fight = ++count; f.result = result; f.seconds = g.time; f.heroHealth = Mathf.Max(0, h.health); f.masonHealth = g.mason.Ending ? 0 : g.mason.health; f.masonPhase = g.mason.phase; f.tonicsLeft = h.flasks; f.rolls = h.rolls;
+        Close("interrupted"); Log(result); saved = true; var h = g.hero; float t = Mathf.Max(.01f, clock), r = Mathf.Max(.01f, real);
+        f.fight = ++count; f.result = result; f.seconds = g.time; f.heroHealth = Mathf.Max(0, h.health); f.masonHealth = g.mason.Ending ? 0 : g.mason.health; f.masonPhase = g.mason.phase; f.tonicsLeft = h.flasks; f.rolls = h.rolls; f.counters = h.counters;
         f.lockedOnShare = locked / t; f.sprintShare = sprint / t; f.blockShare = block / t; f.lowStaminaShare = low / t; f.averageDistance = far / t; f.framesPerSecond = frames / r;
         var line = JsonUtility.ToJson(f) + "\n"; if (Folder != null) { Write(Folder, line); return; }
         if (!Write(Path.Combine(Path.GetDirectoryName(Application.dataPath), "Play stats"), line)) Write(Path.Combine(Application.persistentDataPath, "Play stats"), line);

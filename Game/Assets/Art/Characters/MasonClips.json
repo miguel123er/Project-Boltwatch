@@ -141,6 +141,23 @@
    "free": 1.1
   },
   {
+   "name": "stuck",
+   "length": 3.0,
+   "loop": false,
+   "free": 2.65
+  },
+  {
+   "name": "crash",
+   "length": 2.8,
+   "loop": false,
+   "move": [
+    0.1,
+    0.5,
+    -1.0
+   ],
+   "free": 2.4
+  },
+  {
    "name": "flinch",
    "length": 0.55,
    "loop": false

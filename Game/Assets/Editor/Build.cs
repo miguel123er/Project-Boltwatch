@@ -41,7 +41,7 @@ public static class Build
         s.ApplyModifiedPropertiesWithoutUndo(); GraphicsSettings.defaultRenderPipeline = rp; for (int i = 0; i < QualitySettings.names.Length; i++) { QualitySettings.SetQualityLevel(i, false); QualitySettings.renderPipeline = rp; }
     }
 
-    static readonly Dictionary<string, Color> Plain = new Dictionary<string, Color> { { "pupil", new Color(.03f, .028f, .026f) }, { "eye", new Color(.03f, .10f, .05f) }, { "core", new Color(.16f, .03f, .03f) }, { "lamp", new Color(.62f, .68f, .62f) }, { "col", Color.magenta }, { "eyewhite", new Color(.75f, .74f, .70f) }, { "mouth", new Color(.44f, .29f, .27f) } };
+    static readonly Dictionary<string, Color> Plain = new Dictionary<string, Color> { { "pupil", new Color(.03f, .028f, .026f) }, { "eye", new Color(.03f, .10f, .05f) }, { "core", new Color(.16f, .03f, .03f) }, { "lamp", new Color(.62f, .68f, .62f) }, { "lamp_dead", new Color(.17f, .19f, .17f) }, { "col", Color.magenta }, { "eyewhite", new Color(.75f, .74f, .70f) }, { "mouth", new Color(.44f, .29f, .27f) } };
 
     // Character paints that carry baked contact shadow
     static readonly HashSet<string> Skin = new HashSet<string> { "enamel", "patina", "steel", "steel_rust", "limestone_plain", "rust", "cloth_coat", "cloth_trousers", "leather", "skin", "hair", "rag" };
@@ -52,7 +52,7 @@ public static class Build
         foreach (var n in names)
         {
             var m = new Material(sh) { name = n }; if (Plain.TryGetValue(n, out var c)) m.SetColor("_Color", c); else m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/" + n + ".png"));
-            if (n == "emblem" || n.StartsWith("moss_decal")) { m.SetFloat("_Cutoff", .5f); m.renderQueue = 2450; } if (n == "lamp") m.SetColor("_Emission", new Color(.75f, .95f, .88f) * .9f); if (n == "eye") m.SetColor("_Emission", new Color(.005f, 1, .045f) * 1.25f); if (Skin.Contains(n)) Save(new Material(m) { name = n + "_worn" }, n + "_worn.mat").SetFloat("_Baked", 1); all[n] = Save(m, n + ".mat");
+            if (n == "emblem" || n.Contains("decal") || n.StartsWith("ivy") || n == "fern") { m.SetFloat("_Cutoff", .5f); m.renderQueue = 2450; if (!n.Contains("decal") && n != "emblem") m.SetFloat("_Cull", 0); } if (n == "lamp") m.SetColor("_Emission", new Color(.75f, .95f, .88f) * .9f); if (n == "eye") m.SetColor("_Emission", new Color(.005f, 1, .045f) * 1.25f); if (Skin.Contains(n)) Save(new Material(m) { name = n + "_worn" }, n + "_worn.mat").SetFloat("_Baked", 1); all[n] = Save(m, n + ".mat");
         }
         var w = new Material(Shader.Find("Boltwatch/Water")) { name = "water" }; all["water"] = Save(w, "water.mat"); return all;
     }
@@ -97,6 +97,8 @@ public static class Build
 
     static Light Lamp(string n, Vector3 at, Color c, float power, float range) { var l = new GameObject(n).AddComponent<Light>(); l.type = LightType.Point; l.transform.position = at; l.color = c; l.intensity = power; l.range = range; l.shadows = LightShadows.None; return l; }
 
+    static GameObject Part(GameObject hall, string name) { var t = hall.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == name); if (!t) throw new Exception("Missing in the hall: " + name); return t.gameObject; }
+
     static void Scene()
     {
         AssetDatabase.DeleteAsset(Gen + "Fight.unity"); var mats = Materials(); foreach (var p in new[] { World, Who + "Hero.fbx", Who + "Mason.fbx" }) Remap(p, mats);
@@ -105,26 +107,36 @@ public static class Build
         foreach (var r in hall.GetComponentsInChildren<MeshRenderer>())
         {
             var g = r.gameObject; if (g.name.StartsWith("COL_")) { g.layer = Solid; g.AddComponent<MeshCollider>().sharedMesh = g.GetComponent<MeshFilter>().sharedMesh; UnityEngine.Object.DestroyImmediate(r); continue; } if (g.name == "Gate") gate = g.transform;
-            if (g.name == "Water") { r.shadowCastingMode = ShadowCastingMode.Off; continue; } if (g.name == "Decals") { r.shadowCastingMode = ShadowCastingMode.Off; continue; }
+            if (g.name == "Water") { r.shadowCastingMode = ShadowCastingMode.Off; continue; } if (g.name == "Decals" || g.name == "Growth") { r.shadowCastingMode = ShadowCastingMode.Off; continue; }
             r.sharedMaterials = r.sharedMaterials.Select(m => { if (!m) throw new Exception("Missing material on " + g.name); if (!baked.TryGetValue(m, out var b)) { b = new Material(m) { name = m.name + "_hall" }; b.SetFloat("_Baked", 1); baked[m] = Save(b, b.name + ".mat"); } return b; }).ToArray();
         }
-        foreach (var (a, r) in new[] { (28f, 8.5f), (-30f, 8.6f), (160f, 8.7f) }) { var g = new GameObject("Stack edge") { layer = Solid }; var q = Quaternion.Euler(0, a, 0); g.transform.SetPositionAndRotation(q * new Vector3(0, .9f, r), q); g.AddComponent<BoxCollider>().size = new Vector3(1.1f, 1.8f, 1.1f); }      // too tall to step onto
+        int nth = 0; foreach (var (a, r) in new[] { (28f, 7.5f), (-34f, 7.6f), (163f, 7.5f) })      // the same places as in hall.py; edges too tall to step onto
+        {
+            var g = new GameObject("Stack edge") { layer = Solid }; var q = Quaternion.Euler(0, a, 0); g.transform.SetPositionAndRotation(q * new Vector3(0, .9f, r), q); var box = g.AddComponent<BoxCollider>(); box.size = new Vector3(1.1f, 1.8f, 1.1f);
+            var s = g.AddComponent<Stack>(); s.edge = box; s.whole = Part(hall, "Stack_" + nth); s.broken = Part(hall, "Rubble_" + nth); nth++;
+        }
         if (!gate) throw new Exception("No gate in the hall");
 
-        var down = -new Vector3(.38f, 1, .15f).normalized; var sun = new GameObject("Daylight").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.rotation = Quaternion.LookRotation(down); sun.color = new Color(1, .945f, .84f); sun.intensity = 1.9f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 1; sun.shadowBias = .03f; sun.shadowNormalBias = .3f;
-        foreach (float a in new[] { 45f, 135f, 225f, 315f }) Lamp("Wall lamps", Quaternion.Euler(0, a, 0) * new Vector3(0, 2.7f, 10.3f), new Color(.84f, .92f, .88f), 2.1f, 7.5f);
+        var down = -new Vector3(.38f, 1, .15f).normalized; var sun = new GameObject("Daylight").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.rotation = Quaternion.LookRotation(down); sun.color = new Color(1, .945f, .84f); sun.intensity = 1.75f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 1; sun.shadowBias = .03f; sun.shadowNormalBias = .3f;
+        // Two lamps still work and one is failing; the other five are dead
+        foreach (var (a, x, power) in new[] { (45f, -3.4f, 1.7f), (225f, 3.4f, 1.7f), (135f, 3.4f, 1.9f) })
+        {
+            var l = Lamp("Wall lamp", Quaternion.Euler(0, a, 0) * new Vector3(x, 2.7f, 10.7f), new Color(.80f, .94f, .88f), power, 7); if (a == 135) { var k = l.gameObject.AddComponent<Flicker>(); k.lamp = l; k.tube = Part(hall, "Tube").GetComponent<Renderer>(); }
+        }
+        // Torn cables that still spark: the same three places as in hall.py
+        foreach (var (a, x) in new[] { (45f, 2.9f), (225f, -2f), (270f, 1.5f) }) { var l = Lamp("Torn cable", Quaternion.Euler(0, a, 0) * new Vector3(x, 2.5f, 11.2f), new Color(1, .74f, .42f), 0, 5); l.gameObject.AddComponent<Sparker>().glow = l; }
         var shaft = new GameObject("Shaft"); shaft.AddComponent<MeshFilter>().sharedMesh = Shaft(down); var sr = shaft.AddComponent<MeshRenderer>(); sr.sharedMaterial = Effect("Shaft_light", null, new Color(.93f, .95f, .84f, .085f), true, true); sr.shadowCastingMode = ShadowCastingMode.Off;
-        RenderSettings.skybox = Save(new Material(Shader.Find("Boltwatch/Sky")), "Sky.mat"); RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogColor = new Color(.20f, .27f, .27f); RenderSettings.fogDensity = .017f; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.sun = sun;
+        RenderSettings.skybox = Save(new Material(Shader.Find("Boltwatch/Sky")), "Sky.mat"); RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogColor = new Color(.105f, .15f, .155f); RenderSettings.fogDensity = .021f; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.sun = sun;
 
         var dot = new Texture2D(8, 8, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = "Puff" }; for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) { float d = new Vector2(x - 3.5f, y - 3.5f).magnitude; dot.SetPixel(x, y, new Color(1, 1, 1, d < 2.4f ? 1 : d < 3.4f ? .6f : d < 4.1f ? .25f : 0)); } dot.Apply(); Save(dot, "Puff.asset");
         var fx = new GameObject("Effects").AddComponent<FX>(); fx.soft = Effect("Soft", dot, new Color(1, 1, 1, .75f), false); fx.pixel = Effect("Pixel", null, Color.white, false);
-        var mason = Spawn<Mason>("Mason", Vector3.zero, 18, 1.1f, 3.0f, Controller("Mason"), 520); var hero = Spawn<Hero>("Hero", new Vector3(0, .03f, -8.9f), 0, .30f, 1.68f, Controller("Hero"), 100); mason.leash = new GameObject("Centre").transform; foreach (var r in mason.GetComponentsInChildren<Renderer>()) { if (r.name == "ChestPlate") mason.plate = r; if (r.name == "Emblem") mason.emblem = r; } if (!mason.plate || !mason.emblem) throw new Exception("Mason's chest plate or emblem is missing");
+        var mason = Spawn<Mason>("Mason", Vector3.zero, 18, 1.1f, 3.0f, Controller("Mason"), 640); var hero = Spawn<Hero>("Hero", new Vector3(0, .03f, -8.9f), 0, .30f, 1.68f, Controller("Hero"), 100); mason.leash = new GameObject("Centre").transform; foreach (var r in mason.GetComponentsInChildren<Renderer>()) { if (r.name == "ChestPlate") mason.plate = r; if (r.name == "Emblem") mason.emblem = r; } if (!mason.plate || !mason.emblem) throw new Exception("Mason's chest plate or emblem is missing");
 
         var cam = new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>(); cam.nearClipPlane = .08f; cam.farClipPlane = 120; cam.allowHDR = true; cam.gameObject.AddComponent<AudioListener>(); cam.GetUniversalAdditionalCameraData().renderPostProcessing = true; cam.transform.position = new Vector3(0, 2, -11); var rig = cam.gameObject.AddComponent<Rig>(); rig.cam = cam;
         var prof = Save(ScriptableObject.CreateInstance<VolumeProfile>(), "Look.asset"); T Add<T>() where T : VolumeComponent { var c = prof.Add<T>(true); AssetDatabase.AddObjectToAsset(c, prof); return c; }
-        Add<Tonemapping>().mode.value = TonemappingMode.Neutral; var bl = Add<Bloom>(); bl.intensity.value = .35f; bl.threshold.value = 1.05f; bl.scatter.value = .6f; var vg = Add<Vignette>(); vg.intensity.value = .25f; vg.smoothness.value = .45f; var ca = Add<ColorAdjustments>(); ca.postExposure.value = .15f; ca.contrast.value = 8; ca.saturation.value = 4; EditorUtility.SetDirty(prof); var vol = new GameObject("Look").AddComponent<Volume>(); vol.isGlobal = true; vol.sharedProfile = prof;
+        Add<Tonemapping>().mode.value = TonemappingMode.Neutral; var bl = Add<Bloom>(); bl.intensity.value = .35f; bl.threshold.value = 1.05f; bl.scatter.value = .6f; var vg = Add<Vignette>(); vg.intensity.value = .31f; vg.smoothness.value = .45f; var ca = Add<ColorAdjustments>(); ca.postExposure.value = .05f; ca.contrast.value = 12; ca.saturation.value = 4; EditorUtility.SetDirty(prof); var vol = new GameObject("Look").AddComponent<Volume>(); vol.isGlobal = true; vol.sharedProfile = prof;
 
-        var game = new GameObject("Game").AddComponent<Game>(); game.hero = hero; game.mason = mason; game.rig = rig; game.gate = gate; game.sound = new GameObject("Sound").AddComponent<Sound>(); game.hud = new GameObject("Interface", typeof(RectTransform)).AddComponent<Hud>(); game.hud.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/Jersey15.ttf"); var sp = new GameObject("Speaker").transform; sp.position = Quaternion.Euler(0, 135, 0) * new Vector3(0, 4.5f, 11); game.speaker = sp; game.ambSky = new Color(.31f, .37f, .38f); game.ambSide = new Color(.25f, .285f, .28f); game.ambGround = new Color(.23f, .215f, .175f);
+        var game = new GameObject("Game").AddComponent<Game>(); game.hero = hero; game.mason = mason; game.rig = rig; game.gate = gate; game.sound = new GameObject("Sound").AddComponent<Sound>(); game.hud = new GameObject("Interface", typeof(RectTransform)).AddComponent<Hud>(); game.hud.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/Jersey15.ttf"); var sp = new GameObject("Speaker").transform; sp.position = Quaternion.Euler(0, 135, 0) * new Vector3(0, 4.5f, 11); game.speaker = sp; game.ambSky = new Color(.165f, .205f, .215f); game.ambSide = new Color(.135f, .16f, .165f); game.ambGround = new Color(.125f, .12f, .10f);
         EditorSceneManager.SaveScene(scene, Gen + "Fight.unity"); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Gen + "Fight.unity", true) }; AssetDatabase.SaveAssets(); Debug.Log("SCENE DONE");
     }
 

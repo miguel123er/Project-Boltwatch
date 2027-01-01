@@ -5,11 +5,11 @@ using UnityEngine;
 /// Import rules: crisp pixel paint, and characters whose clips follow the timing file beside them.
 public class Imports : AssetPostprocessor
 {
-    public override uint GetVersion() => 3;
+    public override uint GetVersion() => 4;
     void OnPreprocessTexture()
     {
         var t = (TextureImporter)assetImporter; t.textureType = TextureImporterType.Default; t.filterMode = FilterMode.Point; t.textureCompression = TextureImporterCompression.Uncompressed; t.mipmapEnabled = true; t.wrapMode = TextureWrapMode.Repeat; t.alphaIsTransparency = true; t.npotScale = TextureImporterNPOTScale.None; t.anisoLevel = 4;
-        if (assetPath.Contains("emblem") || assetPath.Contains("decal")) { t.wrapMode = TextureWrapMode.Clamp; t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .5f; }
+        if (assetPath.Contains("emblem") || assetPath.Contains("decal") || assetPath.Contains("ivy") || assetPath.Contains("fern")) { t.wrapMode = TextureWrapMode.Clamp; t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .5f; }
     }
     void OnPreprocessModel()
     {

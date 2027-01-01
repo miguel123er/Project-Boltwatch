@@ -107,3 +107,10 @@ for b in range(16):
     if b % 2: p.append(((b + .5) * BP, .35, burst(.14, 300, 1500, .002, .03)))
 for s, m in ((0, 36), (4, 36), (8, 34), (12, 31)): t = T(4 * BP); p.append((s * BP, .32, filt(sum(np.sin(2 * np.pi * hz(m) * k * t + .3 * np.sin(2 * np.pi * .7 * t)) / k for k in range(1, 7)), 30, 420) * np.sin(np.pi * t / t[-1]) ** .8)); p.append(((s + 2) * BP, .10, vibe(m + 27, 2.4)))
 x = hall(mix(*p), .45, 2); save('pulse', loopify(np.concatenate([x, np.zeros(max(0, 2 * L - len(x)))]), L), .7, True)
+
+# 0.3: what the wrench hits, the counter cue, breaking stone and torn cables
+save('hit_plate', hall(mix((0, 1.2, metal(355, .8, PLATE, .17)), (0, 1.5, burst(.10, 1200, 6500, .0005, .014)), (0, 2.6, thump(175, 62, .3, .07)), (.015, .35, metal(1240, .5, BAR, .09))), .22), .9)
+save('hit_core', hall(mix((0, 1.6, burst(.16, 300, 2600, .001, .035)), (0, 2.8, thump(210, 48, .4, .09)), (.01, .8, metal(760, .7, BELL, .16)), (.02, .9, burst(.5, 2600, 9000, .01, .12))), .25), .92)
+save('glint', hall(mix((0, 1, metal(1568, .9, BAR, .22, .55)), (.05, .7, metal(2349, .8, BAR, .20, .5))), .4), .45)
+save('crack', hall(mix((0, 4, thump(110, 32, .8, .18)), (0, 2.4, burst(.35, 250, 3200, .001, .07)), *[(at, .8, burst(.09, 500, 3600, .001, .016)) for at in rng.uniform(.02, .75, 18)]), .32), .96)
+t = T(.5); gate_ = np.repeat(rng.random(50) > .42, int(.01 * SR))[:len(t)]; save('zap', filt((np.sign(np.sin(2 * np.pi * 100 * t)) * .5 + noise(.5)) * gate_, 900, 8000) * env(t, .002, .13), .55)

@@ -10,18 +10,19 @@ public class Mason : Actor
     [HideInInspector] public Hero hero; [HideInInspector] public Rig rig; [HideInInspector] public bool awake;
     public System.Action<string> Happened;
 
-    enum Mind { Work, Notice, Stalk, Attack, Charge, Stagger, Kneel, Opened, Dying, Dead }
-    Mind mind; float wait, kneelT, strainRest, circle, chargeT, hugT, stepT, chargeHit; bool struck, finalPull, fromHalf; Vector3 lastTip, lastGrip; Vector2 loco;
+    enum Mind { Work, Notice, Stalk, Attack, Charge, Stuck, Stagger, Kneel, Opened, Dying, Dead }
+    Mind mind; float wait, kneelT, strainRest, circle, chargeT, hugT, stepT, chargeHit; bool struck, finalPull, fromHalf, sawTonic; int chain; float hold, awayT, tonicT, lean, leanV, sparkT; Vector3 leanDir; Stack jam; Vector3 lastTip, lastGrip; Vector2 loco;
     Material eyes, core; float glow = 1, glowTo = 1; TrailRenderer trail; System.Random dice = new System.Random();
 
     public bool Loose => mind == Mind.Kneel || mind == Mind.Stagger && t > .75f;
     public bool Gone => mind == Mind.Dead;
     public bool Ending => mind == Mind.Dying || mind == Mind.Dead;
     public bool Attacking => mind == Mind.Attack || mind == Mind.Charge;
-    public bool Recovering => mind == Mind.Attack && (cur.active.Length == 2 ? t > cur.active[1] + .05f : t > .3f);
+    public bool Recovering => mind == Mind.Stuck || mind == Mind.Attack && (cur.active.Length == 2 ? t > cur.active[1] + .05f : t > .3f);
     public bool Unblockable => cur != null && (cur.name.StartsWith("charge") || cur.name == "stomp");
     /// Seconds until the current attack can hurt, or -1.
-    public float Incoming => mind == Mind.Charge ? (cur.name == "charge" ? Mathf.Max(0, (Flat(hero.Pos - Pos).magnitude - 1.9f) / 6.4f) : 9) : mind == Mind.Attack && cur.active.Length == 2 && t < cur.active[1] ? Mathf.Max(0, cur.active[0] - t) / rate : -1;
+    public float Incoming => mind == Mind.Charge ? (cur.name == "charge" ? Mathf.Max(0, (Flat(hero.Pos - Pos).magnitude - 1.9f) / 7f) : 9) : mind == Mind.Attack && cur.active.Length == 2 && t < cur.active[1] ? Mathf.Max(0, cur.active[0] - t) / Speed + Mathf.Max(0, hold) : -1;
+    float Speed => phase == 2 ? 1.18f : 1.04f;
     public void Seed(int s) => dice = new System.Random(s);
     float Roll() => (float)dice.NextDouble();
     static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
@@ -57,18 +58,21 @@ public class Mason : Actor
         dt = Step(dt); if (dt <= 0) return;
         strainRest -= dt; if (strainRest <= 0 && !Loose) strain = Mathf.Max(0, strain - 5 * dt);
         var to = Flat(hero.Pos - Pos); float dist = to.magnitude, ang = Vector3.SignedAngle(transform.forward, to, Vector3.up); Vector3 planar = Vector3.zero;
-        hugT = dist < 2.1f || Mathf.Abs(ang) > 100 && dist < 3 ? hugT + dt : Mathf.Max(0, hugT - dt * 2);
+        awayT = dist > 4.2f ? awayT + dt : Mathf.Max(0, awayT - dt * 2); if (!hero.Drinking) { sawTonic = false; tonicT = 0; } else tonicT += dt;
+        if (phase == 2 && !Ending && (sparkT -= dt) < 0) { sparkT = Random.Range(.25f, 1.6f); FX.Arc(Bone("chest").position + transform.forward * .6f + Vector3.up * Random.Range(.2f, .7f), 9); if (Random.value < .4f) Sound.At("zap", Pos, .25f, Random.Range(.9f, 1.3f)); }
+        hugT = dist < 2.3f || Mathf.Abs(ang) > 100 && dist < 3 ? hugT + dt : Mathf.Max(0, hugT - dt * 2);
 
         switch (mind)
         {
             case Mind.Work:
                 if (t >= cur.length) { t -= cur.length; prevT = t - .001f; }
                 if (Crossed(cur.hits[0])) { Sound.At("tamp", Pos, .8f, Random.Range(.96f, 1.04f)); FX.Puff(Along("weapon", 1.5f), FX.Dust, 6, .8f); }
-                if (dist < 6.2f) Wake(); break;
+                if (dist < 6.2f && !hero.Dead) Wake(); break;
             case Mind.Notice: if (t > .45f) Turn(to, 150 * dt); if (Crossed(.55f)) { Sound.At("horn", Pos, .9f); glowTo = 2.4f; FX.Steam(this); rig.Shake(.15f); } if (t >= cur.length) Stalk(.25f); break;
             case Mind.Stalk: planar = Prowl(to, dist, ang, dt); break;
             case Mind.Attack: Swing(to, dist, dt); break;
             case Mind.Charge: planar = Barge(to, dist, dt); break;
+            case Mind.Stuck: if (Crossed(cur.name == "stuck" ? 2.16f : .36f)) { Sound.At(cur.name == "stuck" ? "pop" : "kneel", Pos, .8f); rig.Shake(.3f); } if (cur.name == "stuck") foreach (float h in Heaves) if (Crossed(h)) { Sound.At("servo", Pos, .8f, 1.2f); FX.Chips(Along("weapon", 1.5f), 4); } if (t >= cur.Free) Stalk(.15f); break;
             case Mind.Stagger: if (Crossed(.78f)) { Sound.At("kneel", Pos, 1); rig.Shake(.4f); FX.Puff(Pos + transform.forward * .4f, FX.Dust, 20, 2); } if (t >= cur.length) { mind = Mind.Kneel; Do("kneel", .15f); } break;
             case Mind.Kneel: kneelT -= dt; if (kneelT <= 0 && !finalPull) { strain = 0; Happened?.Invoke("recovered"); mind = Mind.Opened; Do("enrage", .3f); } break;
             case Mind.Opened:
@@ -88,12 +92,20 @@ public class Mason : Actor
     }
 
     public void Wake() { if (mind != Mind.Work) return; awake = true; mind = Mind.Notice; Do("notice", .25f); Happened?.Invoke("awake"); }
-    void Stalk(float w) { mind = Mind.Stalk; glowTo = 1; wait = w; circle = Roll() < .5f ? -1 : 1; loco = Vector2.zero; cur = null; rate = 1; anim.CrossFadeInFixedTime("Walk", .25f); }
+    void Stalk(float w) { mind = Mind.Stalk; glowTo = 1; wait = w; chain = 0; hold = 0; circle = Roll() < .5f ? -1 : 1; loco = Vector2.zero; cur = null; rate = 1; anim.CrossFadeInFixedTime("Walk", .25f); if (phase == 2 && health <= 1) CheckStrain(); }
 
     Vector3 Prowl(Vector3 to, float dist, float ang, float dt)
     {
-        wait -= dt; float pace = phase == 2 ? 1.25f : 1; Turn(to, 125 * pace * dt);
-        Vector3 dir = dist > 3.3f ? to.normalized : dist < 1.9f ? -to.normalized * .6f : Vector3.Cross(Vector3.up, to.normalized) * circle * .6f;
+        if (hero.Dead)
+        {
+            // Nobody left to stop: it walks back to the middle and picks up its work
+            var back = Flat(leash.position - Pos); if (back.magnitude < .5f) { mind = Mind.Work; Do("work", .5f); return Vector3.zero; } Turn(back, 110 * dt); bool facing = Vector3.Angle(transform.forward, back) < 40;
+            loco = Vector2.Lerp(loco, facing ? Vector2.up * 1.55f : Vector2.zero, 1 - Mathf.Exp(-4 * dt)); anim.SetFloat("X", facing ? 0 : .5f); anim.SetFloat("Z", loco.y); anim.SetFloat("Pace", 1); return transform.forward * loco.y;
+        }
+        wait -= dt; float pace = (phase == 2 ? 1.6f : 1.4f) + (dist > 5 ? .25f : 0); Turn(to, 125 * pace * dt);
+        // A tonic is an invitation
+        if (!sawTonic && tonicT > .10f) { sawTonic = true; if (Roll() < (phase == 2 ? .95f : .75f) && Mathf.Abs(ang) < 70) { Begin(dist > 3.4f ? "charge" : dist < 2.9f ? "jab" : "sweep"); return Vector3.zero; } }
+        Vector3 dir = dist > 2.9f ? to.normalized : dist < 1.8f ? -to.normalized * .6f : Vector3.Cross(Vector3.up, to.normalized) * circle * .6f;
         var v = Mathf.Abs(ang) > 70 ? Vector3.zero : dir * 1.55f * pace; var l = transform.InverseTransformDirection(v); loco = Vector2.Lerp(loco, new Vector2(l.x, l.z), 1 - Mathf.Exp(-5 * dt));
         // Stepping in place while it turns, so the feet never skate
         float shuffle = Mathf.Abs(ang) > 25 && loco.magnitude < .5f ? .5f : 0; anim.SetFloat("X", loco.x / pace + shuffle * Mathf.Sign(ang)); anim.SetFloat("Z", loco.y / pace); anim.SetFloat("Pace", pace);
@@ -106,23 +118,32 @@ public class Mason : Actor
     void Choose(float dist, float ang)
     {
         float a = Mathf.Abs(ang); string pick;
-        if (hugT > 2.0f && dist < 2.8f) { pick = "stomp"; hugT = 0; }
+        if (hugT > (phase == 2 ? .9f : 1.3f) && dist < 2.6f) { pick = "stomp"; hugT = 0; }
         else if (a > 75) return;                          // keeps turning rather than swinging at nothing
-        else if (dist > 5.4f) { if (Roll() < .65f) pick = "charge"; else { wait = .8f; return; } }
-        else if (dist > 4.3f) { if (Roll() < .25f) pick = "charge"; else { wait = .15f; return; } }
+        else if (dist > 5.4f || awayT > 1.4f) { if (awayT > 1.4f || Roll() < .8f) { pick = "charge"; awayT = 0; } else { wait = .4f; return; } }
+        else if (dist > 4.3f) { if (Roll() < .35f) pick = "charge"; else { wait = .15f; return; } }
         else
         {
-            float r = Roll(); pick = dist < 2.7f ? (r < .38f ? "jab" : r < .70f ? "sweep" : "slam") : (r < .50f ? "slam" : r < .88f ? "sweep" : "jab");
+            float r = Roll(); pick = dist < 2.1f ? (r < .46f ? "jab" : r < .86f ? "sweep" : "slam") : dist < 2.9f ? (r < .34f ? "jab" : r < .66f ? "sweep" : "slam") : (r < .50f ? "slam" : r < .88f ? "sweep" : "jab");
             if (pick == lastAttack && Roll() < .6f) pick = pick == "slam" ? "sweep" : pick == "sweep" ? "jab" : "slam";
         }
         Begin(pick);
     }
 
-    void Begin(string a)
+    /// Strings attacks together while the hero stays in reach. Each one still has its own full warning.
+    bool Chain(string pick) { if (chain >= (phase == 2 ? 3 : 2)) return false; int c = chain + 1; Begin(pick, .24f); chain = c; return true; }
+    string Follow(float dist, float ang)
     {
-        lastAttack = a; struck = false; Stats.Attack(a); glowTo = 3.2f; float speed = phase == 2 ? 1.14f : 1; push = Vector3.zero;
+        if (hero.Dead || dist > 4.3f || Mathf.Abs(ang) > 85 || Roll() > (phase == 2 ? .78f : .5f)) return null; float r = Roll();
+        if (cur.name == "jab") return r < .5f ? "sweep" : r < .78f ? "slam" : "jab"; if (cur.name == "backhand") return dist < 2.4f && r < .45f ? "stomp" : r < .7f ? "slam" : "jab";
+        if (cur.name == "sweep") return r < .5f ? "jab" : "slam"; if (cur.name == "stomp") return r < .6f ? "sweep" : "jab"; return phase == 2 && r < .45f ? "sweep" : null;
+    }
+
+    void Begin(string a, float fade = .2f)
+    {
+        lastAttack = a; struck = false; jam = null; Stats.Attack(a); glowTo = 3.2f; float speed = Speed; if (a != "jab" && a != "charge" && a != "stomp" && Roll() < (phase == 2 ? .42f : .28f)) hold = .26f + .26f * Roll(); else hold = 0; push = Vector3.zero;
         if (a == "charge") { mind = Mind.Charge; chargeT = 0; chargeHit = 0; Do("charge_start", .2f, speed); Sound.At("horn", Pos, .7f, 1.25f); FX.Steam(this); }
-        else { mind = Mind.Attack; Do(a, .2f, speed); Sound.At("servo", Pos, .8f, a == "jab" ? 1.3f : a == "slam" ? .85f : 1); }
+        else { mind = Mind.Attack; Do(a, fade, speed); Sound.At("servo", Pos, .8f, a == "jab" ? 1.3f : a == "slam" ? .85f : 1); }
     }
 
     protected override float MoveScale() => mind != Mind.Attack || cur.move[2] <= 0 ? 1 : Mathf.Clamp((Flat(hero.Pos - Pos).magnitude - 1.7f) / 1.6f, .15f, 1.25f);
@@ -130,33 +151,41 @@ public class Mason : Actor
     void Swing(Vector3 to, float dist, float dt)
     {
         // Follows you through the wind-up, then commits. That commitment is the opening.
-        bool blow = cur.active.Length == 2; float commit = blow ? cur.active[0] - (cur.name == "slam" ? .20f : .14f) : 0; if (t < commit) Turn(to, (cur.name == "backhand" ? 150 : 115) * rate * dt); else glowTo = 1.2f;
+        if (hold > 0 && t > cur.active[0] - (cur.name == "slam" ? .16f : .22f)) { hold -= dt; rate = .10f; if (hold <= 0) { rate = Speed; Sound.At("servo", Pos, .6f, 1.4f); } }      // sometimes it waits for you to flinch
+        bool blow = cur.active.Length == 2; float commit = blow ? cur.active[0] - (hold > 0 ? .05f : cur.name == "slam" ? .20f : .14f) : 0; if (t < commit) Turn(to, (cur.name == "backhand" ? 150 : 120) * Mathf.Max(rate, .5f) * dt); else glowTo = 1.2f;
         if (blow && Crossed(cur.active[0] - .04f)) Sound.At(cur.name == "jab" ? "whoosh_heavy" : "whoosh_big", Pos, .9f, cur.name == "slam" ? .9f : 1.05f);
+        // Its whole front comes down with the hammer, so its chest is no shelter
+        if (cur.name == "slam" && Crossed(1.24f) && !struck) { var l = transform.InverseTransformDirection(to); if (l.z > 0 && l.z < 2.15f && Mathf.Abs(l.x) < .8f) Deliver(40, 46, true, true, Pos); }
         if (Crossed(cur.impact))
         {
             bool slam = cur.name == "slam"; var at = slam ? Along("weapon", 1.5f) : Bone("foot.R").position; at.y = .05f; Sound.At("slam", at, 1, slam ? 1 : .85f); rig.Shake(slam ? .65f : .5f); FX.Puff(at, FX.Dust, slam ? 34 : 24, slam ? 2.6f : 3.2f); FX.Chips(at, slam ? 16 : 8);
-            float r = slam ? 1.55f : 2.5f; if (!struck && Flat(hero.Pos - at).magnitude < r) Deliver(slam ? 42 : 30, slam ? 55 : 0, slam, !slam, at);
+            float r = slam ? 1.55f : 2.5f; if (!struck && Flat(hero.Pos - at).magnitude < r) Deliver(slam ? 46 : 36, slam ? 58 : 0, slam, !slam, at); if (slam) { jam = Stack.Near(at, 1.25f); if (jam) { jam.Break(transform.forward); strain += 22; strainRest = 4; } }
         }
-        if (cur.name == "sweep" && t > 1.28f && dist < 4.4f && !backhandRolled) { backhandRolled = true; if (Roll() < (phase == 2 ? .85f : .5f)) { struck = false; glowTo = 3.2f; Stats.Attack("backhand"); Do("backhand", .10f, rate); Sound.At("servo", Pos, .7f, 1.15f); return; } }
+        if (mind != Mind.Attack) return;
+        if (cur.name == "sweep" && !hero.Dead && t > 1.28f && dist < 4.4f && !backhandRolled) { backhandRolled = true; if (Roll() < (phase == 2 ? .85f : .5f)) { struck = false; glowTo = 3.2f; Stats.Attack("backhand"); Do("backhand", .10f, rate); Sound.At("servo", Pos, .7f, 1.15f); return; } }
         if (blow && Crossed(cur.active[1] + .05f)) Stats.Over();
         if (t < .1f) backhandRolled = false;
-        if (t >= cur.Free) Stalk(phase == 2 ? .10f + Roll() * .40f : .30f + Roll() * .65f);
+        if (jam && cur.name == "slam" && t > 1.38f) { jam = null; mind = Mind.Stuck; Do("stuck", .08f); glowTo = .5f; FX.Steam(this); Happened?.Invoke("stuck"); CheckStrain(); return; }
+        if (Crossed(ChainAt(cur.name))) { var next = Follow(dist, Vector3.SignedAngle(transform.forward, to, Vector3.up)); if (next != null && Chain(next)) return; }
+        if (t >= cur.Free) Stalk(phase == 2 ? .05f + Roll() * .25f : .15f + Roll() * .40f);
     }
-    bool backhandRolled;
+    bool backhandRolled; static readonly float[] Heaves = { .62f, 1.22f }; static float ChainAt(string n) => n == "slam" ? 2.05f : n == "sweep" ? 1.5f : n == "backhand" ? 1.05f : n == "jab" ? .95f : 1.3f;
 
     Vector3 Barge(Vector3 to, float dist, float dt)
     {
         if (cur.name == "charge_start") { Turn(to, 130 * dt); if (t >= cur.length) { Do("charge", .08f, 1.05f); } return Vector3.zero; }
         if (cur.name == "charge")
         {
-            chargeT += dt; if (dist > 2.6f) Turn(to, 42 * dt); stepT += dt; if (stepT > .30f) { stepT = 0; Tread(); }
-            if (!struck && dist < 1.75f && Vector3.Dot(transform.forward, to.normalized) > .1f) Deliver(36, 0, false, true, Pos);
+            chargeT += dt; if (dist > 2.6f) Turn(to, 52 * dt); stepT += dt; if (stepT > .30f) { stepT = 0; Tread(); }
+            if (!struck && dist < 1.75f && Vector3.Dot(transform.forward, to.normalized) > .1f) Deliver(44, 0, false, true, Pos);
+            var wall = Stack.Near(Pos + transform.forward * .8f, 1.2f);
+            if (wall) { wall.Break(transform.forward); strain += 42; strainRest = 5; Stats.Over(); mind = Mind.Stuck; Do("crash", .05f); glowTo = .4f; rig.Shake(.9f); FX.Steam(this); Happened?.Invoke("crash"); CheckStrain(); return Vector3.zero; }
             bool edge = Flat(Pos - leash.position).magnitude > 8.1f && Vector3.Dot(transform.forward, Flat(Pos - leash.position)) > 0;
             if (edge && !struck) { strain += 14; strainRest = 3; Sound.At("slam", Pos, .8f, 1.1f); rig.Shake(.5f); FX.Puff(Pos + transform.forward, FX.Dust, 24, 2.4f); CheckStrain(); if (mind != Mind.Charge) return Vector3.zero; }
             if (edge || chargeT > 1.7f || struck && chargeT > .2f && (chargeHit += dt) > .25f || Vector3.Dot(transform.forward, to) < -1.2f) { Do("charge_end", .1f); Stats.Over(); Sound.At("skid", Pos, .8f); glowTo = 1; }
-            return transform.forward * 6.4f;
+            return transform.forward * 7f;
         }
-        if (t >= cur.Free) Stalk(.3f + Roll() * .5f); return transform.forward * Mathf.Lerp(4.5f, 0, t / .4f);
+        if (t >= cur.Free) Stalk(.1f + Roll() * .3f); return transform.forward * Mathf.Lerp(4.5f, 0, t / .4f);
     }
 
     void Deliver(float dmg, float weight, bool blockable, bool knock, Vector3 from)
@@ -175,24 +204,28 @@ public class Mason : Actor
             for (int i = 0; i <= 4 && !struck; i++)
             {
                 float k = i / 4f; Vector3 h0 = hero.Pos + Vector3.up * .3f, h1 = hero.Pos + Vector3.up * 1.45f; var p = Vector3.Lerp(lastTip, tip, k); float r = left ? .36f : .40f;
-                bool head = SegmentDistance(p, p, h0, h1, out _) < r + .24f, shaft = SegmentDistance(Vector3.Lerp(lastGrip, grip, k), p, h0, h1, out _) < .12f + .24f; if (!head && !shaft) continue;
-                float d = cur.name == "slam" ? 50 : cur.name == "jab" ? 23 : 34; if (!head) d *= .6f; Deliver(d, cur.name == "slam" ? 62 : cur.name == "jab" ? 30 : 46, true, cur.name == "slam" && head, Pos);
+                bool head = SegmentDistance(p, p, h0, h1, out _) < r + .24f, arm = !left && cur.name != "slam" && SegmentDistance(Along("forearm.R", .15f), Along("weapon", .25f), h0, h1, out _) < .24f + .24f, shaft = arm || SegmentDistance(Vector3.Lerp(lastGrip, grip, k), p, h0, h1, out _) < .12f + .24f; if (!head && !shaft) continue;
+                float d = cur.name == "slam" ? 58 : cur.name == "jab" ? 32 : 41; if (!head) d *= .8f; Deliver(d, cur.name == "slam" ? 66 : cur.name == "jab" ? 33 : 50, true, cur.name == "slam" && head, Pos);
             }
         lastTip = tip; lastGrip = grip;
+        // Gives a little under each hit of the wrench
+        leanV += (-lean * 190 - leanV * 15) * Time.deltaTime; lean += leanV * Time.deltaTime; if (Mathf.Abs(lean) > .05f && freeze <= 0) { var c = Bone("chest"); c.rotation = Quaternion.AngleAxis(lean, Vector3.Cross(Vector3.up, leanDir)) * c.rotation; }
     }
 
-    public bool Touch(Vector3 a, Vector3 b, float r, out Vector3 at)
+    /// What the wrench met: "plate", "core" or "joint".
+    public bool Touch(Vector3 a, Vector3 b, float r, out Vector3 at, out string what)
     {
-        at = default; if (mind == Mind.Dying || mind == Mind.Dead || mind == Mind.Opened && cur.name == "unbolted") return false; float best = 9;
-        foreach (var v in Body) { var bn = Bone(v.bone); float d = SegmentDistance(a, b, bn.position + bn.up * v.a, bn.position + bn.up * v.b, out var on) - v.r; if (d < best) { best = d; at = on + ((a + b) / 2 - on).normalized * v.r; } }
+        at = default; what = "joint"; if (mind == Mind.Dying || mind == Mind.Dead || mind == Mind.Opened && cur.name == "unbolted") return false; float best = 9;
+        foreach (var v in Body) { var bn = Bone(v.bone); float d = SegmentDistance(a, b, bn.position + bn.up * v.a, bn.position + bn.up * v.b, out var on) - v.r; if (d < best) { best = d; what = v.bone != "chest" ? "joint" : Vector3.Dot(transform.forward, Flat(hero.Pos - Pos).normalized) < .5f || phase == 1 ? "plate" : "core"; at = on + ((a + b) / 2 - on).normalized * v.r; } }
         return best < r;
     }
 
-    public void Struck(float dmg, float str, Vector3 at, bool heavy)
+    public void Struck(float dmg, float str, Vector3 at, bool heavy, string what)
     {
         Wake(); bool core = phase == 2 && Vector3.Dot(transform.forward, Flat(hero.Pos - Pos).normalized) > .5f; if (core) dmg *= 1.3f; if (Loose) dmg *= 1.4f;
         bool opening = Recovering; if (opening) str *= 1.35f;
-        health = Mathf.Max(phase == 1 ? maxHealth * .34f : 1, health - dmg); strain += Loose ? 0 : str; strainRest = 3.5f; Blink(new Color(.16f, .17f, .16f)); Sound.At(heavy ? "hit_heavy" : "hit", at, 1, Random.Range(.93f, 1.07f)); FX.Sparks(at, heavy ? 16 : 8); FX.Chips(at, heavy ? 6 : 3); CheckStrain();
+        health = Mathf.Max(phase == 1 ? maxHealth * .34f : 1, health - dmg); strain += Loose ? 0 : str; strainRest = 3.5f; Blink(new Color(.16f, .17f, .16f)); leanDir = Flat(Pos - hero.Pos).normalized; leanV += heavy ? 95 : 48;
+        Sound.At(what == "plate" ? "hit_plate" : what == "core" ? "hit_core" : "hit", at, heavy ? .9f : .8f, Random.Range(.94f, 1.06f)); if (heavy) Sound.At("hit_heavy", at, .9f); FX.Sparks(at, heavy ? 18 : 9); if (what == "core") FX.Arc(at, heavy ? 22 : 12); FX.Chips(at, heavy ? 6 : 3); CheckStrain();
     }
 
     void CheckStrain()

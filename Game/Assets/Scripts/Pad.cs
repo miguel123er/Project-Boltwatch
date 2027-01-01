@@ -5,7 +5,9 @@ using UnityEngine.InputSystem;
 public struct Pad
 {
     public Vector2 move, look; public bool light, heavy, heavyHeld, block, roll, sprint, heal, use, lockOn, pause, any; public bool usingPad;
-    static bool lastPad; static float rollHeld;
+    static bool lastPad; static float rollHeld; static bool eat;
+    /// Ignores the button that closed a menu until it is let go, so it doesn't also roll.
+    public static void Eat() => eat = true;
 
     public static Pad Read(float dt)
     {
@@ -19,18 +21,18 @@ public struct Pad
         }
         if (m != null)
         {
-            p.look = m.delta.ReadValue() * .085f; p.light = m.leftButton.wasPressedThisFrame; p.block = m.rightButton.isPressed; p.lockOn |= m.middleButton.wasPressedThisFrame; p.any |= p.light;
+            p.look = m.delta.ReadValue() * .085f; p.light = m.leftButton.wasPressedThisFrame; p.block = m.rightButton.isPressed || m.rightButton.wasPressedThisFrame; p.lockOn |= m.middleButton.wasPressedThisFrame; p.any |= p.light;
             if (p.light || p.block) lastPad = false;
         }
         if (g != null)
         {
             var s = g.leftStick.ReadValue(); var r = g.rightStick.ReadValue(); if (s.magnitude > .2f) { p.move = s; lastPad = true; }
             if (r.magnitude > .15f) { p.look += new Vector2(r.x * 190, r.y * 120) * dt; lastPad = true; }
-            p.light |= g.rightShoulder.wasPressedThisFrame; p.heavy |= g.rightTrigger.wasPressedThisFrame; p.heavyHeld |= g.rightTrigger.isPressed; p.block |= g.leftShoulder.isPressed;
+            p.light |= g.rightShoulder.wasPressedThisFrame; p.heavy |= g.rightTrigger.wasPressedThisFrame; p.heavyHeld |= g.rightTrigger.isPressed; p.block |= g.leftShoulder.isPressed || g.leftShoulder.wasPressedThisFrame;
             // A tap rolls, holding sprints
-            bool e = g.buttonEast.isPressed; rollHeld = e ? rollHeld + dt : rollHeld; if (g.buttonEast.wasReleasedThisFrame) { p.roll |= rollHeld < .25f; rollHeld = 0; } p.sprint |= e && rollHeld >= .25f;
+            bool e = g.buttonEast.isPressed; rollHeld = e ? rollHeld + dt : rollHeld; if (g.buttonEast.wasReleasedThisFrame) { p.roll |= rollHeld < .25f && !eat; rollHeld = 0; } if (!e) eat = false; p.sprint |= e && rollHeld >= .25f;
             p.heal |= g.buttonWest.wasPressedThisFrame; p.use |= g.buttonNorth.wasPressedThisFrame || g.buttonSouth.wasPressedThisFrame; p.lockOn |= g.rightStickButton.wasPressedThisFrame; p.pause |= g.startButton.wasPressedThisFrame;
-            bool b = g.buttonSouth.wasPressedThisFrame || g.buttonEast.wasPressedThisFrame || g.buttonWest.wasPressedThisFrame || g.buttonNorth.wasPressedThisFrame || g.rightShoulder.wasPressedThisFrame || g.startButton.wasPressedThisFrame;
+            bool b = g.buttonSouth.wasPressedThisFrame || g.buttonEast.wasPressedThisFrame || g.buttonWest.wasPressedThisFrame || g.buttonNorth.wasPressedThisFrame || g.rightShoulder.wasPressedThisFrame || g.startButton.wasPressedThisFrame || g.leftShoulder.wasPressedThisFrame || g.rightTrigger.wasPressedThisFrame || g.leftTrigger.wasPressedThisFrame || g.dpad.up.wasPressedThisFrame || g.dpad.down.wasPressedThisFrame || g.dpad.left.wasPressedThisFrame || g.dpad.right.wasPressedThisFrame || g.leftStickButton.wasPressedThisFrame || g.rightStickButton.wasPressedThisFrame;
             if (b || p.block && g.leftShoulder.isPressed) lastPad = true; p.any |= b;
         }
         p.move = Vector2.ClampMagnitude(p.move, 1); p.usingPad = lastPad; return p;

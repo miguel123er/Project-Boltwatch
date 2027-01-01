@@ -76,12 +76,43 @@ def keep_water(ring, bed):
     w = ring(DECK - .05, WALL, WATER, 96, 2, 'water', 'Water', bed); parts.remove(w); w.name = 'Water'; return w
 
 
+# Where the facing stone has fallen out: wall, sideways metres, height, size
+HOLES = [(1, .6, 3.4, 1.0), (1, -3.9, 5.0, .7), (2, -1.0, 2.6, 1.25), (2, 2.6, 7.6, 1.1), (3, 1.2, 4.3, .9), (3, -3.4, 2.5, .6), (5, -.4, 3.0, 1.3), (5, 3.3, 7.9, 1.2), (6, 1.0, 4.4, 1.15), (6, -3.2, 2.9, .8), (7, -.9, 2.5, .8), (7, 3.0, 4.8, .9), (0, 3.6, 4.9, .9), (4, -3.5, 4.2, 1.0)]
+NU, NV, HIGH = 22, 24, 6.6 + 4.2
+
+
+def hole_cells(k):
+    """Grid cells of wall k without facing stone, in ragged block steps."""
+    g = np.random.default_rng(500 + k); w, h = 2 * half / NU, HIGH / NV; out = set()
+    for kk, x, z, r in HOLES:
+        if kk != k: continue
+        for i in range(NU):
+            for j in range(NV):
+                cx, cz = (i + .5) * w - half, -.5 + (j + .5) * h
+                if math.hypot((cx - x) / 1.25, cz - z) < r * g.uniform(.72, 1.12): out.add((i, j))
+    return out
+
+
+def recess(out, tan, a, cells):
+    """The dark rubble core behind missing stones, with sides so the wall has thickness."""
+    w, h, d = 2 * half / NU, HIGH / NV, .46
+    def quad(pts, mat):
+        me = bpy.data.meshes.new('r'); me.from_pydata([tuple(ROT @ p) for p in pts], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
+        for n, p in enumerate(pts): uv.data[n].uv = ((p @ tan + p @ out) / 4, p[2] / 4)
+        me.materials.append(material(mat)); o = bpy.data.objects.new('r', me); bpy.context.collection.objects.link(o); keep(face_to(o, np.mean(pts, axis=0) + face))
+    for i, j in cells:
+        x0, x1, z0, z1 = i * w - half, (i + 1) * w - half, -.5 + j * h, -.5 + (j + 1) * h; P = lambda x, z, e: out * (WALL + .02 + e) + tan * x + Ua * z
+        deep = d + .07 * ((i * 7 + j * 3) % 3); face = -out * 3; quad([P(x0, z0, d), P(x1, z0, d), P(x1, z1, d), P(x0, z1, d)], 'wall_core')
+        for (di, dj), e0, e1, f in (((-1, 0), (x0, z0), (x0, z1), tan), ((1, 0), (x1, z0), (x1, z1), -tan), ((0, -1), (x0, z0), (x1, z0), Ua), ((0, 1), (x0, z1), (x1, z1), -Ua)):
+            if (i + di, j + dj) not in cells: face = f * 3; quad([P(*e0, 0), P(*e1, 0), P(*e1, d), P(*e0, d)], 'limestone_plain')
+
+
 def walls():
     for k in range(SIDES):
         out, tan, a = side(k); door = k in (0, 4)
         def fn(u, v): x = (u - .5) * 2 * half; h = -.5 + v * (SPRING + 4.2); p = out * (WALL + .02) + tan * x + Ua * h; return p, (x + 4, h)
-        dh = lambda u, v: not (door and abs((u - .5) * 2 * half) < 1.35 and -.5 + v * (SPRING + 4.2) < 3.35 - 0 * u)
-        keep(face_to(grid('wall', fn, 22, 24, 'limestone_wall', dh), (0, 0, 3)))
+        gaps = hole_cells(k); dh = lambda u, v: (int(u * NU), int(v * NV)) not in gaps and not (door and abs((u - .5) * 2 * half) < 1.35 and -.5 + v * (SPRING + 4.2) < 3.35 - 0 * u)
+        keep(face_to(grid('wall', fn, NU, NV, 'limestone_wall', dh), (0, 0, 3))); recess(out, tan, a, gaps)
         solid((2 * half + .8, .8, 12), out * (WALL + .4) + Ua * 5.4, a)
         # plinth, string course and a tall blind Gothic arch
         for h, d, z in ((.55, .34, .0), (.20, .26, 1.45), (.30, .40, SPRING)):
@@ -96,7 +127,13 @@ def walls():
         c = aim(a + 22.5, 0); R0 = WALL / math.cos(math.pi / SIDES)
         stone((1.25, 1.0, 1.0), c * (R0 - .45) + Ua * .05, yaw=a + 22.5, bev=.07, cut=1); stone((1.1, .85, .18), c * (R0 - .45) + Ua * .62, yaw=a + 22.5, bev=.05)
         sh = lathe('shaft', [(.40, 0), (.40, .10), (.33, .18), (.31, 2), (.30, 4), (.30, SPRING - 1.05), (.36, SPRING - 1.0), (.36, SPRING - .9), (.32, SPRING - .85), (.55, SPRING - .45), (.62, SPRING - .4), (.62, SPRING - .2)], (0, 0, 0), Ua, 'limestone_plain', 20, 32)
-        keep(place(sh, c * (R0 - .62) + Ua * .70, a)); solid((1.25, 1.1, 8), c * (R0 - .45) + Ua * 3.5, a + 22.5)
+        if k == 2:                 # this column came down
+            bpy.data.objects.remove(sh); at = c * (R0 - .62)
+            keep(place(lathe('stump', [(.40, 0), (.40, .10), (.33, .18), (.315, 1.35), (.27, 1.62), (.15, 1.70)], (0, 0, 0), unit(np.array([.05, .03, 1.0])), 'limestone_plain', 20, 32), at + Ua * .70, a)); keep(place(lathe('capital', [(.10, 4.25), (.24, 4.34), (.31, 4.62), (.30, SPRING - 1.05), (.36, SPRING - 1.0), (.36, SPRING - .9), (.32, SPRING - .85), (.55, SPRING - .45), (.62, SPRING - .4), (.62, SPRING - .2)], (0, 0, 0), Ua, 'limestone_plain', 20, 32), at + Ua * .70, a))
+            for aa, rr, L, yaw, tip in ((121, 10.75, 1.5, 25, 4), (128.5, 10.55, 1.05, -50, -7), (133, 11.1, .7, 10, 12)):
+                d = np.array([cos(rad(yaw)), sin(rad(yaw)), sin(rad(tip))]); m = aim(aa, 0) * rr + Ua * -.13; keep(lathe('drum', [(.22, 0), (.31, .05), (.31, L - .06), (.20, L)], m - d * L / 2, d, 'limestone_plain', 20, 32)); solid((L if abs(cos(rad(yaw))) > .7 else .7, .7 if abs(cos(rad(yaw))) > .7 else L, .6), m, 0)
+        else: keep(place(sh, c * (R0 - .62) + Ua * .70, a))
+        solid((1.25, 1.1, 8), c * (R0 - .45) + Ua * 3.5, a + 22.5)
 
 
 def arch(out, tan, a, W, base, top, t, mat):
@@ -130,7 +167,8 @@ def make_door(out, tan, a, name):
     stone((3.4, 1.4, .36), out * (WALL - .25) + Ua * -.20, 'limestone_trim', a, bev=.04, cut=1); solid((3.4, 1.6, .36), out * (WALL - .3) + Ua * -.20, a)
 
 
-leaves = []
+leaves, pieces = [], []
+STACKS = ((28, 7.5, 6), (-34, 7.6, 5), (163, 7.5, 5))      # Build.cs knows these angles and distances too
 
 
 def vault():
@@ -172,15 +210,18 @@ def rubble():
 
 def worksite():
     """What the Mason is doing: new paving laid, stock waiting, tidy for twenty-five years."""
-    for a, r, lay in ((28, 8.5, 5), (-30, 8.6, 4), (160, 8.7, 3)):
-        yaw = a + 90; p = aim(a, 0) * r; R = body(yaw, 0, 0)
+    for n, (a, r, lay) in enumerate(STACKS):
+        before = len(parts); yaw = a + 90; p = aim(a, 0) * r; R = body(yaw, 0, 0)
         for s in (-.45, .45): stone((.12, 1.0, .12), p + R[:, 0] * s + Ua * .06, 'rust', yaw, bev=.02)
         for z in range(lay):
             for ix in (-1, 1):
                 for iy in (-.5, .5):
                     if z == lay - 1 and ix > 0 and iy > 0: continue
                     stone((.49, .49, .12), p + R[:, 0] * ix * .25 + R[:, 1] * iy * .5 + Ua * (.19 + z * .125), 'limestone_plain', yaw + rng.normal(0, 2.5), bev=.015)
-        solid((1.1, 1.1, .1 + lay * .13), p + Ua * (.07 + lay * .065), yaw)
+        g = parts[before:]; del parts[before:]; pieces.append(join(g, f'Stack_{n}')); before = len(parts)
+        for i in range(15):          # the same stack after the Mason has met it
+            q = p + aim(rng.uniform(0, 360), 0) * rng.uniform(0, .95) ** .8; s = rng.uniform(.5, 1); flat = rng.random() < .7; stone((.49 * s, .40 * s, .12 if flat else .2), q + Ua * (.055 if i < 9 else .15), 'limestone_plain', rng.uniform(0, 360), rng.normal(0, 7), rng.normal(0, 7), bev=.02)
+        g = parts[before:]; del parts[before:]; pieces.append(join(g, f'Rubble_{n}'))
     for i in range(9):               # loose stones set around the new paving
         a = i * 40 + 12; stone((.50, .50, .07), aim(a, 0) * (3.35 + .2 * (i % 2)) + Ua * .012, 'limestone_plain', a + rng.normal(0, 8), rng.normal(0, .8), rng.normal(0, .8), bev=.015)
 
@@ -191,15 +232,71 @@ def pipes():
         out, tan, a = side(k)
         for h, r, m in ((5.55, .13, 'patina'), (5.95, .08, 'steel_rust')):
             if k == 1 and h < 5.8: continue
-            p = out * (WALL - .22) + Ua * h; L = half - .75; keep(rod('pipe', p - tan * L, p + tan * L, r, m, seg=12, density=32))
-            for s in (-.9, 0, .9): keep(lathe('joint', [(r, 0), (r + .05, .01), (r + .05, .09), (r, .10)], p + tan * L * s * .8, tan, 'steel', 12, 32))
+            p = out * (WALL - .22) + Ua * h; L = half - .75; end = .15 if k in (3, 6) and h < 5.8 else 1; keep(rod('pipe', p - tan * L, p + tan * L * end, r, m, seg=12, density=32))
+            if end < 1:              # snapped: the loose end hangs down
+                q = p + tan * (L * end + .25) - Ua * .12; keep(rod('bent', q, q + tan * .55 - Ua * 1.25 - out * .18, r, 'rust', seg=12, density=32)); keep(rod('bent', p + tan * (L * .55), p + tan * L, r, m, seg=12, density=32))
+            for s in (-.9, 0, .9) if end == 1 else (-.9, -.3, .95): keep(lathe('joint', [(r, 0), (r + .05, .01), (r + .05, .09), (r, .10)], p + tan * L * s * .8, tan, 'steel', 12, 32))
         if k in (3, 5):              # loudspeaker: a dented horn on a bracket
             p = out * (WALL - .15) + Ua * 4.55; d = unit(-out - Ua * .25); stone((.34, .25, .5), p, 'enamel', a, bev=.06)
             keep(lathe('horn', [(.08, 0), (.11, .25), (.19, .5), (.34, .68), (.52, .78), (.50, .79), (.32, .70), (.16, .5), (.05, .3)], p - out * .05, d, 'patina', 28, 32))
         if k in (1, 7, 3, 5):        # wall lamps: frosted tubes in patina cages
             for s in (-1, 1):
                 p = out * (WALL - .30) + tan * s * 3.6 + Ua * 2.6; stone((.22, .30, .10), p - Ua * .40, 'patina', a, bev=.02); stone((.26, .34, .10), p + Ua * .42, 'patina', a, bev=.03)
-                keep(rod('tube', p - Ua * .34, p + Ua * .36, .075, 'lamp', seg=12)); [keep(rod('bar', p + out * x + tan * y - Ua * .36, p + out * x + tan * y + Ua * .38, .013, 'steel', seg=6)) for x, y in ((-.11, -.09), (-.11, .09))]
+                tube = rod('tube', p - Ua * .34, p + Ua * .36, .075, 'lamp' if (k, s) in ((1, -1), (5, 1), (3, 1)) else 'lamp_dead', seg=12)
+                if (k, s) == (3, 1): tube.name = 'Tube'; pieces.append(tube)
+                else: keep(tube)
+                [keep(rod('bar', p + out * x + tan * y - Ua * .36, p + out * x + tan * y + Ua * .38, .013, 'steel', seg=6)) for x, y in ((-.11, -.09), (-.11, .09))]
+
+
+def cables():
+    """Torn power cables. Their ends spark in the game; Build.cs knows the same three places."""
+    for k, x0, x1 in ((1, 1.6, 2.9), (5, -3.4, -2.0), (6, 2.8, 1.5)):
+        out, tan, a = side(k); p0, p1 = out * (WALL - .25) + tan * x0 + Ua * 5.7, out * (WALL - .55) + tan * x1 + Ua * 2.7; last = None
+        for j in range(11):
+            s = j / 10; q = p0 + (p1 - p0) * np.array([s ** .8 if abs(v) > 1e-9 else 0 for v in (p1 - p0)]) + tan * (x1 - x0) * .25 * math.sin(s * math.pi); q[2] = p0[2] + (p1[2] - p0[2]) * s ** 1.35
+            if last is not None: keep(rod('cable', last, q, .034, 'pupil', seg=7, cap=.2))
+            last = q
+        for d in (-.05, 0, .05): keep(rod('wire', last, last - Ua * .13 + tan * d - out * d * .6, .010, 'rust', seg=5))
+        for x in (x0, x0 - 2.2): keep(rod('cable', out * (WALL - .25) + tan * x + Ua * (5.7 if x == x0 else 5.78), out * (WALL - .25) + tan * (x - 2.2) + Ua * 5.78, .034, 'pupil', seg=7, cap=.2)) if x == x0 else None
+
+
+growing = []
+
+
+def card(mat, top, along, down, width, length, bow=(0, 0, 0), n=5):
+    """A cut-out leaf card that bends away from what it hangs on."""
+    v, f, t = [], [], []; along, down, bow = unit(np.array(along, float)), unit(np.array(down, float)), np.array(bow, float)
+    for j in range(n + 1):
+        s = j / n
+        for k in (-1, 1): v.append(np.array(top) + along * k * width / 2 + down * length * s + bow * math.sin(s * 2.6)); t.append(((k + 1) / 2, 1 - s))
+    for j in range(n): f.append((2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2))
+    me = bpy.data.meshes.new('card'); me.from_pydata([tuple(ROT @ p) for p in v], [], f); uv = me.uv_layers.new(name='UVMap')
+    for l in me.loops: uv.data[l.index].uv = t[l.vertex_index]
+    me.materials.append(material(mat)); me.shade_smooth(); o = bpy.data.objects.new('card', me); bpy.context.collection.objects.link(o); growing.append(o)
+
+
+def overgrowth():
+    g = np.random.default_rng(77)
+    for k in range(SIDES):
+        out, tan, a = side(k)
+        for x in np.arange(-half + .9, half - .6, 1.25):
+            x += g.uniform(-.4, .4); L = g.uniform(2.2, 4.4); z = SPRING + g.uniform(-.25, .1)
+            if k in (0, 4) and abs(x) < 2.1: L = min(L, 1.9)
+            if g.random() < .84: card(f'ivy{g.integers(2)}', out * (WALL - .44) + tan * x + Ua * z, tan, -Ua, 2.0, L, -out * g.uniform(.05, .2))
+            if g.random() < .5: card(f'ivy{g.integers(2)}', out * (WALL - .10) + tan * (x + .5) + Ua * (z - g.uniform(1.0, 3.0)), tan, -Ua, 1.7, g.uniform(1.6, 2.8), -out * .08)
+        for _ in range(7):
+            x = g.uniform(-half + .8, half - .8)
+            if k in (0, 4) and abs(x) < 2.2: continue
+            fern_at(out * (WALL - .34 - g.uniform(0, .2)) + tan * x + Ua * .22, g.uniform(.7, 1.25), g)
+    for a, h, L in ((30, 8.9, 4.2), (62, 8.4, 3.6), (75, 8.7, 4.6), (118, 9.1, 3.4), (15, 9.3, 3.6), (200, 9.6, 3.2), (330, 9.4, 3.8)):
+        p = aim(a, 0) * 8.55 + Ua * h
+        for j in range(3): b = g.uniform(0, 180); card(f'ivy{j % 2}', p + np.array([g.normal(0, .4), g.normal(0, .4), g.uniform(-.3, .3)]), aim(b, 0), -Ua, 1.9, L * g.uniform(.7, 1.05))
+    for a, r in ((50, 10.1), (55, 10.7), (101, 10.2), (108, 10.9), (-60, 10.3), (-66, 10.9), (146, 10.4), (152, 11), (20, 11), (-20, 10.9), (172, 10.8), (196, 10.8), (238, 10.6), (262, 11.1)): fern_at(aim(a, 0) * r + Ua * (-.05), g.uniform(.9, 1.4), g)
+
+
+def fern_at(p, size, g):
+    b = g.uniform(0, 180)
+    for d in (0, 62, 121): w = aim(b + d, 0); card('fern', p + Ua * size * .86 + aim(b + d + 90, 0) * .05, w, -Ua, size * 1.25, size, n=2)
 
 
 decals, spots = [], []
@@ -211,7 +308,22 @@ def decal(at, normal, size, i, spin):
     n = unit(np.array(normal, float)); t = unit(np.cross(n, [0, 0, 1.0]) if abs(n[2]) < .9 else np.array([1.0, 0, 0])); b = np.cross(n, t); c, s = cos(rad(spin)), sin(rad(spin)); t, b = t * c + b * s, b * c - t * s
     q = [np.array(at) + n * .016 + (t * x + b * y) * size / 2 for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; me = bpy.data.meshes.new('d'); me.from_pydata([tuple(ROT @ p) for p in q], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
     for k, w in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]): uv.data[k].uv = w
-    o = bpy.data.objects.new('d', me); bpy.context.collection.objects.link(o); me.materials.append(material(f'moss_decal{i}')); decals.append(face_to(o, np.array(at) + n * 5))
+    o = bpy.data.objects.new('d', me); bpy.context.collection.objects.link(o); me.materials.append(material(i if isinstance(i, str) else f'moss_decal{i}')); decals.append(face_to(o, np.array(at) + n * 5))
+
+
+def damage():
+    """Cracks, and rust that has run down from the pipe joints. Drawn first, so moss grows around it."""
+    g = np.random.default_rng(91)
+    for k in range(SIDES):
+        out, tan, a = side(k); cells = hole_cells(k); w, h = 2 * half / NU, HIGH / NV
+        clear = lambda x, z, s: not any(abs((i + .5) * w - half - x) < s / 2 + w / 2 and abs(-.5 + (j + .5) * h - z) < s / 2 + h / 2 for i, j in cells) and not (k in (0, 4) and abs(x) < 2.0 + s / 2 and z < 5.9)
+        for s in (-.72, 0, .72):
+            x, z = (half - .75) * s * .8 / .8, 4.55
+            if clear(x, z, 1.5): decal(out * (WALL + .02) + tan * x + Ua * z, -out, 1.5, 'rust_decal', 180)
+        for _ in range(5):
+            x, z, s = g.uniform(-half + 1, half - 1), g.uniform(2.2, 6), g.uniform(1.2, 2.2)
+            if clear(x, z, s): decal(out * (WALL + .02) + tan * x + Ua * z, -out, s, f'crack_decal{g.integers(2)}', g.integers(4) * 90)
+    for _ in range(18): decal(aim(g.uniform(0, 360), 0) * DECK * math.sqrt(g.uniform(.12, .9)), (0, 0, 1), g.uniform(1.4, 2.6), f'crack_decal{g.integers(2)}', g.integers(4) * 90)
 
 
 def growth():
@@ -219,7 +331,7 @@ def growth():
         out, tan, a = side(k)
         for _ in range(7):
             x = rng.uniform(-half + .6, half - .6); low = rng.random() < .6; h = rng.uniform(.5, 2.3) if low else rng.uniform(4.2, 6.2)
-            if k in (0, 4) and abs(x) < 2.3: continue
+            if k in (0, 4) and abs(x) < 2.3 or any(kk == k and math.hypot(x - hx, h - hz) < hr * 1.3 + 1.1 for kk, hx, hz, hr in HOLES): continue
             decal(out * (WALL + .02) + tan * x + Ua * h, -out, 2.0 * rng.uniform(.6, 1.2), rng.integers(3), rng.integers(4) * 90)
     for _ in range(26): r = DECK * math.sqrt(rng.uniform(.18, .94)); decal(aim(rng.uniform(0, 360), 0) * r, (0, 0, 1), 2.0 * rng.uniform(.5, 1.1), rng.integers(3), rng.integers(4) * 90)
     for k in range(SIDES):
@@ -232,9 +344,9 @@ def growth():
 
 
 def build():
-    material('col'); floor(); walls(); vault(); rubble(); worksite(); pipes(); growth()
+    material('col'); floor(); walls(); vault(); rubble(); worksite(); pipes(); cables(); damage(); growth(); overgrowth()
     solid((40, 40, 1), (0, 0, -.92), name='COL_bed'); d = lathe('COL_deck', [(DECK + .42, -.6), (DECK + .42, 0)], (0, 0, 0), Ua, 'col', 48, 32); cols.append(d)
-    join(decals, 'Decals'); return [join(parts, 'Hall')] + leaves, bpy.data.objects['Water']
+    join(decals, 'Decals'); join(growing, 'Growth'); return [join(parts, 'Hall')] + leaves + pieces, bpy.data.objects['Water']
 
 
 def shade(objs):
@@ -242,21 +354,23 @@ def shade(objs):
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.render.bake.target = 'VERTEX_COLORS'
     w = bpy.data.worlds.new('ao'); sc.world = w; w.light_settings.distance = 2.2
     for c in cols: c.hide_render = True
-    for n in ('Water', 'Decals'): bpy.data.objects[n].hide_render = True
+    for n in ('Water', 'Decals', 'Growth'): bpy.data.objects[n].hide_render = True
     for o in objs:
+        for p in objs: p.hide_render = p.name.startswith('Stack_') if o.name.startswith('Rubble_') else p.name.startswith('Rubble_')
         at = o.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); o.data.color_attributes.active_color = at; o.data.color_attributes.render_color_index = 0
         for x in bpy.context.selected_objects: x.select_set(False)
         o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
-    for n in ('Water', 'Decals'): bpy.data.objects[n].hide_render = False
+    for n in ('Water', 'Decals', 'Growth'): bpy.data.objects[n].hide_render = False
+    for p in objs: p.hide_render = False
 
 
-PLAIN.update({'lamp': (.75, .80, .72), 'water': (.10, .22, .21), 'col': (1, 0, 1)})
+PLAIN.update({'lamp_dead': (.20, .22, .20), 'lamp': (.75, .80, .72), 'water': (.10, .22, .21), 'col': (1, 0, 1)})
 if __name__ == '__main__':
     reset(); objs, water = build()
     print('triangles', sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons))
     if len(sys.argv) > 1:
         from PIL import Image
-        for c in cols: c.hide_render = True
+        for c in cols + [p for p in pieces if p.name.startswith('Rubble')]: c.hide_render = True
         sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 12; sc.cycles.use_denoising = True; sc.render.resolution_x, sc.render.resolution_y = 640, 360; sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = 1.3
         w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.45, .62, .70, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.6
         l = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); l.data.energy = 9; l.data.color = (1, .93, .8); l.rotation_euler = (-ROT @ unit(np.array([.38, .12, 1]))).tolist() and Vector(ROT @ unit(np.array([.38, .15, 1.0]))).to_track_quat('Z', 'Y').to_euler(); sc.collection.objects.link(l)

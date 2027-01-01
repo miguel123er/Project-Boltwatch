@@ -22,3 +22,4 @@ Nothing has been taken from Delvebot or Delvebot Survival.
 | Tool | Code | Art | Writing | Audio |
 |---|---|---|---|---|
 | Claude (Anthropic), through Claude Code | Yes | Yes, models and textures made by code it writes | Yes | Yes, sounds made by code it writes |
+| Codex (OpenAI, GPT-6.3-Astra) | Yes, reviewing the fight code for bugs | No | No | No |

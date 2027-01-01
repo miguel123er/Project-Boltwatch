@@ -1,9 +1,27 @@
 # Changelog
 
-## First fight 0.3 (not built yet)
+## First fight 0.3 (January 1, 2027)
 
-- **Fight stats for balancing.** Each fight adds one line to `Play stats/fights.jsonl` beside the game: how every attack ended, damage, stamina, healing, distance, time and frame rate. It stays on the PC and is never sent anywhere.
-- The Mason's hammer stays easier to see when it passes in front of you.
+**The Mason**
+- No more safe spot at its chest: its whole front comes down with the overhead swing, and the backhand reaches you up close.
+- It closes in faster, strings attacks together, sometimes holds a swing back, and rushes you when you drink or back away.
+- Three clean hits are enough to kill you. It has more health (640, was 520).
+- After you fall, it walks back to its paving.
+
+**You**
+- Light swings connect about a tenth of a second sooner, step in to reach, and turn onto the robot. A roll can break off a wind-up.
+- Counter: swing right after a last-moment roll or a perfect block.
+- Hits stop, shake and sound different on plate, joint and bare core.
+- The pull on the bolt no longer gets lost when you press it at the end of another move.
+- Perfect blocks need a short pause between tries.
+
+**The hall**
+- Darker, with fallen facing stone, a collapsed column, cracks, rust, ivy, ferns and torn cables that spark.
+- Its hammer wedges in the stone stacks, and a charge into one ends there. Each stack breaks once.
+
+**Also**
+- Fight stats for balancing: each fight adds one line to `Play stats/fights.jsonl` beside the game. It stays on the PC and is never sent anywhere.
+- Fixed: the stamina and strain bars always looked full, the Mason could fight on with an empty health bar, and there was no menu after winning.
 
 ## First fight 0.2 (January 1, 2027)
 

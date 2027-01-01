@@ -9,6 +9,7 @@ Shader "Boltwatch/PixelLit"
         [HDR] _Flash ("Hit flash", Color) = (0,0,0,0)
         _Cutoff ("Cutout", Range(0,1)) = 0
         _Baked ("Use baked contact shadow", Range(0,1)) = 0
+        _Rim ("Edge light", Color) = (0,0,0,0)
         _Solid ("Never thins out", Range(0,1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
@@ -20,7 +21,7 @@ Shader "Boltwatch/PixelLit"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST; half4 _Color; half4 _Emission; half4 _Flash; half _Cutoff; half _Baked; half _Cull; half _Solid;
+            float4 _BaseMap_ST; half4 _Color; half4 _Emission; half4 _Flash; half _Cutoff; half _Baked; half _Cull; half _Solid; half4 _Rim;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         half4 _AmbSky, _AmbSide, _AmbGround; float4 _HeroAt;
@@ -67,6 +68,8 @@ Shader "Boltwatch/PixelLit"
                 uint count = GetAdditionalLightsCount();
                 for (uint k = 0; k < count; k++) { Light l = GetAdditionalLight(k, i.w); light += l.color * (l.distanceAttenuation * saturate(dot(n, l.direction) * 0.85 + 0.15)) * ao; }
                 #endif
+                // A thin edge of daylight, so fighters stand out from the dark hall
+                half rim = 1 - saturate(dot(n, normalize(GetCameraPositionWS() - i.w))); light += _Rim.rgb * (rim * rim * rim * saturate(n.y * .6 + .7));
                 half3 c = t.rgb * light + _Emission.rgb + _Flash.rgb;
                 return half4(MixFog(c, i.fog), 1);
             }
