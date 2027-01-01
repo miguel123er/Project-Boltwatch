@@ -31,7 +31,7 @@ Shader "Boltwatch/PixelLit"
             if (w.y < .3) return;
             // Ledges, pipes and rubble right at the lens vanish; the wall itself always stays
             if (length(f) < 1 && length(w.xz) > 10.4 && length(w.xz) < 11.8) clip(-1);
-            float k = length(f - d * a) / (.75 * a / L + .06); if (k >= 1) return; static const float b[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; uint2 q = uint2(pos.xy / 2) % 4; clip((b[q.y * 4 + q.x] + .5) / 16 - saturate((1 - k) * 2.2) * .86);
+            float k = length(f - d * a) / (.75 * a / L + .06); if (k >= 1) return; static const float b[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; uint2 q = uint2(pos.xy / 2) % 4; clip((b[q.y * 4 + q.x] + .5) / 16 - saturate((1 - k) * 2.2) * .74);
         }
         struct A { float4 pos : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; half4 col : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
         ENDHLSL

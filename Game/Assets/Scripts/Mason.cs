@@ -120,7 +120,7 @@ public class Mason : Actor
 
     void Begin(string a)
     {
-        lastAttack = a; struck = false; glowTo = 3.2f; float speed = phase == 2 ? 1.14f : 1; push = Vector3.zero;
+        lastAttack = a; struck = false; Stats.Attack(a); glowTo = 3.2f; float speed = phase == 2 ? 1.14f : 1; push = Vector3.zero;
         if (a == "charge") { mind = Mind.Charge; chargeT = 0; chargeHit = 0; Do("charge_start", .2f, speed); Sound.At("horn", Pos, .7f, 1.25f); FX.Steam(this); }
         else { mind = Mind.Attack; Do(a, .2f, speed); Sound.At("servo", Pos, .8f, a == "jab" ? 1.3f : a == "slam" ? .85f : 1); }
     }
@@ -137,7 +137,8 @@ public class Mason : Actor
             bool slam = cur.name == "slam"; var at = slam ? Along("weapon", 1.5f) : Bone("foot.R").position; at.y = .05f; Sound.At("slam", at, 1, slam ? 1 : .85f); rig.Shake(slam ? .65f : .5f); FX.Puff(at, FX.Dust, slam ? 34 : 24, slam ? 2.6f : 3.2f); FX.Chips(at, slam ? 16 : 8);
             float r = slam ? 1.55f : 2.5f; if (!struck && Flat(hero.Pos - at).magnitude < r) Deliver(slam ? 42 : 30, slam ? 55 : 0, slam, !slam, at);
         }
-        if (cur.name == "sweep" && t > 1.28f && dist < 4.4f && !backhandRolled) { backhandRolled = true; if (Roll() < (phase == 2 ? .85f : .5f)) { struck = false; glowTo = 3.2f; Do("backhand", .10f, rate); Sound.At("servo", Pos, .7f, 1.15f); return; } }
+        if (cur.name == "sweep" && t > 1.28f && dist < 4.4f && !backhandRolled) { backhandRolled = true; if (Roll() < (phase == 2 ? .85f : .5f)) { struck = false; glowTo = 3.2f; Stats.Attack("backhand"); Do("backhand", .10f, rate); Sound.At("servo", Pos, .7f, 1.15f); return; } }
+        if (blow && Crossed(cur.active[1] + .05f)) Stats.Over();
         if (t < .1f) backhandRolled = false;
         if (t >= cur.Free) Stalk(phase == 2 ? .10f + Roll() * .40f : .30f + Roll() * .65f);
     }
@@ -152,7 +153,7 @@ public class Mason : Actor
             if (!struck && dist < 1.75f && Vector3.Dot(transform.forward, to.normalized) > .1f) Deliver(36, 0, false, true, Pos);
             bool edge = Flat(Pos - leash.position).magnitude > 8.1f && Vector3.Dot(transform.forward, Flat(Pos - leash.position)) > 0;
             if (edge && !struck) { strain += 14; strainRest = 3; Sound.At("slam", Pos, .8f, 1.1f); rig.Shake(.5f); FX.Puff(Pos + transform.forward, FX.Dust, 24, 2.4f); CheckStrain(); if (mind != Mind.Charge) return Vector3.zero; }
-            if (edge || chargeT > 1.7f || struck && chargeT > .2f && (chargeHit += dt) > .25f || Vector3.Dot(transform.forward, to) < -1.2f) { Do("charge_end", .1f); Sound.At("skid", Pos, .8f); glowTo = 1; }
+            if (edge || chargeT > 1.7f || struck && chargeT > .2f && (chargeHit += dt) > .25f || Vector3.Dot(transform.forward, to) < -1.2f) { Do("charge_end", .1f); Stats.Over(); Sound.At("skid", Pos, .8f); glowTo = 1; }
             return transform.forward * 6.4f;
         }
         if (t >= cur.Free) Stalk(.3f + Roll() * .5f); return transform.forward * Mathf.Lerp(4.5f, 0, t / .4f);
@@ -160,7 +161,7 @@ public class Mason : Actor
 
     void Deliver(float dmg, float weight, bool blockable, bool knock, Vector3 from)
     {
-        var r = hero.TakeHit(dmg * (phase == 2 ? 1.12f : 1), from, weight, blockable, knock); if (r == Hero.Result.Missed || r == Hero.Result.Dodged) return; struck = true;
+        float was = hero.health; var r = hero.TakeHit(dmg * (phase == 2 ? 1.12f : 1), from, weight, blockable, knock); Stats.Outcome(r, was - hero.health); if (r == Hero.Result.Missed || r == Hero.Result.Dodged) return; struck = true;
         int i = System.Array.IndexOf(Names, cur.name); if (r == Hero.Result.Hit && i >= 0) landed[i]++;
         freeze = .06f;
         if (r == Hero.Result.Parried) { strain += 30; strainRest = 4; freeze = .14f; CheckStrain(); if (mind == Mind.Attack && cur.name != "slam") { mind = Mind.Attack; Do("flinch", .05f, .7f); struck = true; } }

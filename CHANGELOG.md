@@ -1,5 +1,10 @@
 # Changelog
 
+## First fight 0.3 (not built yet)
+
+- **Fight stats for balancing.** Each fight adds one line to `Play stats/fights.jsonl` beside the game: how every attack ended, damage, stamina, healing, distance, time and frame rate. It stays on the PC and is never sent anywhere.
+- The Mason's hammer stays easier to see when it passes in front of you.
+
 ## First fight 0.2 (January 1, 2027)
 
 The first milestone: one room, one robot, one weapon.

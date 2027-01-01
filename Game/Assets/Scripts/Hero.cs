@@ -16,7 +16,7 @@ public class Hero : Actor
     public bool Busy => act != Act.Move && act != Act.Block;
     public bool Unbolting => act == Act.Unbolt;
     public void Shove(Vector3 v) { if (!Dead) push = v; }
-    public bool Blocking => act == Act.Block;
+    public bool Blocking => act == Act.Block; public bool Sprinting { get; private set; }
     public bool Safe => act == Act.Unbolt || act == Act.Dead || cur != null && Busy && cur.Safe(t);
     public bool CanUnbolt => act == Act.Move && foe.Loose && Flat(foe.Pos - Pos).magnitude < 3.1f && Vector3.Dot(foe.transform.forward, Flat(Pos - foe.Pos).normalized) > .25f;
     static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
@@ -32,7 +32,7 @@ public class Hero : Actor
     {
         if (pad.light) Queue(Want.Light); if (pad.heavy) Queue(Want.Heavy); if (pad.roll) Queue(Want.Roll); if (pad.heal) Queue(Want.Heal); if (pad.use) Queue(Want.Use);
         wantT -= dt; if (wantT <= 0) want = Want.None;
-        dt = Step(dt); if (dt <= 0) return;
+        dt = Step(dt); if (dt <= 0) return; Sprinting = false;
         rest -= dt; if (rest <= 0 && act != Act.Dead) stamina = Mathf.Min(100, stamina + Regen * (act == Act.Block ? .4f : 1) * dt);
         Vector3 wish = Wish(), planar = Vector3.zero; if (locked && foe.Dead) locked = false;
 
@@ -47,7 +47,7 @@ public class Hero : Actor
             case Act.Charge:
                 Face(wish, 300 * dt); charge += dt; if (cur.name == "heavy_charge" && t >= cur.length) Do("heavy_hold", .05f);
                 if (want == Want.Roll && Spend(RollCost)) { Roll(wish); break; }
-                if (charge > .38f && !pad.heavyHeld || charge > 1.5f) { Do("heavy", .04f); act = Act.Attack; landed = false; combo = 0; Sound.At("whoosh_heavy", Pos, .8f, 1, .22f); }
+                if (charge > .38f && !pad.heavyHeld || charge > 1.5f) { Do("heavy", .04f); Stats.Swung("heavy"); act = Act.Attack; landed = false; combo = 0; Sound.At("whoosh_heavy", Pos, .8f, 1, .22f); }
                 break;
             case Act.Attack:
                 if (t < (cur.active.Length > 0 ? cur.active[0] : 0) - .04f) Face(wish, 260 * dt);
@@ -58,7 +58,7 @@ public class Hero : Actor
             case Act.Hurt: if (t >= cur.Free && !TryAct(wish)) Free(); break;
             case Act.Heal:
                 planar = wish * .7f;
-                if (!healed && t >= cur.heal) { healed = true; flasks--; health = Mathf.Min(maxHealth, health + 55); Sound.At("drink", Pos, .7f); FX.Puff(Pos + Vector3.up * 1.2f, new Color(.72f, .86f, .82f), 10, .9f); }
+                if (!healed && t >= cur.heal) { healed = true; flasks--; Stats.Healed(health); health = Mathf.Min(maxHealth, health + 55); Sound.At("drink", Pos, .7f); FX.Puff(Pos + Vector3.up * 1.2f, new Color(.72f, .86f, .82f), 10, .9f); }
                 if (t >= cur.Free) Free(); break;
             case Act.Unbolt:
                 // Settle into place in front of the robot, then heave
@@ -80,7 +80,7 @@ public class Hero : Actor
     }
 
     void Queue(Want w) { want = w; wantT = .28f; }
-    bool Spend(float c) { if (stamina <= 1) return false; stamina = Mathf.Max(0, stamina - c); rest = stamina <= 0 ? 1.1f : .55f; return true; }
+    bool Spend(float c) { if (stamina <= 1) { Stats.Tired(); return false; } stamina = Mathf.Max(0, stamina - c); rest = stamina <= 0 ? 1.1f : .55f; return true; }
     Vector3 Wish() { var f = Flat(view.forward).normalized; var r = new Vector3(f.z, 0, -f.x); return Vector3.ClampMagnitude(f * pad.move.y + r * pad.move.x, 1); }
     void Face(Vector3 wish, float deg) { if (locked) Turn(foe.Pos - Pos, deg * 1.4f); else Turn(wish, deg); }
     void Free() { act = Act.Move; cur = null; rate = 1; combo = 0; anim.CrossFadeInFixedTime(locked ? "Strafe" : "Move", .14f); wasLocked = locked; }
@@ -89,7 +89,7 @@ public class Hero : Actor
     Vector3 Walk(Vector3 wish, float dt)
     {
         cur = null; bool run = pad.sprint && wish.sqrMagnitude > .3f && stamina > 1; bool strafe = locked && !run;
-        if (run) { stamina -= SprintCost * dt; rest = Mathf.Max(rest, .25f); }
+        Sprinting = run; if (run) { stamina -= SprintCost * dt; rest = Mathf.Max(rest, .25f); }
         float top = run ? 6.0f : strafe ? 3.2f : 4.0f; vel = Vector3.MoveTowards(vel, wish * top, (wish == Vector3.zero ? 22 : 17) * dt);
         if (strafe != wasLocked) { wasLocked = strafe; anim.CrossFadeInFixedTime(strafe ? "Strafe" : "Move", .15f); }
         if (strafe) { Turn(foe.Pos - Pos, 540 * dt); var l = transform.InverseTransformDirection(vel); blendDir = Vector2.Lerp(blendDir, new Vector2(l.x, l.z), 1 - Mathf.Exp(-14 * dt)); anim.SetFloat("X", blendDir.x); anim.SetFloat("Z", blendDir.y); }
@@ -107,7 +107,7 @@ public class Hero : Actor
             case Want.Light:
                 if (CanUnbolt) { want = Want.Use; return TryAct(wish); }
                 if (!Spend(LightCost)) break; int next = act == Act.Attack && cur.name.StartsWith("light") ? combo % 3 + 1 : 1; combo = next; act = Act.Attack; landed = false; vel = Vector3.zero;
-                if (wish.sqrMagnitude > .1f && !locked) Turn(wish, 90); Do("light" + next, next == 1 ? .07f : .05f); Sound.At(next == 3 ? "whoosh_heavy" : "whoosh", Pos, .55f, .95f + next * .05f, next == 3 ? .42f : .30f); return true;
+                if (wish.sqrMagnitude > .1f && !locked) Turn(wish, 90); Do("light" + next, next == 1 ? .07f : .05f); Stats.Swung("light" + next); Sound.At(next == 3 ? "whoosh_heavy" : "whoosh", Pos, .55f, .95f + next * .05f, next == 3 ? .42f : .30f); return true;
             case Want.Heavy: if (!Spend(HeavyCost)) break; act = Act.Charge; charge = 0; vel = Vector3.zero; Do("heavy_charge", .08f); return true;
             case Want.Heal: if (flasks > 0 && health < maxHealth) { act = Act.Heal; healed = false; vel = Vector3.zero; Do("heal", .1f); return true; } break;
         }
@@ -140,7 +140,7 @@ public class Hero : Actor
                 landed = true; bool heavy = cur.name == "heavy"; float full = heavy ? Mathf.InverseLerp(.38f, 1.1f, charge) : 0;
                 if (heavy) heaviesLanded++; else lightsLanded++;
                 float dmg = heavy ? Mathf.Lerp(24, 38, full) : cur.name == "light3" ? 15 : 10, strain = heavy ? Mathf.Lerp(20, 32, full) : cur.name == "light3" ? 11 : 7;
-                foe.Struck(dmg, strain, at, heavy); float stop = heavy ? Mathf.Lerp(.10f, .15f, full) : .06f; freeze = stop; foe.freeze = Mathf.Max(foe.freeze, stop * .7f); rig.Shake(heavy ? .34f : .13f); if (heavy) rig.Punch(3);
+                float was = foe.health; foe.Struck(dmg, strain, at, heavy); Stats.Landed(cur.name, was - foe.health); float stop = heavy ? Mathf.Lerp(.10f, .15f, full) : .06f; freeze = stop; foe.freeze = Mathf.Max(foe.freeze, stop * .7f); rig.Shake(heavy ? .34f : .13f); if (heavy) rig.Punch(3);
             }
         lastA = a; lastB = b;
     }
