@@ -24,7 +24,7 @@ public abstract class Actor : MonoBehaviour
     {
         cc = GetComponent<CharacterController>(); clips = ClipSet.Load(clipData); health = maxHealth; anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         foreach (var b in anim.GetComponentsInChildren<Transform>()) bones[b.name] = b;
-        skins = anim.GetComponentsInChildren<Renderer>(); block = new MaterialPropertyBlock();
+        skins = anim.GetComponentsInChildren<Renderer>(); block = new MaterialPropertyBlock(); block.SetFloat("_Solid", this is Hero ? 1 : 0); foreach (var r in skins) r.SetPropertyBlock(block);
     }
 
     public Transform Bone(string n) => bones[n];

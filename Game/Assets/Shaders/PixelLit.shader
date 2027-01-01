@@ -9,6 +9,7 @@ Shader "Boltwatch/PixelLit"
         [HDR] _Flash ("Hit flash", Color) = (0,0,0,0)
         _Cutoff ("Cutout", Range(0,1)) = 0
         _Baked ("Use baked contact shadow", Range(0,1)) = 0
+        _Solid ("Never thins out", Range(0,1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
     SubShader
@@ -19,14 +20,17 @@ Shader "Boltwatch/PixelLit"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST; half4 _Color; half4 _Emission; half4 _Flash; half _Cutoff; half _Baked; half _Cull;
+            float4 _BaseMap_ST; half4 _Color; half4 _Emission; half4 _Flash; half _Cutoff; half _Baked; half _Cull; half _Solid;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         half4 _AmbSky, _AmbSide, _AmbGround; float4 _HeroAt;
         // Anything that gets between the camera and the hero thins out into pixels
         void SeeThrough(float3 w, float4 pos)
         {
-            if (_HeroAt.w < .5 || w.y < .3) return; float3 eye = GetCameraPositionWS(), d = _HeroAt.xyz - eye, f = w - eye; float L = length(d); d /= L; float a = dot(f, d); if (a > L - .6 || a < 0) return;
+            if (_HeroAt.w < .5 || _Solid > .5) return; float3 eye = GetCameraPositionWS(), d = _HeroAt.xyz - eye, f = w - eye; float L = length(d); d /= L; float a = dot(f, d); if (a > L - .6 || a < 0) return;
+            // The wall behind the camera is cut away, so the camera never has to squeeze in
+            if (w.y > -.05 && length(w.xz) > 10.9 && length(eye.xz) > 10.2 && dot(w.xz, eye.xz) > 0) clip(-1);
+            if (w.y < .3) return;
             float k = length(f - d * a) / (.75 * a / L + .06); if (k >= 1) return; static const float b[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; uint2 q = uint2(pos.xy / 2) % 4; clip((b[q.y * 4 + q.x] + .5) / 16 - saturate((1 - k) * 2.2) * .86);
         }
         struct A { float4 pos : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; half4 col : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };

@@ -38,7 +38,7 @@ public class Game : MonoBehaviour
         if (pad.pause && (state == State.Play || state == State.Title)) { Pause(true); return; }
         if (state == State.Title)
         {
-            hud.Veil(Mathf.Lerp(1, .55f, since / 1.5f)); hud.Card("The Mason", TitleText(), Mathf.Clamp01(since - .3f)); if (pad.any && since > .6f) { state = State.Play; since = 0; }
+            hud.Veil(Mathf.Lerp(1, .70f, since / 1.5f)); hud.Card("The Mason", TitleText(), Mathf.Clamp01(since - .3f)); if (pad.any && since > .6f) { state = State.Play; since = 0; }
             pad = new Pad();
         }
         else if (state == State.Play)
@@ -64,9 +64,9 @@ public class Game : MonoBehaviour
         if (state != State.Play) return ""; if (hero.CanUnbolt) return $"{K("E", "A")}  Put the wrench on the bolt"; if (mason.Loose) return "It has buckled. Get in front of it.";
         if (mason.awake && !hero.locked && !mason.Ending && (lockHint -= dt) > 0) return $"{K("Q", "Right stick")}  Lock on"; return "";
     }
-    string K(string key, string pad) => usingPad ? pad : key;
-    string Controls() => usingPad ? "Left stick  Move          Right stick click  Lock on\nB  Roll          Hold B  Sprint          X  Drink tonic\nRB  Light swing          RT  Heavy swing, hold to charge\nLB  Block          Tap LB just before a hit  Perfect block"
-        : "WASD  Move          Q  Lock on          R  Drink tonic\nSpace  Roll          Shift  Sprint\nLeft mouse  Light swing          F  Heavy swing, hold to charge\nRight mouse  Block          Tap it just before a hit  Perfect block";
+    string K(string key, string pad) => $"<color=#8FC9B6>{(usingPad ? pad : key)}</color>";
+    string Controls() => usingPad ? "<color=#8FC9B6>Left stick</color>  Move          <color=#8FC9B6>Right stick click</color>  Lock on\n<color=#8FC9B6>B</color>  Roll          <color=#8FC9B6>Hold B</color>  Sprint          <color=#8FC9B6>X</color>  Drink tonic\n<color=#8FC9B6>RB</color>  Light swing          <color=#8FC9B6>RT</color>  Heavy swing, hold to charge\n<color=#8FC9B6>LB</color>  Block          Tap LB just before a hit  Perfect block"
+        : "<color=#8FC9B6>WASD</color>  Move          <color=#8FC9B6>Q</color>  Lock on          <color=#8FC9B6>R</color>  Drink tonic\n<color=#8FC9B6>Space</color>  Roll          <color=#8FC9B6>Shift</color>  Sprint\n<color=#8FC9B6>Left mouse</color>  Light swing          <color=#8FC9B6>F</color>  Heavy swing, hold to charge\n<color=#8FC9B6>Right mouse</color>  Block          Tap it just before a hit  Perfect block";
 
     State before; void Pause(bool on) { if (on) before = state; state = on ? State.Paused : before; Time.timeScale = on ? 0 : 1; AudioListener.pause = on; if (!on) { hud.Veil(0); hud.Card("", "", 0); } }
     void Again(bool lost) { tries = lost ? tries + 1 : 1; Time.timeScale = 1; AudioListener.pause = false; SceneManager.LoadScene(0); }

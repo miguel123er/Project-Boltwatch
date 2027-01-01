@@ -1,6 +1,6 @@
 # Changelog
 
-## First fight 0.1 (January 1, 2027)
+## First fight 0.2 (January 1, 2027)
 
 The first milestone: one room, one robot, one weapon.
 
