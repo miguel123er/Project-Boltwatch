@@ -14,7 +14,7 @@ public partial class Bot
     bool Check(float dt, out Pad p)
     {
         QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : part == 10 ? Trap() : Photos(); scene++; }
-        if ((limit += Time.deltaTime) > 400) { Is(false, $"part {part} scene {scene} came to an end", $"state {g.state}, hero at {g.hero.Pos}"); Close(); return false; }
+        if ((limit += Time.deltaTime) > (part == 10 ? 1200 : 400)) { Is(false, $"part {part} scene {scene} came to an end", $"state {g.state}, hero at {g.hero.Pos}"); Close(); return false; }
         fighting = false; if (!script.MoveNext()) { Close(); return false; } p = script.Current; return fighting && g.state == Game.State.Play;
     }
     void Close() { if (done) return; done = true; log.AppendLine($"part {part}: {bad} failed"); File.WriteAllText(Path.Combine(outDir, $"check_{part}.txt"), log.ToString()); Application.Quit(0); }
@@ -161,20 +161,26 @@ public partial class Bot
             }
         }
     }
-    /// Puts the hero where the test walk got stuck in the arcade and walks off in every direction, to see whether a player could get out.
+    /// Walks along the wall into every rubble pile the route passes, from both sides: the hero must slide past it. Yaw is the way to the wall.
     IEnumerator<Pad> Trap()
     {
-        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; foreach (var x in g.robots) x.gameObject.SetActive(false);
-        for (int i = 24; i < 36 && g.squareFrom + i < g.route.Length + 99; i++) if (i < g.route.Length) log.AppendLine($"     route {i}: {g.route[i]}");
-        foreach (var at in new[] { new Vector3(22.25f, 3.35f, 58.04f), new Vector3(18.41f, 3.35f, 60.65f), new Vector3(18.40f, 3.35f, 57.99f) })
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; foreach (var x in g.robots) x.gameObject.SetActive(false); float wide = g.hero.GetComponent<CharacterController>().radius;
+        foreach (var (name, pile, yaw) in new[] { ("arcade_50", new Vector3(22.1f, 3.3f, 50.2f), 90f), ("arcade_59", new Vector3(22.1f, 3.3f, 59), 90f), ("terrace_w", new Vector3(-8.2f, 4.5f, 35.2f), 180f), ("terrace_e", new Vector3(9.8f, 4.5f, 35), 180f), ("corner_e", new Vector3(21.4f, 3.3f, 35.6f), 90f), ("corner_s", new Vector3(21.4f, 3.3f, 35.6f), 180f), ("tram", new Vector3(29.2f, 3.3f, 76.9f), 180f) })
         {
-            int free = 0; foreach (var c in Physics.OverlapCapsule(at + Vector3.up * .4f, at + Vector3.up * 1.4f, .55f, 1 << 6)) log.AppendLine($"     beside {at}: {c.name} at {c.bounds.center}, size {c.bounds.size}, turned {c.transform.eulerAngles.y:0}");
-            for (int a = 0; a < 360; a += 15)
+            var to = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+            foreach (int side in new[] { 1, -1 }) foreach (string lane in new[] { "wall", "middle", "slant" })
             {
-                g.hero.Place(at, a); g.rig.yaw = a; g.rig.pitch = 10; g.rig.Snap(); yield return new Pad(); var from = g.hero.Pos; for (float t = 0; t < 1.2f; t += Time.deltaTime) yield return new Pad { move = Vector2.up };
-                var d = g.hero.Pos - from; d.y = 0; if (d.magnitude > 1) free++; log.AppendLine($"     {at} towards {a}: {d.magnitude:0.00} m, to {g.hero.Pos}");
+                var go = Vector3.Cross(Vector3.up, to) * side; Vector3 at = default; bool room = false; string what = $"{name} heading {Mathf.Atan2(go.x, go.z) * Mathf.Rad2Deg:0}, {lane}";
+                for (float back = 3.4f; back > 1 && !room; back -= .2f) { var p = pile - go * back + Vector3.up * 1.4f; if (!Physics.Raycast(p, to, out var w, 4, 1 << 6)) continue; at = p + to * Mathf.Max(0, lane == "wall" ? w.distance - wide - .06f : lane == "slant" ? 0 : (w.distance - wide) * .5f); if (!Physics.Raycast(at, Vector3.down, out var f, 2.5f, 1 << 6)) continue; at.y = f.point.y + .05f; room = !Physics.CheckCapsule(at + Vector3.up * (wide + .1f), at + Vector3.up * 1.4f, wide, 1 << 6) && Physics.SphereCast(at + Vector3.up * .6f, .25f, go, out var first, 4, 1 << 6) && first.collider.bounds.Contains(new Vector3(pile.x, first.collider.bounds.center.y, pile.z)); }
+                if (!room) { log.AppendLine($"     {what}: no room to start, something else stands there"); continue; }
+                var dir = lane == "slant" ? (go + to * .5f).normalized : go; float head = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg; g.hero.Place(at, head); g.rig.yaw = head; g.rig.pitch = 10; g.rig.Snap(); yield return new Pad(); var from = g.hero.Pos; float still = 0, longest = 0; var last = from; float past = -9;
+                for (float t = 0; t < 3.2f && past < 2; t += Time.deltaTime) { yield return new Pad { move = Vector2.up }; var q = g.hero.Pos; if ((q - last).magnitude < .2f * Time.deltaTime) still += Time.deltaTime; else still = 0; longest = Mathf.Max(longest, still); last = q; past = Mathf.Max(past, Vector3.Dot(q - pile, go)); }
+                string by = ""; if (past < 1.2f) foreach (var c in Physics.OverlapCapsule(last + Vector3.up * .6f, last + Vector3.up * 1.4f, wide + .12f, 1 << 6)) by += $" {c.name} at {c.bounds.center} size {c.bounds.size};";
+                string how = $"from {from} to {last}, {past:0.00} m past the middle, stood still {longest:0.00} s{(by == "" ? "" : ", against" + by)}"; if (past >= 1.2f) { Is(true, $"{what}: slides past", how); continue; } Shoot("trap_" + what.Replace(" ", "_").Replace(",", ""));
+                // Stopped: that is only a trap if the hero can't walk away from there
+                int ways = 0; var stop = g.hero.Pos; for (int a = 0; a < 360; a += 15) { g.hero.Place(stop + Vector3.up * .03f, a); g.rig.yaw = a; g.rig.Snap(); yield return new Pad(); for (float t = 0; t < 1; t += Time.deltaTime) yield return new Pad { move = Vector2.up }; var gone = g.hero.Pos - stop; gone.y = 0; if (gone.magnitude > 1) ways++; }
+                Is(ways >= 6 && (lane == "slant" || name.StartsWith("corner")), $"{what}: stopped, {ways} of 24 directions lead away", how);
             }
-            Is(free >= 6, $"a way out of {at}", $"{free} of 24 directions lead more than 1 m away");
         }
     }
     Vector3 Head => g.hero.Pos + Vector3.up * 1.55f;
