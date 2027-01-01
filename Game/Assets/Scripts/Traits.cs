@@ -15,7 +15,7 @@ public static class Traits
     public static float Strain => 1 + .06f * Str;
     public static float Stamina => 100 + 10 * End;
     public static float Guard => 1 - .07f * End;                       // stamina a blocked hit costs
-    public static float Sprint => 6 * (1 + .035f * Dex);
+    public static float Sprint => 5.7f * (1 + .035f * Dex);
     public static float RollCost => 20 - 1.6f * Dex;
     public static float Window => 1 + .15f * Dex;                      // time to answer with a counter
     public static bool Jolt => Int > 0;
@@ -49,13 +49,15 @@ public class Save
     public bool Has(string what) => Array.IndexOf(done, what) >= 0;
     public void Add(string what) { if (Has(what)) return; Array.Resize(ref done, done.Length + 1); done[done.Length - 1] = what; }
     public static bool Exists => OnDisk && System.IO.File.Exists(File);
+    /// A new game keeps the old save beside the new one.
+    public static void Keep() { if (!Exists) return; try { System.IO.File.Copy(File, File + ".before", true); } catch (Exception e) { Debug.LogWarning("Old save not kept: " + e.Message); } }
     static bool unsaved; public static bool Unsaved => unsaved;
     public static void Fresh() { Now = new Save(); Traits.Fitted = Now.fitted; }
     public static void Load()
     {
         if (unsaved && OnDisk) { Traits.Fitted = Now.fitted; return; }       // the disk was full or locked: what is in memory is newer
         Fresh(); if (!Exists) return;
-        try { var s = JsonUtility.FromJson<Save>(System.IO.File.ReadAllText(File)); if (s == null || s.version < 1 || s.version > Version) { Aside(); return; } if (s.fitted == null || s.fitted.Length != Traits.Count) Array.Resize(ref s.fitted, Traits.Count); if (s.done == null) s.done = new string[0]; Now = s; Traits.Fitted = s.fitted; }
+        try { var s = JsonUtility.FromJson<Save>(System.IO.File.ReadAllText(File)); if (s == null || s.version < 1 || s.version > Version) { Aside(); return; } if (s.fitted == null || s.fitted.Length != Traits.Count) Array.Resize(ref s.fitted, Traits.Count); if (s.done == null) s.done = new string[0]; for (int i = 0; i < s.done.Length; i++) if (s.done[i] == "CityBolt_cradle") s.done[i] = "CityBolt_home"; Now = s; Traits.Fitted = s.fitted; }
         catch (Exception e) { Debug.LogWarning("Save not readable: " + e.Message); Aside(); }
     }
     /// A save this version can't read is kept beside the new one instead of being written over.

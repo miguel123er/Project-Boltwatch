@@ -8,7 +8,7 @@ public class Sparker : MonoBehaviour
     void Update()
     {
         float dt = Time.deltaTime; wait -= dt; flick = Mathf.Max(0, flick - dt * 9); if (glow) { glow.intensity = flick * 3.2f; glow.enabled = flick > .01f; }
-        if (wait > 0) return; if (left <= 0) { left = Random.Range(2, 6); Sound.At("zap", transform.position, .38f, Random.Range(.85f, 1.25f)); }
+        if (wait > 0) return; if ((transform.position - Rig.Eye).sqrMagnitude > 32 * 32) { wait = 1; return; } if (left <= 0) { left = Random.Range(2, 6); Sound.At("zap", transform.position, .38f, Random.Range(.85f, 1.25f)); }
         FX.Arc(transform.position, Random.Range(5, 15)); flick = Random.Range(.5f, 1); wait = --left > 0 ? Random.Range(.03f, .16f) : Random.Range(rest * .4f, rest * 1.6f);
     }
 }

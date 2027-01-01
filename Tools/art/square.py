@@ -22,43 +22,88 @@ def steps(c, yaw, width, n, rise, go, z0, mat='limestone_plain', worn=True):
     h, l = n * rise, n * go; a = math.degrees(math.atan2(h, l)); up = np.array([-d[0] * sin(rad(a)), -d[1] * sin(rad(a)), cos(rad(a))]); col((width, math.hypot(h, l) + .05, .4), c + d * l / 2 + Ua * (z0 + h / 2 + .02) - up * .2, yaw, -a)
 
 
-def flat(tex, c, n, w, h, name=None):
-    """A flat painted panel that shows its whole picture."""
-    n = unit(np.array(n, float)); t = np.cross(Ua, n) if abs(n[2]) < .9 else Xa; b = np.cross(n, t); q = [np.array(c, float) + t * x * w / 2 + b * y * h / 2 for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; me = bpy.data.meshes.new('flat'); me.from_pydata([tuple(ROT @ p) for p in q], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
-    for k, w_ in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]): uv.data[k].uv = w_
-    o = bpy.data.objects.new('flat', me); bpy.context.collection.objects.link(o); me.materials.append(material(tex)); return face_to(o, np.array(c) + n * 5)
-
-
 def signboard(tex, c, yaw, w, h):
     """An enamel sign. yaw points out of the wall."""
     o = aim(yaw, 0); part((w + .10, .10, h + .10), c, 'steel', yaw, bev=.03); keep(flat(tex, np.array(c) + o * .056, o, w, h))
 
 
-def front(p, q, z0, floors, inside, mat='plaster_sand', bay=2.6, shop=(), h0=3.9, h=3.1, lit=(), sill=True, doors=()):
-    """The front of a building of the fifties with a touch of Gothic: piers between the windows, rounded cornices, pointed heads on top."""
+# Twenty-five years of salt air: whole stretches of copper and steel have gone to rust. Near places rust together
+_part, _rod, _lathe = part, rod, lathe
+def eaten(at, mat):
+    if mat not in ('patina', 'steel', 'enamel_small'): return mat
+    v = math.sin(at[0] * .9 + 1.3) + math.sin(at[1] * 1.1 - .7) + math.sin(at[2] * 1.7 + at[0] * .4)
+    return 'rust' if v > (.15 if mat == 'patina' else .9) else 'steel_rust' if mat == 'steel' else mat
+def part(size, at, mat, *a, **k): return _part(size, at, eaten(at, mat), *a, **k)
+def rod(name, a, b, r, mat, *q, **k): return _rod(name, a, b, r, eaten(a, mat), *q, **k)
+def lathe(name, profile, at, axis, mat, *q, **k): return _lathe(name, profile, at, axis, eaten(at, mat), *q, **k)
+grow = np.random.default_rng(77)               # its own dice, so the rest stays where it is
+
+
+def cable(a, b, sag=.5, n=8, r=.022):
+    """A torn line from a to b."""
+    a, b = np.array(a, float), np.array(b, float); f = lambda u: a + (b - a) * u - Ua * sag * 4 * u * (1 - u); [keep(_rod('cable', f(i / n), f((i + 1) / n), r, 'pupil', seg=6, cap=.2)) for i in range(n)]
+def sparks(at): lamp(at, [1, .74, .42], 0, 5, 'spark')
+
+
+def front(p, q, z0, floors, inside, mat='plaster_sand', bay=2.6, shop=(), h0=3.9, h=3.1, lit=(), sill=True, doors=(), bites=None, fallen=False):
+    """The front of a building of the fifties with a touch of Gothic: piers between the windows, rounded cornices, pointed heads on top.
+    bites: (middle, half width, depth) in metres along it and down from its top, where it has come down. None: chosen by chance."""
     p, q = np.array(p, float), np.array(q, float); LEN = np.linalg.norm(q - p); t = (q - p) / LEN; n = np.array([-t[1], t[0]]); n = n if (np.array(inside) - p) @ n > 0 else -n
-    T_, N_ = np.array([*t, 0]), np.array([*n, 0]); yaw = math.degrees(math.atan2(-n[0], -n[1])); O = np.array([*p, 0]); top = z0 + h0 + (floors - 1) * h; k = rng.uniform(0, 4)
-    def face(a, b, z_, z1_, m): fn = lambda u, v: (O + T_ * (a + (b - a) * u) + Ua * (z_ + (z1_ - z_) * v), (a + (b - a) * u + k, z_ + (z1_ - z_) * v)); keep(face_to(grid('w', fn, max(1, round((b - a) / 1.6)), max(1, round((z1_ - z_) / 1.2)), m), O + T_ * (a + b) / 2 + N_ * 4 + Ua * (z_ + z1_) / 2))
-    face(0, LEN, z0 + h0, top, mat); nb = max(1, round(LEN / bay)); w = LEN / nb; s = 0
+    T_, N_ = np.array([*t, 0]), np.array([*n, 0]); yaw = math.degrees(math.atan2(-n[0], -n[1])); O = np.array([*p, 0]); top = z0 + h0 + (floors - 1) * h; k = rng.uniform(0, 4); tall = top - z0 - h0; rag = H._fb(int(grow.integers(9999)))
+    if bites is None: bites = [(grow.uniform(.06, .94) * LEN, grow.uniform(1.6, 3.4), grow.uniform(.35, .95) * tall) for _ in range(max(1, round(LEN / 9)))]
+    def gone(s, z, more=0.0): return z > z0 + h0 + .1 and any(z > top + .5 - (d + more) * max(0, 1 - (abs(s - c) / (w + more)) ** 1.7) + 1.5 * (rag(s * 1.3 + 40, z * 1.3) - .5) for c, w, d in bites)
+    def face(a, b, z_, z1_, m, cell=1.6, hole=None, off=0.0): fn = lambda u, v: (O + T_ * (a + (b - a) * u) + N_ * off + Ua * (z_ + (z1_ - z_) * v), (a + (b - a) * u + k, z_ + (z1_ - z_) * v)); keep(face_to(grid('w', fn, max(1, round((b - a) / cell)), max(1, round((z1_ - z_) / min(cell, 1.2))), m, hole), O + T_ * (a + b) / 2 + N_ * 4 + Ua * (z_ + z1_) / 2))
+    face(0, LEN, z0 + h0, top, mat, .42, lambda u, v: not gone(u * LEN, z0 + h0 + v * tall)); face(0, LEN, z0 + h0, top, 'wall_core', .42, lambda u, v: not gone(u * LEN, z0 + h0 + v * tall, -.45), -.22); nb = max(1, round(LEN / bay)); w = LEN / nb
     face(0, LEN, z0 - .3, z0 + h0, 'limestone_wall'); col((LEN, .6, top - z0 + 2), O + T_ * LEN / 2 - N_ * .3 + Ua * (z0 + top) / 2, yaw)
-    for z_, d, hh in ((z0 + .22, .22, .50), (z0 + h0, .34, .30), (top, .60, .26), (top + .24, .44, .22)): stone((LEN + d, d * 2, hh), O + T_ * LEN / 2 + Ua * z_, yaw=yaw, bev=.07, cut=max(1, int(LEN / 1.6)))
-    for i in range(nb + 1): stone((.42, .34, top - z0 - h0), O + T_ * min(max(i * w, .2), LEN - .2) + N_ * .08 + Ua * (z0 + h0 + top) / 2, 'limestone_plain', yaw, bev=.10, cut=2); stone((.56, .44, h0 - .2), O + T_ * min(max(i * w, .25), LEN - .25) + N_ * .10 + Ua * (z0 + h0 / 2), yaw=yaw, bev=.10, cut=1)
-    for i in range(nb):
-        c = O + T_ * (i + .5) * w
+    for c, bw, d in bites:                   # what the holes show: bare rooms, broken floors, bent iron
+        a, b = max(-.4, c - bw - 2.6), min(LEN + .4, c + bw + 2.6); fn = lambda u, v: (O + T_ * (a + (b - a) * u) - N_ * 2.7 + Ua * (z0 + h0 + (tall - .4) * v), (a + (b - a) * u, tall * v)); keep(face_to(grid('back', fn, max(2, round((b - a) / .6)), max(2, round(tall / .6)), 'wall_core', lambda u, v: v < .80 + .4 * (rag(u * 9, v * 3) - .5)), O + T_ * c + N_ * 4 + Ua * (z0 + top) / 2))
         for f in range(floors - 1):
-            z_ = z0 + h0 + f * h + h * .50; ww, wh = w * .48, h * .58; glass = 'lamp_warm' if (i, f) in lit else 'glass'; part((ww, .10, wh), c + N_ * .02 + Ua * z_, glass, yaw, bev=.01, density=32); last = f == floors - 2
+            z_ = z0 + h0 + f * h; x = a
+            while x < b: ww = grow.uniform(.7, 1.4); dep = 2.5 if not gone(x + ww / 2, z_ + .3) else grow.uniform(.5, 2.0); stone((ww, dep, .24), O + T_ * (x + ww / 2) - N_ * (2.7 - dep / 2) + Ua * z_, 'limestone_wall', yaw, grow.normal(0, 2), grow.normal(0, 2), .03); x += ww
+        for i in range(7):
+            s_ = c + grow.uniform(-1, 1) * bw; zz = top
+            while zz > z0 + h0 and gone(s_, zz): zz -= .25
+            if 0 < s_ < LEN and zz > z0 + h0 + .3: a_ = O + T_ * s_ - N_ * .12 + Ua * (zz - .3); m_ = a_ + np.array([grow.normal(0, .12), grow.normal(0, .12), grow.uniform(.5, .9)]); keep(_rod('iron', a_, m_, .018, 'rust', seg=5, density=32)); keep(_rod('iron', m_, m_ + np.array([grow.normal(0, .35), grow.normal(0, .35), grow.uniform(.1, .5)]), .018, 'rust', seg=5, density=32))
+        if fallen: m_ = O + T_ * c + N_ * 1.3; heap((m_[0], m_[1]), min(2.2, bw * .8), 14)
+    for z_, d, hh in ((z0 + .22, .22, .50), (z0 + h0, .34, .30), (top, .60, .26), (top + .24, .44, .22)):
+        m_ = max(1, round(LEN / (1.3 if z_ > z0 + 1 else 4))); l_ = (LEN + d) / m_
+        for i in range(m_):
+            s_ = -d / 2 + (i + .5) * l_
+            if z_ > z0 + h0 + .5 and (gone(s_, z_ - .2) or grow.random() < .10): continue
+            stone((l_ + .01, d * 2, hh), O + T_ * s_ + Ua * (z_ + grow.normal(0, .012)), yaw=yaw, roll=grow.normal(0, .8) if z_ > z0 + 1 else 0, bev=.06, cut=1 if l_ > 1.6 else 0)
+    for i in range(nb + 1):
+        s_ = min(max(i * w, .2), LEN - .2); m_ = max(1, round(tall / 1.5)); stone((.56, .44, h0 - .2), O + T_ * min(max(i * w, .25), LEN - .25) + N_ * .10 + Ua * (z0 + h0 / 2), yaw=yaw, bev=.10, cut=1)
+        for j_ in range(m_):
+            z_ = z0 + h0 + (j_ + .5) * tall / m_
+            if not gone(s_, z_ + .5): stone((.42, .34, tall / m_ + .02), O + T_ * s_ + N_ * .08 + Ua * z_, 'limestone_plain', yaw, bev=.07, cut=1)
+    for i in range(nb):
+        s_ = (i + .5) * w; c = O + T_ * s_
+        for f in range(floors - 1):
+            z_ = z0 + h0 + f * h + h * .50; ww, wh = w * .48, h * .58; glass = 'lamp_warm' if (i, f) in lit else 'glass'; last = f == floors - 2
+            if gone(s_ - ww / 2, z_ + wh / 2 + .2) or gone(s_ + ww / 2, z_ + wh / 2 + .2): continue
+            state = 1 if (i, f) in lit else grow.random()         # glass left, glass gone, or boards across
+            part((ww, .10, wh), c + N_ * .02 + Ua * z_, glass if state > .55 else 'pupil', yaw, bev=.01, density=32)
             for sx in (-1, 1): part((.10, .16, wh + .1), c + T_ * sx * (ww / 2 + .03) + N_ * .05 + Ua * z_, 'limestone_plain', yaw, bev=.03, density=32)
-            part((.05, .08, wh), c + N_ * .07 + Ua * z_, 'steel_rust', yaw, bev=.01, density=32); part((ww, .08, .05), c + N_ * .07 + Ua * (z_ + wh * .12), 'steel_rust', yaw, bev=.01, density=32)
-            part((ww + .34, .30, .12), c + N_ * .10 + Ua * (z_ - wh / 2 - .05), 'limestone_trim', yaw, bev=.04, density=32)
+            if state > .40: _part((.05, .08, wh), c + N_ * .07 + Ua * z_, 'steel_rust', yaw, bev=.01, density=32); _part((ww, .08, .05), c + N_ * .07 + Ua * (z_ + wh * .12), 'steel_rust', yaw, bev=.01, density=32)
+            elif state < .20: [_part((ww * grow.uniform(1.0, 1.25), .04, .20), c + N_ * .14 + Ua * (z_ + wh * y_), 'leather', yaw, roll=grow.normal(0, 9), bev=.01, density=32) for y_ in (-.30, .02, .32)[:int(grow.integers(2, 4))]]
+            if grow.random() < .88: part((ww + .34, .30, .12), c + N_ * .10 + Ua * (z_ - wh / 2 - .05), 'limestone_trim', yaw, roll=0 if grow.random() < .8 else grow.normal(0, 7), bev=.04, density=32)
             if last:
-                for sx in (-1, 1): part((ww * .62, .20, .14), c + T_ * sx * ww * .24 + N_ * .08 + Ua * (z_ + wh / 2 + .16), 'limestone_trim', yaw, roll=-sx * 32, bev=.04, density=32)
-            else: part((ww + .30, .26, .12), c + N_ * .09 + Ua * (z_ + wh / 2 + .06), 'limestone_trim', yaw, bev=.05, density=32)
-        if i in shop:            # a shop window with a striped awning, half of them torn down
-            part((w * .74, .10, h0 * .52), c + N_ * .04 + Ua * (z0 + h0 * .42), 'glass', yaw, bev=.02, density=32); [part((.08, .14, h0 * .54), c + T_ * sx * w * .25 + N_ * .06 + Ua * (z0 + h0 * .42), 'patina', yaw, bev=.02, density=32) for sx in (-1.5, 0, 1.5)]; part((w * .80, .22, .26), c + N_ * .08 + Ua * (z0 + .50), 'patina', yaw, bev=.05, density=32)
-            if rng.random() < .75: part((w * .84, 1.25, .05), c + N_ * .66 + Ua * (z0 + h0 * .73), 'awning', yaw, pitch=-24 if rng.random() < .7 else -40, bev=.015, density=32); part((w * .84, .05, .22), c + N_ * 1.24 + Ua * (z0 + h0 * .73 - .36), 'awning', yaw, bev=.01, density=32)
+                for sx in (-1, 1):
+                    if grow.random() < .8: part((ww * .62, .20, .14), c + T_ * sx * ww * .24 + N_ * .08 + Ua * (z_ + wh / 2 + .16), 'limestone_trim', yaw, roll=-sx * 32, bev=.04, density=32)
+            elif grow.random() < .85: part((ww + .30, .26, .12), c + N_ * .09 + Ua * (z_ + wh / 2 + .06), 'limestone_trim', yaw, bev=.05, density=32)
+            if grow.random() < .45: decal(c + T_ * grow.uniform(-.3, .3) * ww + N_ * .0 + Ua * (z_ - wh / 2 - .75), N_, 1.3, 'rust_decal', 180)
+        if i in shop:            # a shop window, its striped awning torn down or hanging by one arm
+            part((w * .74, .10, h0 * .52), c + N_ * .04 + Ua * (z0 + h0 * .42), 'glass' if grow.random() < .5 else 'pupil', yaw, bev=.02, density=32); [part((.08, .14, h0 * .54), c + T_ * sx * w * .25 + N_ * .06 + Ua * (z0 + h0 * .42), 'patina', yaw, bev=.02, density=32) for sx in (-1.5, 0, 1.5)]; part((w * .80, .22, .26), c + N_ * .08 + Ua * (z0 + .50), 'patina', yaw, bev=.05, density=32); hang_ = grow.uniform(8, 19) * grow.choice((-1, 1))
+            if grow.random() < .8: part((w * .84, 1.25, .05), c + N_ * .62 + Ua * (z0 + h0 * .68), 'awning', yaw, pitch=-44, roll=hang_, bev=.015, density=32); [keep(_rod('arm', c + T_ * sx * w * .40 + N_ * .1 + Ua * (z0 + h0 * .74), c + T_ * sx * w * .40 + N_ * 1.15 + Ua * (z0 + h0 * .62), .022, 'rust', seg=6, density=32)) for sx in (-1, 1)]
+            else: part((w * .70, .9, .05), c + N_ * .75 + Ua * (z0 + .32), 'awning', yaw + hang_, pitch=-28, bev=.015, density=32)
         elif i in doors: part((w * .46, .12, h0 * .66), c + N_ * .04 + Ua * (z0 + h0 * .33), 'patina', yaw, bev=.02, density=32); part((w * .60, .30, .2), c + N_ * .10 + Ua * (z0 + h0 * .70), 'limestone_trim', yaw, bev=.05, density=32)
-        else: part((w * .50, .10, h0 * .44), c + N_ * .02 + Ua * (z0 + h0 * .50), 'glass', yaw, bev=.02, density=32); part((w * .58, .22, .14), c + N_ * .08 + Ua * (z0 + h0 * .27), 'limestone_trim', yaw, bev=.04, density=32); part((w * .58, .22, .16), c + N_ * .08 + Ua * (z0 + h0 * .75), 'limestone_trim', yaw, bev=.05, density=32)
-        if rng.random() < .55: card(f'ivy{rng.integers(2)}', c + T_ * rng.uniform(-1, 1) + N_ * .36 + Ua * (top - rng.uniform(0, 2.5)), T_, -Ua, 2.3, rng.uniform(2.5, 5), N_ * .15)
+        else: part((w * .50, .10, h0 * .44), c + N_ * .02 + Ua * (z0 + h0 * .50), 'glass' if grow.random() < .5 else 'pupil', yaw, bev=.02, density=32); part((w * .58, .22, .14), c + N_ * .08 + Ua * (z0 + h0 * .27), 'limestone_trim', yaw, bev=.04, density=32); part((w * .58, .22, .16), c + N_ * .08 + Ua * (z0 + h0 * .75), 'limestone_trim', yaw, bev=.05, density=32)
+        for _ in range(int(grow.integers(1, 4))):          # creepers from roof to street
+            x_ = grow.uniform(-.5, .5) * w; zt = top + .3
+            while zt > z0 + h0 and gone(s_ + x_, zt - .4): zt -= .3
+            zt = min(zt, top + .2) - (grow.uniform(0, .55) * tall if grow.random() < .6 else 0); card(f'ivy{grow.integers(2)}', c + T_ * x_ + N_ * .40 + Ua * zt, T_, -Ua, grow.uniform(1.7, 2.9), min(grow.uniform(2.8, 7.5), zt - z0 - .2), N_ * .16)
+        if grow.random() < .6: decal(c + T_ * grow.uniform(-.4, .4) * w + Ua * (z0 + h0 + grow.uniform(.4, .8) * tall), N_, grow.uniform(1.8, 2.8), f'crack_decal{grow.integers(2)}', grow.integers(4) * 90)
+        if grow.random() < .5: decal(c + T_ * w / 2 * .9 + Ua * (z0 + grow.uniform(1.0, 2.4)), N_, grow.uniform(1.4, 2.2), int(grow.integers(3)), grow.integers(4) * 90)
     return T_, N_, yaw
 
 
@@ -79,9 +124,14 @@ def fence(p, q, z, h=2.5, gap=.16, mat='steel'):
     col((LEN, .16, 3.5), (p + q) / 2 + Ua * 1.75, math.degrees(math.atan2(d[0], d[1])) + 90)
 
 
-def heap(at, r, n):
+def heave(x0, x1, y0, y1, z, n):
+    """Paving that has come loose and tilted. Low enough to walk over."""
+    for _ in range(n): k = grow.uniform(.55, 1.05); stone((k, k * grow.uniform(.6, .9), .16), (grow.uniform(x0, x1), grow.uniform(y0, y1), z - .035), 'limestone_plain' if grow.random() < .5 else 'limestone_trim', grow.uniform(0, 180), grow.normal(0, 5), grow.normal(0, 5), .03)
+
+
+def heap(at, r, n, z=None):
     """Stones that have come down from a front, with what has grown over them since."""
-    c = np.array([*at, S], float)
+    c = np.array([*at, S if z is None else z], float)
     for i in range(n): a, d = rng.uniform(0, 360), r * math.sqrt(rng.random()); k = rng.uniform(.35, .85) * (1.1 - .4 * d / r); stone((k, k * .7, k * .6), c + aim(a, 0) * d + Ua * (k * .22 + .45 * max(0, 1 - d / r) * (i % 2)), ('limestone_plain', 'limestone_trim', 'plaster_sand')[i % 3], rng.uniform(0, 180), rng.normal(0, 14), rng.normal(0, 14), .06)
     col((r * 1.5, r * 1.5, 1.0), c + Ua * .3, rng.uniform(0, 90)); moss_pad(c + [r * .4, -r * .3, .05], r * .32, 5); [fern_at(c + aim(rng.uniform(0, 360), 0) * r * rng.uniform(.5, 1.1), rng.uniform(.4, .9), rng) for _ in range(4)]
 
@@ -105,8 +155,12 @@ def mast(at, h=6.2, horn=False, lit=False):
 def string(a, b, sag=.7, broken=False):
     """Pennants between two masts."""
     a, b = np.array(a, float), np.array(b, float); LEN = np.linalg.norm(b - a); n = max(2, round(LEN / 2)); at = lambda s: a + (b - a) * s - Ua * sag * 4 * s * (1 - s)
+    torn = broken or grow.random() < .45; stop = n * grow.uniform(.25, .7)
+    if torn: e = at(stop / n); cable(at(max(0, int(stop)) / n), e * [1, 1, 0] + Ua * max(e[2] - grow.uniform(2.0, 4.4), S + .1), -.1, 6, .012)
     for i in range(n):
-        if broken and i >= n * .55: break
+        if torn and i >= stop: break
+        if not torn: cable(at(i / n), at((i + 1) / n), 0, 1, .012)
+        if grow.random() < .42: continue
         p, q = at(i / n), at((i + 1) / n); m = unit(q - p); dn = -Ua; me = bpy.data.meshes.new('bunt'); w = .5 * (.6 + .8 * rng.random()); sway = np.cross(m, Ua) * rng.uniform(-.25, .25); me.from_pydata([tuple(ROT @ v) for v in (p, q, q + dn * .95 + sway, p + dn * .95 + sway)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
         for k, w_ in enumerate([(0, 1), (1, 1), (1, 0), (0, 0)]): uv.data[k].uv = w_
         o = bpy.data.objects.new('bunt', me); bpy.context.collection.objects.link(o); me.materials.append(material('bunting')); growing.append(o)
@@ -136,8 +190,8 @@ def way():
     for s in (-1, 1):
         for y in (28.2, 31.4): keep(lathe('col', [(.42, 0), (.42, .12), (.34, .22), (.31, 1.6), (.29, 3.0), (.36, 3.06), (.36, 3.16), (.50, 3.44), (.56, 3.5), (.56, 3.62)], (s * 3.9, y, T), Ua, 'limestone_plain', 20, 32)); col((.7, .7, 3.6), (s * 3.9, y, T + 1.8))
         hang((s + 1) // 2, (s * 4.9, 29.8, T + 3.3), Fa * s, 1.1, 2.9); part((1.36, .10, 3.2), (s * 1.95, FY - .72, T + 1.62), 'patina', s * 68, bev=.03, density=32); part((1.2, .15, .12), (s * 1.95, FY - .72, T + 1.1), 'steel', s * 68, bev=.02)
-    lamp((0, 29.5, T + 3.2), PALE, 2.0, 8); part((1.9, .62, 1.02), (-3.4, 29.9, T + .52), 'leather', 90, bev=.06); part((2.04, .74, .07), (-3.4, 29.9, T + 1.06), 'patina', 90, bev=.03); col((.74, 2.0, 1.1), (-3.4, 29.9, T + .55)); part((.34, .25, .015), (-3.35, 29.7, T + 1.10), 'rag', 110, bev=0)
-    spots_('note', (-3.35, 29.7, T + 1.1), 90, 'Centennial parade, order of march: the Mayor, the school bands, the tram crews, the harbor crews, then the Grand Marshal, who sets the beat. Nobody starts before the Marshal. Nobody stops before the Marshal.', 'Parade order')
+    lamp((0, 29.5, T + 3.2), PALE, 2.0, 8); part((1.9, .62, 1.02), (-3.4, 29.9, T + .52), 'leather', 90, bev=.06); part((2.04, .74, .07), (-3.4, 29.9, T + 1.06), 'patina', 90, bev=.03); col((.74, 2.0, 1.1), (-3.4, 29.9, T + .55))
+    L.note((-3.35, 29.7, T + 1.095), 270, 'Centennial parade, order of march: the Mayor, the school bands, the tram crews, the harbor crews, then the Grand Marshal, who sets the beat. Nobody starts before the Marshal. Nobody stops before the Marshal.', 'Parade order')
     worn(-4, 4, 27.5, 32.5, T, 9); worn(-1.8, 1.8, 14.5, 18, -.02, 3, size=(1, 1.6)); weeds(-4.6, 4.6, 31.6, 32.7, T, 5, (.4, .8)); [wall_marks((s * 5, WY1), (s * 5, FY), (-s, 0, 0), T + .4, T + 3, 3) for s in (-1, 1)]
     finish('Way', (-5.6, 12.1, -1), (5.6, FY - .2, T + 7))
 
@@ -146,7 +200,7 @@ def way():
 TY, TX = 39.6, 13.0
 def terrace():
     c = (0, 50); ground(-TX, TX, FY + 1.0, TY, T, 'flagstone'); stone((3.2, 1.3, .1), (0, FY + .5, T - .045), 'limestone_trim', bev=.02, cut=1); col((3.2, 1.4, .6), (0, FY + .5, T - .3))
-    for s in (-1, 1): front((s * 1.9, FY + 1), (s * 23.3, FY + 1), T, 4, c, 'limestone_wall', 2.9, h0=5.2, h=3.4)
+    for s in (-1, 1): front((s * 1.9, FY + 1), (s * 23.3, FY + 1), T, 4, c, 'limestone_wall', 2.9, h0=5.2, h=3.4, bites=((15.5, 4.6, 8.2), (6.8, 1.8, 2.6)) if s < 0 else ((9.6, 3.6, 5.6), (18.6, 2.4, 3.2)))
     wall((-1.95, FY + 1), (1.95, FY + 1), T, T + 15.4, c, [(.45, 3.45, 3.4)], plinth=False, reveal=False); top = T + 5.2 + 3 * 3.4
     # the middle: a portal in stepped arches, a clock and a tower that has lost its top
     for i, (w, d) in enumerate(((1.75, .34), (2.15, .24), (2.6, .16))):
@@ -156,7 +210,10 @@ def terrace():
     signboard('sign_hall', (0, FY + 2.02, T + 4.35), 0, 2.0, .5); cz = T + 9.8; keep(lathe('clk', [(1.15, 0), (1.55, 0), (1.55, .18), (1.35, .30)], (0, FY + 1, cz), Fa, 'patina', 40, 32)); keep(lathe('clf', [(.1, 0), (1.34, 0), (1.34, .315), (.1, .32)], (0, FY + 1, cz), Fa, 'eyewhite', 40, 32))
     for a, l in ((-60, .75), (0, 1.1)): keep(rod('hand', (0, FY + 1.37, cz), (-l * sin(rad(a)), FY + 1.37, cz + l * cos(rad(a))), .045, 'pupil', .03, seg=6))
     for i in range(12): a = rad(30 * i); part((.07, .03, .20 if i % 3 else .32), (1.12 * sin(a), FY + 1.33, cz + 1.12 * cos(a)), 'pupil', roll=30 * i, bev=.005)
-    for z_, w, h in ((top, 7.0, 4.2), (top + 4.2, 5.4, 3.6), (top + 7.8, 4.0, 2.6)):
+    for i in range(9): a = grow.uniform(0, 360); k_ = grow.uniform(.5, 1.5); stone((k_, k_ * .8, k_ * .9), np.array([.4 + grow.uniform(-2.0, 1.9), FY - .9 + grow.uniform(-1.4, 1.6), top + 7.9 + grow.uniform(0, 1.1)]), 'limestone_wall' if i % 2 else 'wall_core', a, grow.normal(0, 16), grow.normal(0, 16), .08)
+    for i in range(8): a_ = np.array([grow.uniform(-2.2, 2.2), FY + 1.2, top + 7.4]); m_ = a_ + [grow.normal(0, .3), grow.normal(0, .3), grow.uniform(1, 2.2)]; keep(_rod('iron', a_, m_, .03, 'rust', seg=5, density=32)); keep(_rod('iron', m_, m_ + [grow.normal(0, .7), grow.normal(0, .5), grow.uniform(0, .6)], .03, 'rust', seg=5, density=32))
+    [card(f'ivy{i % 2}', (grow.uniform(-3.2, 3.2), FY + 1.95, top + grow.uniform(-2, 7.5)), Xa, -Ua, 2.4, grow.uniform(3, 7), Fa * .15) for i in range(9)]; sparks((1.9, FY + 2.0, cz - 1.5)); cable((1.2, FY + 1.5, cz - .9), (1.9, FY + 1.95, cz - 1.5), .25, 5)
+    for z_, w, h in ((top, 7.0, 4.2), (top + 4.2, 5.4, 3.6)):
         stone((w, 5, h), (0, FY - .9, z_ + h / 2), 'limestone_wall', bev=.12, cut=3); stone((w + .5, 5.5, .35), (0, FY - .9, z_ + h), bev=.10, cut=3); [stone((.55, .5, h + 1.4), (s * (w / 2 - .1), FY + 1.55, z_ + h / 2 + .5), 'limestone_plain', bev=.12, taper=.7) for s in (-1, 1)]; [part((.5, .12, h * .6), (x, FY + 1.62, z_ + h * .5), 'pupil', bev=.02, density=32) for x in (-w * .22, 0, w * .22)]
     rail((-TX, TY), (-3.6, TY), T); rail((3.6, TY), (TX - .3, TY), T); steps((0, TY + 2.45), 180, 7.0, 7, (T - S) / 7, .35, S); stone((7.4, .5, .12), (0, TY - .1, T - .055), bev=.02, cut=2); [stone((.5, 2.7, 1.3), (s * 3.75, TY + 1.2, S + .6), bev=.06, cut=1) or col((.5, 2.7, 1.5), (s * 3.75, TY + 1.2, S + .7)) for s in (-1, 1)]
     for a, b in ((-TX, -3.9), (3.9, TX)): keep(face_to(grid('foot', lambda u, v: (np.array([a + (b - a) * u, TY + .12, S - .2 + (T - S + .2) * v]), (a + (b - a) * u, S + 1.4 * v)), 12, 1, 'limestone_wall'), (0, 60, S))); col((b - a, .5, 1.6), ((a + b) / 2, TY - .1, S + .6))
@@ -170,7 +227,7 @@ def terrace():
     for i, x in enumerate((-15.2, -10.3, -6.2, 6.2, 10.3, 15.2)): hang(i % 2, (x, FY + 1.5, T + 5.0), Xa, 1.35, 4.0)
     for x, y in ((-9.5, 38.2), (8.6, 38.3)): keep(lathe('tub', [(.55, 0), (.62, .5), (.70, .55), (.70, .62), (.58, .62), (.1, .58)], (x, y, T), Ua, 'limestone_plain', 20, 32)); palm((x, y, T + .5), 3.4, (rng.uniform(-.5, .5), .5), 9); col((1.3, 1.3, .7), (x, y, T + .35))
     for x in (-5.4, 5.4): wall_lamp((x, FY + 1.3, T + 2.9), 180, 'lamp_warm' if x > 0 else 'lamp_dead', x > 0, 1.7, 8, colour=WARM)
-    steps((TX + 7 * .35, 36.6), 270, 3.6, 7, (T - S) / 7, .35, S); rail((TX + .1, FY + 1.2), (TX + .1, 34.7), T); rail((TX + .1, 38.5), (TX + .1, TY), T); weeds(-12, 12, FY + 1.4, 34.9, T, 9, (.5, 1.1)); weeds(-12, 12, 38.7, 39.3, T, 8, (.4, .8)); worn(-11, 11, 34.8, 38.8, T, 18); ground(TX, AX1 + .3, FY + 1, AY0, S, 'setts'); ground(-QX, -TX, FY + 1, TY + .15, S, 'setts'); col((2 * QX + 12, 8, .6), (2, 37.4, S - .3)); rail((-TX - .05, FY + 1.3), (-TX - .05, TY), T)
+    steps((TX + 7 * .35, 36.6), 270, 3.6, 7, (T - S) / 7, .35, S); rail((TX + .1, FY + 1.2), (TX + .1, 34.7), T); rail((TX + .1, 38.5), (TX + .1, TY), T); weeds(-12, 12, FY + 1.4, 34.9, T, 9, (.5, 1.1)); weeds(-12, 12, 38.7, 39.3, T, 8, (.4, .8)); worn(-11, 11, 34.8, 38.8, T, 34, .55); heave(-11, 11, 35.0, 38.6, T, 9); weeds(-11, 11, 35, 38.5, T, 12, (.3, .6)); heap((-8.2, 35.2), 1.5, 10, T); heap((9.8, 35.0), 1.0, 7, T); cable((-10.2, FY + 1.4, T + 6.4), (-9.4, 35.6, T + 1.5), .5); sparks((-9.4, 35.6, T + 1.5)); ground(TX, AX1 + .3, FY + 1, AY0, S, 'setts'); ground(-QX, -TX, FY + 1, TY + .15, S, 'setts'); col((2 * QX + 12, 8, .6), (2, 37.4, S - .3)); rail((-TX - .05, FY + 1.3), (-TX - .05, TY), T)
     for s, y1 in ((-1, TY + .1), (1, 34.8)): keep(face_to(grid('foot', lambda u, v: (np.array([s * (TX + .12), FY + 1 + (y1 - FY - 1) * u, S - .2 + (T - S + .2) * v]), ((y1 - FY - 1) * u, S + 1.4 * v)), 4, 1, 'limestone_wall'), (s * 60, 37, S)))
     keep(face_to(grid('foot', lambda u, v: (np.array([TX + .12, 38.4 + (TY + .1 - 38.4) * u, S - .2 + (T - S + .2) * v]), (1.3 * u, S + 1.4 * v)), 1, 1, 'limestone_wall'), (60, 37, S))); front((AX1, FY + 1), (AX1, AY0), S, 3, (18, 38), 'plaster_sea', 2.4, shop=(1,)); heap((AX1 - 1.6, 35.6), 1.5, 9); weeds(14, 22.4, FY + 1.5, FY + 2, S, 5, (.5, 1)); worn(14, 22, 35.5, 41, S, 8); col((.5, TY - FY, 1.6), (-TX, 37, S + .6))
     finish('Terrace', (-23.5, FY - .2, 2), (AX1 + .5, TY + .2, 30))
@@ -192,21 +249,24 @@ def arcade():
         if 0 < i < n: rib_arch((AX0 + .2, y, S + 3.1), (AX1 - .1, y, S + 3.1), 1.35, .24)
     fn = lambda u, v: (np.array([AX0 - .22, AY0 + (AY1 - AY0) * u, S + 3.1 + 2.9 * v]), ((AY1 - AY0) * u, 2.9 * v)); hole = lambda u, v: (lambda s, z_: z_ > 1.45 * max(0, 1 - abs(s) ** 1.9) - .03)((((u * n) % 1) - .5) * 2.15, v * 2.9)
     o = grid('spandrel', fn, 84, 14, 'plaster_sand', hole); keep(face_to(o, (0, 55, S + 4))); fn2 = lambda u, v: (np.array([AX0 + .22, AY0 + (AY1 - AY0) * u, S + 3.1 + 2.9 * v]), ((AY1 - AY0) * u, 2.9 * v)); keep(face_to(grid('spandrel', fn2, 84, 14, 'limestone_wall', hole), (22, 55, S + 4)))
-    vault((20.45, AY0), (20.45, AY1), 2.6, S + 3.15, 1.35, (), mat='plaster_sand', gone=lambda u, v: not (.30 < v < .36 and .3 < u < .75 + .1 * math.sin(v * 400)))
+    vault((20.45, AY0), (20.45, AY1), 2.6, S + 3.15, 1.35, (), mat='plaster_sand', gone=lambda u, v: not (.28 < v < .38 + .02 * math.sin(u * 60) and .25 < u < .78 + .1 * math.sin(v * 400) or .60 < v < .66 and .45 < u < .95 or .86 < v < .90 and u < .5))
     front((AX0 - .25, AY0), (AX0 - .25, AY1), S + 2.1, 4, (0, 55), 'plaster_rose', b / 2 + .0, h0=3.9, h=3.0) if False else upper((AX0 - .25, AY0), (AX0 - .25, AY1), S + 6.0, 2, (0, 55), 'plaster_rose', n * 2)
     for i in range(n):           # shop fronts
         y = AY0 + (i + .5) * b; kind = ('photo', None, 'toys', None, 'cakes', None, None)[i]; part((.10, b * .62, 1.7), (AX1 - .04, y, S + 1.55), 'glass', bev=.02, density=32); display(kind, y, b * .62); part((.24, b * .70, .55), (AX1 - .10, y, S + .42), ('patina', 'rag', 'plaster_sea')[i % 3], bev=.05, density=32); part((.20, b * .70, .14), (AX1 - .08, y, S + 2.48), 'patina', bev=.04, density=32)
         for s in (-.5, 0, .5): part((.12, .07, 1.8), (AX1 - .08, y + s * b * .62, S + 1.55), 'patina', bev=.02, density=32)
         if kind: signboard('sign_' + kind, (AX1 - .18, y, S + 2.84), 270, {'photo': 2.2, 'toys': 1.2, 'cakes': 1.2}[kind], .44)
         if i < n - 1 or True: fence((AX0, AY0 + i * b + .35), (AX0, AY0 + (i + 1) * b - .35), S, 2.3)
-    for y, lit in ((AY0 + b * .5, 1), (AY0 + b * 2.5, 0), (AY0 + b * 4.5, 1), (AY0 + b * 6.5, 0)): pendant((20.5, y, S + 4.4), .9, 1.6, 7, bool(lit))
+    for y, lit in ((AY0 + b * .5, 1), (AY0 + b * 2.5, 0), (AY0 + b * 4.5, 0), (AY0 + b * 6.5, 0)): pendant((20.5, y, S + 4.4), .9, 1.6, 7, bool(lit))
     for y, a in ((47.2, 8), (53.4, -14), (61.5, 20)): bench((22.3, y, S), 90 + a * .2) if a < 20 else crate((22.2, y, S), a, .8, .6)
     for y in (AY0 + b * 1.5, AY0 + b * 3.5, AY0 + b * 5.5): lamp((19.2, y, S + 2.5), PALE, .9, 6)
     # the photographer's tripod with the camera still pointing at the square
     p = np.array([19.4, 50.6, S]); [keep(rod('leg', p + Ua * 1.25, p + aim(a, 0) * .42, .022, 'leather', seg=6)) for a in (20, 140, 260)]; part((.26, .30, .24), p + Ua * 1.38, 'leather', 90, bev=.04); keep(lathe('lens', [(.07, 0), (.08, .12), (.09, .14)], p + Ua * 1.38 - Xa * .14, -Xa, 'patina', 14)); col((.4, .4, 1.5), p + Ua * .75)
     city_bolt('CityBolt_square', G3(22.2, 66.7, .56)); crate(G3(22.3, 66.7), 6, .75, .55); spots_('bolt', G3(22.2, 66.7), 90, name='CityBolt_square')
     for y in (45.3, 52.9, 60, 65): card(f'ivy{rng.integers(2)}', (AX0 - .55, y, S + 6.4), Fa, -Ua, 2.2, rng.uniform(2, 3.2), -Xa * .1)
-    worn(AX0 + .6, AX1 - .6, AY0 + 1, AY1 - 1, S, 18, size=(.9, 1.8)); weeds(AX0 + .4, AX0 + .8, AY0, AY1, S, 12, (.35, .75)); weeds(AX1 - .5, AX1 - .3, AY0, AY1, S, 5, (.3, .5)); wall_marks((AX1, AY0), (AX1, AY1), (-1, 0, 0), S + .6, S + 3, 5)
+    for y, l_ in ((50.2, 1.7), (59.0, 2.2)): heap((22.1, y), .75, 8); roots((21.2, y + .4, S + 4.5), l_, 7, .5); lamp((20.6, y, S + 3.6), PALE, 1.5, 7); [card(f'ivy{i % 2}', (20.8 + grow.normal(0, .6), y + grow.normal(0, .9), S + 4.5), aim(grow.uniform(0, 180), 0), -Ua, 1.5, grow.uniform(1.3, 2.3)) for i in range(5)]
+    for y, x in ((45.0, 20.9), (55.6, 20.2), (64.6, 21.2)): cable((x - .6, y - .7, S + 4.4), (x, y, S + 2.75), .2, 6); sparks((x, y, S + 2.75))
+    heave(AX0 + .9, AX1 - 1.2, AY0 + 2, AY1 - 2, S, 12); wall_marks((AX1, AY0), (AX1, AY1), (-1, 0, 0), S + .6, S + 3.2, 9, .6)
+    worn(AX0 + .6, AX1 - .6, AY0 + 1, AY1 - 1, S, 34, size=(.9, 1.9)); weeds(AX0 + .4, AX0 + .8, AY0, AY1, S, 12, (.35, .75)); weeds(AX1 - .5, AX1 - .3, AY0, AY1, S, 5, (.3, .5)); wall_marks((AX1, AY0), (AX1, AY1), (-1, 0, 0), S + .6, S + 3, 5)
     finish('Arcade', (AX0 - 1, AY0, 2), (AX1 + 1, AY1, 30))
 
 
@@ -242,7 +302,7 @@ def bench(at, yaw):
 CX0, CX1, CY0, CY1 = 18.0, 31.0, 69.5, 83.0
 def tramstop():
     c = (24.5, 76); ground(CX0, CX1, CY0, CY1, S, 'setts')
-    front((AX1, CY0), (CX1, CY0), S, 3, c, 'plaster_sea', 2.6, shop=(1,)); front((CX1, CY0), (CX1, CY1), S, 3, c, 'plaster_sand', 2.7, shop=(0,), doors=(3,)); front((CX0, CY1), (CX1, CY1), S, 4, c, 'plaster_rose', 2.6, shop=(3,), doors=(1,), lit=((2, 1),))
+    front((AX1, CY0), (CX1, CY0), S, 3, c, 'plaster_sea', 2.6, shop=(1,)); front((CX1, CY0), (CX1, CY1), S, 3, c, 'plaster_sand', 2.7, shop=(0,), doors=(3,)); front((CX0, CY1), (CX1, CY1), S, 4, c, 'plaster_rose', 2.6, shop=(3,), doors=(1,), bites=((9.8, 2.6, 6.5), (2.2, 1.6, 2.5)))
     for y in (74.05, 75.5):  keep(rod('rail', G3(CX0, y, .005), G3(CX1, y, .005), .035, 'steel', seg=6))
     tram((24.6, 74.78, S))
     for a, b in (((CX0, CY0), (CX0, 78.2)), ((CX0, 81.0), (CX0, CY1))): [wall((a[0] + d, a[1]), (b[0] + d, b[1]), S, S + 3.4, i_, plinth=True, course=S + 3.3, thick=.24) for d, i_ in ((.25, c), (-.25, (0, 60)))]; stone((.9, b[1] - a[1], .24), (a[0], (a[1] + b[1]) / 2, S + 3.52), bev=.08, cut=2)
@@ -252,9 +312,11 @@ def tramstop():
     # shelter with the punch clock
     G = turn((25.2, 81.3, S), 0); part((5.4, 2.0, .16), G(0, -.1, 2.75), 'patina', bev=.07); part((5.1, 1.8, .10), G(0, -.1, 2.90), 'plaster_sand', bev=.05, density=32); [keep(rod('post', G(x, -.95, 0), G(x, -.95, 2.7), .06, 'patina', seg=10)) or col((.2, .2, 2.7), G(x, -.95, 1.35)) for x in (-2.5, 2.5)]; part((5.2, .08, 2.2), G(0, .8, 1.5), 'plaster_sea', bev=.02, density=32); col((5.3, .2, 2.8), G(0, .8, 1.4)); bench(G(-1.2, .36, 0), 0); signboard('sign_tram', G(0, -1.14, 2.76), 180, 1.9, .34)
     clock(G(1.35, .76, 0)); spots_('clock', G(1.35, -.40, 0), 0, name='Tram stop'); pendant(G(.5, -.2, 2.68), .25, 1.7, 7)
-    spots_('note', G(-1.0, .2, .55), 0, 'The 7:40 to the harbor did not leave. The driver says the signals all turned green at once, every line, and then the marching music started. We are waiting for instructions.', 'Left on the bench'); part((.26, .19, .012), G(-1.0, .36, .50), 'rag', 25, bev=0)
+    L.note(G(-1.0, .12, .50), 0, 'The 7:40 to the harbor did not leave. The driver says the signals all turned green at once, every line, and then the marching music started. We are waiting for instructions.', 'Left on the bench')
     m = [mast(G3(x, y), 6.4, lit=l) for x, y, l in ((19.2, 72.0, 1), (29.8, 72.2, 0), (19.3, 82.0, 0), (30.0, 78.6, 1))]; string(m[0], m[1]); string(m[1], m[3]); string(m[3], m[2], broken=True); string(m[0], m[2]); palm((29.4, 81.4, S), 5.6, (-.9, -.6)); palm((28.9, 70.9, S), 4.4, (.3, .8), 9)
-    weeds(18.8, 30.6, 70.2, 71, S, 9, (.4, .9)); weeds(22, 30.6, 82, 82.7, S, 5, (.5, .9)); weeds(20, 30, 73.3, 76.2, S, 8, (.25, .5)); worn(19, 30, 70.5, 82, S, 16, .3)
+    cable(m[0] + [.2, .3, 0], (21.9, 73.2, S + .35), -.5, 10); sparks((21.9, 73.2, S + .4)); cable((30.6, 76.5, S + 6), (28.2, 77.4, S + 1.9), .9, 10); sparks((28.2, 77.4, S + 1.9)); cable((18.4, 74.8, S + 6.4), (30.6, 74.8, S + 6.2), .5, 10, .016)
+    heave(19.5, 30, 71, 73.2, S, 7); heave(19.5, 30, 76.6, 79.0, S, 8); heap((29.2, 76.9), 1.0, 8); [card(f'ivy{i % 2}', (19.6 + 1.15 * i, 74.78 + (-1) ** i * 1.25, S + 3.1), Xa, -Ua, 1.6, grow.uniform(1.0, 1.9), Fa * (-1) ** i * .12) for i in range(9) if i not in (3, 4, 5)]; moss_pad((22.0, 74.7, S + 3.28), .6, 6); moss_pad((26.8, 74.9, S + 3.28), .7, 6)
+    weeds(18.8, 30.6, 70.2, 71, S, 9, (.4, .9)); weeds(22, 30.6, 82, 82.7, S, 5, (.5, .9)); weeds(20, 30, 73.3, 76.2, S, 14, (.25, .6)); worn(19, 30, 70.5, 82, S, 30, .4)
     finish('Tram', (CX0 - .4, CY0, 2), (CX1 + 1, CY1 + 1, 30))
 
 
@@ -297,12 +359,12 @@ def square():
     keep(face_to(grid('outer', outer, 96, 6, 'setts'), C + Ua * 60)); col((2 * QX + 2, QY1 - QY0 + 2, .6), (0, (QY0 + QY1) / 2, S - .3))
     for i in range(48): a = 360 * i / 48; L_ = 2 * math.pi * R / 48; stone((L_ - .03, .42, .12), C + aim(a, 0) * R + Ua * -.045, 'limestone_trim', a, bev=.02)
     decals.append(flat('seal_decal', C + Ua * .016, (0, 0, 1), 6.4, 6.4)); H.spots.append((C.copy(), 9.5))
-    finish_front = front((-QX, FY + 1), (-QX, 54.4), S, 4, c, 'plaster_sea', 2.8, shop=(3, 5), lit=()); front((-QX, 62.6), (-QX, QY1), S, 3, c, 'plaster_sand', 2.9, shop=(0, 2, 5), doors=(3,)); front((-QX, QY1), (-6.6, QY1), S, 4, c, 'plaster_rose', 2.8, shop=(1,), lit=((0, 1),)); front((6.6, QY1), (QX, QY1), S, 4, c, 'plaster_sea', 2.8, shop=(1, 2))
+    finish_front = front((-QX, FY + 1), (-QX, 54.4), S, 4, c, 'plaster_sea', 2.8, shop=(3, 5), bites=((16.5, 4.2, 9.0), (6.0, 2.2, 4.0)), fallen=True); front((-QX, 62.6), (-QX, QY1), S, 3, c, 'plaster_sand', 2.9, shop=(0, 2, 5), doors=(3,), bites=((12.0, 5.0, 6.6), (3.0, 1.8, 2.4)), fallen=True); front((-QX, QY1), (-6.6, QY1), S, 4, c, 'plaster_rose', 2.8, shop=(1,), lit=((0, 1),), bites=((9.0, 3.8, 8.6),)); front((6.6, QY1), (QX, QY1), S, 4, c, 'plaster_sea', 2.8, shop=(1, 2), bites=((3.2, 3.2, 6.4), (10.6, 2.0, 9.0)))
     # gate to the harbor in the west and the street to the cathedral behind the bandstand, both shut
     portal((-QX, 58.5), 90, 7.0, 'sign_tram'); portal((0, QY1), 180, 11.5, None); wall((QX, CY0 - .2), (QX, AY1), S, S + .1, c, plinth=False) if False else None
     bandstand((0, 76.4, S))
     # masts in a ring with pennants to the middle of each side
-    ring_ = [(a, mast(C + aim(a, 0) * 15.3, 6.4, horn=i % 2 == 0, lit=i in (2, 7))) for i, a in enumerate((32, 62, 90, 118, 148, 212, 242, 270, 298, 328))]
+    ring_ = [(a, mast(C + aim(a, 0) * 15.3, 6.4, horn=i % 2 == 0, lit=i == 7)) for i, a in enumerate((32, 62, 90, 118, 148, 212, 242, 270, 298, 328))]
     for i, ((a, p), (b, q)) in enumerate(zip(ring_, ring_[1:] + ring_[:1])):
         if a != 148 and a != 328: string(p, q, .8, broken=i in (3, 6))
     string(ring_[0][1], ring_[9][1] * [1, 1, 1], 1.4); string(ring_[2][1], ring_[5][1], 1.6, True)
@@ -310,7 +372,13 @@ def square():
     float_((13.6, 46.0, S), -38); [bench(C + aim(a, 0) * 16.4, a) for a in (77, 104, 256)]
     for x, y, h, l in ((-16.2, 52.6, 6.2, (.9, .3)), (-16.0, 72.6, 5.4, (.5, -.7)), (16.2, 71.5, 6.0, (-1.0, .2)), (-7.6, 81.2, 5.8, (.4, -.6)), (8.2, 81.3, 6.6, (-.3, -.8)), (15.9, 42.3, 5.0, (-.5, .5))): palm((x, y, S), h, l); moss_pad((x, y, S + .02), .7, 6); weeds(x - .7, x + .7, y - .7, y + .7, S, 3, (.5, .9))
     for s in (-1, 1): part((.05, .05, 1.2), G3(s * 3.3, TY + 2.9, .6), 'patina', bev=.01)
-    worn(-16, 16, 43, 80, S, 46, .5); weeds(-17.2, -16.6, 42, 82, S, 16, (.4, 1.0)); weeds(-12, 12, QY0 + .4, QY0 + .7, S, 9, (.4, .8)); [fern_at(C + aim(rng.uniform(0, 360), 0) * rng.uniform(13.9, 14.6), rng.uniform(.25, .5), rng) for _ in range(16)]
+    for a, r_, k_ in ((20, 2.2, 0), (200, 2.0, 1), (110, 2.5, 1)): decals.append(flat(f'crack_decal{k_}', C + aim(a, 0) * r_ + Ua * .026, (0, 0, 1), 3.4, 3.4))
+    for a in range(0, 360, 24):            # the stones have lifted where roots went under them
+        d_ = grow.uniform(5.2, 13.2); pt = C + aim(a + grow.uniform(-9, 9), 0) * d_; heave(pt[0] - .7, pt[0] + .7, pt[1] - .7, pt[1] + .7, S, 3); decal(pt + [1.5, .3, 0], (0, 0, 1), grow.uniform(2.4, 3.6), f'crack_decal{grow.integers(2)}', grow.integers(4) * 90)
+        if d_ > 9: fern_at(pt + [.3, -.5, 0], grow.uniform(.3, .6), rng); moss_pad(pt + [-.6, .5, .0], .35, 4)
+    heave(-16, 16, 42, 46, S, 12); heave(-17, -14.5, 46, 82, S, 12); heave(14.6, 17, 46, 82, S, 10)
+    for a, r_, z_ in ((62, 15.3, 5.6), (270, 15.3, 5.9), (212, 15.3, 5.9)): b_ = C + aim(a, 0) * r_; e_ = b_ + aim(a + 150, 0) * 1.7; cable(b_ + Ua * z_, e_ + Ua * .5, -.4, 10); sparks(e_ + Ua * .5)
+    worn(-16, 16, 43, 80, S, 95, .5, (1.4, 3.2)); [weeds(x_ - 1, x_ + 1, y_ - 1, y_ + 1, S, 5, (.5, 1.1)) for x_, y_ in ((-15, 50), (-14.5, 70), (-9, 79.5), (9.5, 79), (15.4, 74), (15.5, 52), (11, 43.5), (-9, 43))]; weeds(-17.2, -16.6, 42, 82, S, 16, (.4, 1.0)); weeds(-12, 12, QY0 + .4, QY0 + .7, S, 9, (.4, .8)); [fern_at(C + aim(rng.uniform(0, 360), 0) * rng.uniform(13.9, 14.6), rng.uniform(.25, .5), rng) for _ in range(16)]
     for x, y, r_, n_ in ((-16.4, 48.5, 1.5, 9), (-10.5, 81.4, 1.7, 11), (11.3, 81.6, 1.5, 9), (16.6, 66.0, 1.0, 6), (-6.5, 41.2, 1.1, 7)): heap((x, y), r_, n_)
     # one festoon mast has come down across the stones
     p = C + aim(182, 0) * 16.2; d = unit(np.array([-.93, .12, .04])); keep(lathe('mast', [(.14, 0), (.085, .3), (.06, 5.4), (.12, 5.45), (.12, 5.52), (.02, 5.7)], p + Ua * .12, d, 'patina', 12, 32)); col((5.4, .25, .3), p + d * 2.8 + Ua * .1, 0)
@@ -365,10 +433,10 @@ def float_(at, yaw):
 # ------------------------------------------------------------------ the city beyond
 def skyline():
     g = np.random.default_rng(9)
-    def tower(x, y, w, d, h, m, cap=True): stone((w, d, h), (x, y, S + h / 2 - 2), m, bev=.2); stone((w + .6, d + .6, .6), (x, y, S + h - 2), bev=.15); [part((.9, .2, 1.5), (x - w / 2 + 1.4 + i * 2.4, y - d / 2 if y > 60 else y, S + 5 + j * 3.2), 'pupil', bev=.02, density=32) for i in range(int((w - 1) / 2.4)) for j in range(int((h - 8) / 3.2)) if g.random() < .8]
+    def tower(x, y, w, d, h, m, cap=True): stone((w, d, h), (x, y, S + h / 2 - 2), m, bev=.2); ok = g.random() < .35; (stone((w + .6, d + .6, .6), (x, y, S + h - 2), bev=.15) if ok else [stone((g.uniform(1.2, 3.2), g.uniform(1.5, d * .7), g.uniform(.8, 3.6)), (x + w * u, y + g.uniform(-.2, .2) * d, S + h - 1.9 + g.uniform(-.2, .7)), 'wall_core' if i % 2 else m, g.normal(0, 4), g.normal(0, 7), g.normal(0, 7), .1) for i, u in enumerate((-.40, -.22, .05, .30, .42))]); [part((.9, .2, 1.5), (x - w / 2 + 1.4 + i * 2.4, y - d / 2 if y > 60 else y, S + 5 + j * 3.2), 'pupil', bev=.02, density=32) for i in range(int((w - 1) / 2.4)) for j in range(int((h - 8) / 3.2)) if g.random() < .8]
     for x, y, w, d, h, m in ((-27, 47, 12, 14, 17, 'plaster_sand'), (-27, 70, 12, 16, 14, 'plaster_rose'), (-15, 93, 12, 9, 19, 'plaster_sea'), (14, 93, 13, 9, 17, 'plaster_sand'), (29, 55, 11, 26, 13, 'plaster_sand'), (37, 76, 10, 16, 15, 'plaster_rose'), (28, 92, 14, 9, 18, 'plaster_sea'), (-38, 58, 8, 16, 15, 'plaster_sea'), (-9, 106, 11, 8, 13, 'plaster_rose'), (12, 106, 11, 8, 12, 'plaster_sand'), (-34, 98, 14, 12, 24, 'limestone_wall'), (40, 106, 14, 12, 26, 'limestone_wall')): tower(x, y, w, d, h, m)
     # the cathedral on its hill
-    for s in (-1, 1): stone((5, 5, 34), (s * 7 + 2, 118, S + 15), 'limestone_wall', bev=.3, cut=2); keep(lathe('spire', [(2.9, 0), (2.2, 3), (.1, 17)], (s * 7 + 2, 118, S + 32), Ua, 'limestone_plain', 8, 32)); [part((1.1, .3, 7), (s * 7 + 2 + k * 1.2, 115.4, S + 24), 'pupil', bev=.05, density=32) for k in (-1, 1)]
+    for s in (-1, 1): stone((5, 5, 34), (s * 7 + 2, 118, S + 15), 'limestone_wall', bev=.3, cut=2); keep(lathe('spire', [(2.9, 0), (2.2, 3), (.1, 17)] if s > 0 else [(2.9, 0), (2.2, 3), (1.75, 5.6), (.5, 5.2)], (s * 7 + 2, 118, S + 32), Ua, 'limestone_plain', 8, 32)); [part((1.1, .3, 7), (s * 7 + 2 + k * 1.2, 115.4, S + 24), 'pupil', bev=.05, density=32) for k in (-1, 1)]
     stone((10, 6, 26), (2, 119, S + 11), 'limestone_wall', bev=.3, cut=2); keep(lathe('rose', [(1.9, 0), (2.5, 0), (2.5, .5), (2.1, .7)], (2, 115.9, S + 19), -Fa, 'limestone_trim', 28, 32)); keep(lathe('rose', [(.1, 0), (2.1, 0), (2.1, .3), (.1, .31)], (2, 115.9, S + 19), -Fa, 'pupil', 28, 32))
     # ground between the houses, so nothing looks down into nothing
     for b in ((-60, -18.3, 20, 125), (18.3, 60, 83.3, 125), (31.3, 60, 20, 83.5), (-18.3, 18.3, 83.3, 125)): ground(*b, S - .05, 'setts')
@@ -384,11 +452,12 @@ def lid():
 
 def build():
     material('col'); [f() for f in (way, terrace, arcade, tramstop, square, skyline)]; l = lid(); l.hide_render = True
+    info['foes'] += [dict(kind='Courier', at=[10.2, 36.9, T], yaw=270, room='Terrace'), dict(kind='Polisher', at=[20.4, 51.5, S], yaw=20, room='Arcade'), dict(kind='Courier', at=[20.6, 61.0, S], yaw=180, room='Arcade')]
     info['route'] = [[0, 15, 0], [0, 20, .9], [0, 29, T], [0, 35.5, T], [9, 36.6, T], [14, 36.6, S + .6], [19.8, 38, S], [20.5, 44, S], [20.5, 67.5, S], [23.4, 71.5, S], [24.7, 73, S], [24.7, 74.8, S + .55], [22.4, 74.8, S + .55], [22.4, 76.8, S], [24, 79.6, S], [18, 79.6, S], [12, 74, S], [0, 62, S], [0, 48, S]]
     return rooms + H.pieces, None
 
 
-VIEWS = {'way': ((.3, 17.2, 1.7), (0, 27, 5.5)), 'vestibule': ((-1.5, 27.4, 6.4), (1.0, 36, 6.3)), 'terrace': ((-6.5, 35.3, 6.5), (6, 60, 4.6)), 'terrace2': ((2.0, 50.0, 5.4), (0, 34, 10)), 'arcade': ((19.9, 42.6, 5.2), (20.9, 58, 5.0)), 'arcade2': ((22.2, 56.0, 5.2), (8, 64, 4.8)), 'tram': ((20.0, 70.8, 5.6), (27, 77, 4.9)), 'tram2': ((29.3, 78.8, 5.4), (20, 80.5, 5.0)), 'intram': ((24.9, 75.1, 5.5), (20, 74.3, 5.1)), 'square': ((9.5, 45.5, 5.8), (-4, 76, 6.5)), 'square2': ((-13.5, 72, 5.8), (10, 44, 6.0)), 'square3': ((0, 48.5, 5.3), (0, 76, 6.2)), 'high': ((-22, 38, 26), (4, 66, 2))}
+VIEWS = {'title': ((4.8, 46.6, 4.9), (-7.0, 76, 8.2)), 'way': ((.3, 17.2, 1.7), (0, 27, 5.5)), 'vestibule': ((-1.5, 27.4, 6.4), (1.0, 36, 6.3)), 'terrace': ((-6.5, 35.3, 6.5), (6, 60, 4.6)), 'terrace2': ((2.0, 50.0, 5.4), (0, 34, 10)), 'arcade': ((19.9, 42.6, 5.2), (20.9, 58, 5.0)), 'arcade2': ((22.2, 56.0, 5.2), (8, 64, 4.8)), 'tram': ((20.0, 70.8, 5.6), (27, 77, 4.9)), 'tram2': ((29.3, 78.8, 5.4), (20, 80.5, 5.0)), 'intram': ((24.9, 75.1, 5.5), (20, 74.3, 5.1)), 'square': ((9.5, 45.5, 5.8), (-4, 76, 6.5)), 'square2': ((-13.5, 72, 5.8), (10, 44, 6.0)), 'square3': ((0, 48.5, 5.3), (0, 76, 6.2)), 'high': ((-22, 38, 26), (4, 66, 2))}
 PLAIN.update({'wood': (.16, .13, .10), 'lamp_warm': (1, .74, .42)})
 if __name__ == '__main__':
     reset(); [material(n, emit=e) for n, e in (('lamp', (.75, .95, .88)), ('lamp_warm', (1, .70, .36)))]; objs, _ = build()
@@ -397,8 +466,8 @@ if __name__ == '__main__':
         from PIL import Image
         for o in bpy.data.objects: o.hide_render = o.name.startswith(('COL_', 'Lid'))
         sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 10; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 2; sc.render.resolution_x, sc.render.resolution_y = 800, 450; sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = .5
-        w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.36, .46, .50, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .9
-        l = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); l.data.energy = 2.2; l.data.color = (1, .88, .70); l.rotation_euler = Vector(ROT @ unit(np.array([.38, .15, 1.0]))).to_track_quat('Z', 'Y').to_euler(); sc.collection.objects.link(l)
+        w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.20, .235, .235, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8
+        l = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); l.data.energy = .9; l.data.color = (.95, .92, .82); l.rotation_euler = Vector(ROT @ unit(np.array([.38, .15, 1.0]))).to_track_quat('Z', 'Y').to_euler(); sc.collection.objects.link(l)
         for l in info['lamps']: d = bpy.data.lights.new('l', 'POINT'); d.energy = l['power'] * 42; d.color = l['colour']; d.shadow_soft_size = .15; o = bpy.data.objects.new('l', d); o.location = Vector(ROT @ np.array(l['at'])); sc.collection.objects.link(o)
         cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); cam.data.lens = 20; cam.data.clip_end = 300; sc.collection.objects.link(cam); sc.camera = cam; ims = []; names = sys.argv[2].split(',') if len(sys.argv) > 2 else list(VIEWS)
         for n in names: a, b = (Vector(ROT @ np.array(v, float)) for v in VIEWS[n]); cam.location = a; cam.rotation_euler = (b - a).to_track_quat('-Z', 'Y').to_euler(); f = '/tmp/_q%d.png' % os.getpid(); sc.render.filepath = f; bpy.ops.render.render(write_still=True); ims.append(Image.open(f).convert('RGB'))

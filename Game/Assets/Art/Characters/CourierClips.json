@@ -1,0 +1,126 @@
+{
+ "clips": [
+  {
+   "name": "idle",
+   "length": 2.2,
+   "loop": true
+  },
+  {
+   "name": "walk",
+   "length": 1.6,
+   "loop": true,
+   "speed": 2.4
+  },
+  {
+   "name": "walk_back",
+   "length": 1.6,
+   "loop": true,
+   "speed": 1.9
+  },
+  {
+   "name": "walk_left",
+   "length": 1.6,
+   "loop": true,
+   "speed": 1.6
+  },
+  {
+   "name": "walk_right",
+   "length": 1.6,
+   "loop": true,
+   "speed": 1.6
+  },
+  {
+   "name": "work",
+   "length": 4.0,
+   "loop": true
+  },
+  {
+   "name": "notice",
+   "length": 0.95,
+   "loop": false,
+   "free": 0.72
+  },
+  {
+   "name": "shot",
+   "length": 1.75,
+   "loop": false,
+   "heaves": [
+    1.02
+   ],
+   "free": 1.45
+  },
+  {
+   "name": "volley",
+   "length": 2.75,
+   "loop": false,
+   "heaves": [
+    1.02,
+    1.5,
+    1.98
+   ],
+   "free": 2.4
+  },
+  {
+   "name": "reload",
+   "length": 3.0,
+   "loop": false,
+   "heaves": [
+    1.08,
+    1.88,
+    2.4
+   ],
+   "free": 2.7
+  },
+  {
+   "name": "shove",
+   "length": 1.45,
+   "loop": false,
+   "active": [
+    0.54,
+    0.69
+   ],
+   "move": [
+    0.46,
+    0.7,
+    0.55
+   ],
+   "free": 1.18
+  },
+  {
+   "name": "flinch",
+   "length": 0.62,
+   "loop": false,
+   "free": 0.46
+  },
+  {
+   "name": "stagger",
+   "length": 0.85,
+   "loop": false
+  },
+  {
+   "name": "kneel",
+   "length": 1.6,
+   "loop": true
+  },
+  {
+   "name": "recover",
+   "length": 0.8,
+   "loop": false,
+   "free": 0.62
+  },
+  {
+   "name": "unbolted",
+   "length": 2.5,
+   "loop": false,
+   "pop": 1.2,
+   "impact": 1.87
+  },
+  {
+   "name": "fall",
+   "length": 1.7,
+   "loop": false,
+   "pop": 0.14,
+   "impact": 1.0
+  }
+ ]
+}

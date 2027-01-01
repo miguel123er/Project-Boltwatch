@@ -34,6 +34,22 @@
   },
   {
    "at": [
+    1.9,
+    35.0,
+    12.8
+   ],
+   "colour": [
+    1,
+    0.74,
+    0.42
+   ],
+   "power": 0,
+   "reach": 5,
+   "kind": "spark",
+   "tube": ""
+  },
+  {
+   "at": [
     5.4,
     35.2,
     7.4
@@ -50,24 +66,24 @@
   },
   {
    "at": [
-    20.5,
-    43.036,
-    6.35
+    -9.4,
+    35.6,
+    6.0
    ],
    "colour": [
     1,
-    0.76,
-    0.48
+    0.74,
+    0.42
    ],
-   "power": 1.6,
-   "reach": 7,
-   "kind": "",
+   "power": 0,
+   "reach": 5,
+   "kind": "spark",
    "tube": ""
   },
   {
    "at": [
     20.5,
-    59.321,
+    43.036,
     6.35
    ],
    "colour": [
@@ -126,6 +142,86 @@
    "power": 0.9,
    "reach": 6,
    "kind": "",
+   "tube": ""
+  },
+  {
+   "at": [
+    20.6,
+    50.2,
+    6.9
+   ],
+   "colour": [
+    0.72,
+    0.86,
+    0.9
+   ],
+   "power": 1.5,
+   "reach": 7,
+   "kind": "",
+   "tube": ""
+  },
+  {
+   "at": [
+    20.6,
+    59.0,
+    6.9
+   ],
+   "colour": [
+    0.72,
+    0.86,
+    0.9
+   ],
+   "power": 1.5,
+   "reach": 7,
+   "kind": "",
+   "tube": ""
+  },
+  {
+   "at": [
+    20.9,
+    45.0,
+    6.05
+   ],
+   "colour": [
+    1,
+    0.74,
+    0.42
+   ],
+   "power": 0,
+   "reach": 5,
+   "kind": "spark",
+   "tube": ""
+  },
+  {
+   "at": [
+    20.2,
+    55.6,
+    6.05
+   ],
+   "colour": [
+    1,
+    0.74,
+    0.42
+   ],
+   "power": 0,
+   "reach": 5,
+   "kind": "spark",
+   "tube": ""
+  },
+  {
+   "at": [
+    21.2,
+    64.6,
+    6.05
+   ],
+   "colour": [
+    1,
+    0.74,
+    0.42
+   ],
+   "power": 0,
+   "reach": 5,
+   "kind": "spark",
    "tube": ""
   },
   {
@@ -210,6 +306,38 @@
   },
   {
    "at": [
+    21.9,
+    73.2,
+    3.7
+   ],
+   "colour": [
+    1,
+    0.74,
+    0.42
+   ],
+   "power": 0,
+   "reach": 5,
+   "kind": "spark",
+   "tube": ""
+  },
+  {
+   "at": [
+    28.2,
+    77.4,
+    5.2
+   ],
+   "colour": [
+    1,
+    0.74,
+    0.42
+   ],
+   "power": 0,
+   "reach": 5,
+   "kind": "spark",
+   "tube": ""
+  },
+  {
+   "at": [
     0.0,
     76.4,
     6.75
@@ -221,22 +349,6 @@
    ],
    "power": 1.7,
    "reach": 8,
-   "kind": "",
-   "tube": ""
-  },
-  {
-   "at": [
-    15.3,
-    59.0,
-    9.0
-   ],
-   "colour": [
-    1,
-    0.76,
-    0.48
-   ],
-   "power": 1.9,
-   "reach": 9,
    "kind": "",
    "tube": ""
   },
@@ -255,6 +367,54 @@
    "reach": 9,
    "kind": "",
    "tube": ""
+  },
+  {
+   "at": [
+    12.608,
+    64.741,
+    3.8
+   ],
+   "colour": [
+    1,
+    0.74,
+    0.42
+   ],
+   "power": 0,
+   "reach": 5,
+   "kind": "spark",
+   "tube": ""
+  },
+  {
+   "at": [
+    -13.828,
+    59.85,
+    3.8
+   ],
+   "colour": [
+    1,
+    0.74,
+    0.42
+   ],
+   "power": 0,
+   "reach": 5,
+   "kind": "spark",
+   "tube": ""
+  },
+  {
+   "at": [
+    -8.048,
+    47.724,
+    3.8
+   ],
+   "colour": [
+    1,
+    0.74,
+    0.42
+   ],
+   "power": 0,
+   "reach": 5,
+   "kind": "spark",
+   "tube": ""
   }
  ],
  "spots": [
@@ -263,11 +423,12 @@
    "at": [
     -3.35,
     29.7,
-    5.6
+    5.595
    ],
-   "yaw": 90,
+   "yaw": 270,
    "text": "Centennial parade, order of march: the Mayor, the school bands, the tram crews, the harbor crews, then the Grand Marshal, who sets the beat. Nobody starts before the Marshal. Nobody stops before the Marshal.",
-   "name": "Parade order"
+   "name": "Parade order",
+   "thing": "Note_S0"
   },
   {
    "kind": "bolt",
@@ -278,7 +439,8 @@
    ],
    "yaw": 90,
    "text": "",
-   "name": "CityBolt_square"
+   "name": "CityBolt_square",
+   "thing": "CityBolt_square"
   },
   {
    "kind": "clock",
@@ -289,21 +451,54 @@
    ],
    "yaw": 0,
    "text": "",
-   "name": "Tram stop"
+   "name": "Tram stop",
+   "thing": ""
   },
   {
    "kind": "note",
    "at": [
     24.2,
-    81.5,
-    3.85
+    81.42,
+    3.8
    ],
    "yaw": 0,
    "text": "The 7:40 to the harbor did not leave. The driver says the signals all turned green at once, every line, and then the marching music started. We are waiting for instructions.",
-   "name": "Left on the bench"
+   "name": "Left on the bench",
+   "thing": "Note_S1"
   }
  ],
- "foes": [],
+ "foes": [
+  {
+   "kind": "Courier",
+   "at": [
+    10.2,
+    36.9,
+    4.5
+   ],
+   "yaw": 270,
+   "room": "Terrace"
+  },
+  {
+   "kind": "Polisher",
+   "at": [
+    20.4,
+    51.5,
+    3.3
+   ],
+   "yaw": 20,
+   "room": "Arcade"
+  },
+  {
+   "kind": "Courier",
+   "at": [
+    20.6,
+    61.0,
+    3.3
+   ],
+   "yaw": 180,
+   "room": "Arcade"
+  }
+ ],
  "route": [
   {
    "at": [
@@ -520,6 +715,19 @@
   }
  ],
  "views": [
+  {
+   "name": "title",
+   "eye": [
+    4.8,
+    46.6,
+    4.9
+   ],
+   "look": [
+    -7.0,
+    76,
+    8.2
+   ]
+  },
   {
    "name": "way",
    "eye": [

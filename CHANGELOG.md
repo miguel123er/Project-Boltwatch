@@ -1,10 +1,28 @@
 # Changelog
 
-## Next build (not built yet)
+## Boltwatch 0.6 (not built yet)
 
-- The gate behind the Mason leads up into the city: City Hall's terrace, a shopping arcade, a tram stop with a second punch clock, and Centennial Square, still dressed for the hundredth birthday. No robots live there yet.
+**The start**
+- The people of the lab were never asleep. You begin awake, in the home where they have lived for twenty-four years: bunks, books, a school corner, a garden tree and a sky painted on the dome. They are behind the lit door. You drew lots, and you go up.
+- New notes, and a few lines of story while you already walk.
+
+**A first ranged robot: the Courier**
+- City Hall's post: a letter box on a ball that shoots mail canisters. It aims in plain sight, fires one or three, keeps its distance, and has to reload after four shots.
+- Roll through a canister, block it, or send it back with a perfect block or a swing. It can't aim while you hit it.
+
+**Menus**
+- A title menu, a pause menu and settings for sound, picture, camera and controls, all for keyboard, mouse and controller. A new game asks first and keeps your old save beside the new one.
+
+**The city**
+- The gate behind the Mason leads up to City Hall's terrace, a shopping arcade, a tram stop with a second punch clock, and Centennial Square. Fronts have come down, creepers and rust have moved in, and torn cables spark.
+- Two Couriers and a Polisher are at work out there.
 - Once the Mason has fallen, it stays down in the story. "Straight to the Mason" still brings the fight back at any time.
-- Soft shadows under the hero and the Polishers in the lab, so nobody seems to float.
+
+**Changes**
+- The hero moves 5% slower in every gait. The Polisher raises its disc a little longer before the overhead slap. The Mason is unchanged.
+- Notes glow softly when you look their way.
+- The store room, the canteen and the stairs are darker and more worn.
+- Soft shadows under the hero and the small robots, so nobody seems to float.
 - After Continue the camera starts in the open room, looking at the clock.
 - The game says so when it can't save.
 

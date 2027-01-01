@@ -12,7 +12,7 @@ P3 = lambda x, y, z=0.0: np.array([x, y, Z + z], float)
 
 
 def lamp(at, colour, power, reach, kind='', tube=''): info['lamps'].append(dict(at=[round(float(v), 3) for v in at], colour=colour, power=power, reach=reach, kind=kind, tube=tube))
-def spot(kind, at, yaw=0, text='', name=''): info['spots'].append(dict(kind=kind, at=[round(float(v), 3) for v in at], yaw=yaw, text=text, name=name))
+def spot(kind, at, yaw=0, text='', name='', thing=''): info['spots'].append(dict(kind=kind, at=[round(float(v), 3) for v in at], yaw=yaw, text=text, name=name, thing=thing or (name if kind in ('bolt', 'hatch') else '')))
 COOL, WARM, PALE = [.80, .94, .88], [1, .76, .48], [.72, .86, .90]
 
 
@@ -126,41 +126,103 @@ def console(at, yaw, lit=True):
     col((1.7, .8, 1.5), G(0, .05, .75), yaw)
 
 
-_shell = {}
 def copy(o, at, yaw=0, pitch=0, roll=0): n = bpy.data.objects.new('c', o.data.copy()); bpy.context.collection.objects.link(n); return keep(place(n, at, yaw, pitch, roll))
 
 
-def cradle(at, yaw, tilt=18, lid=None, plate=True):
-    """Where people slept: a smooth enamel bed, long axis along yaw, with a hinged lid. lid: angle it stands open, None when closed."""
-    if not _shell:
-        out, inn = (.50, 1.08, .42), (.42, .97, .36); tub = lambda p: np.maximum(np.maximum(ellipsoid(p, (0, 0, 0), out), -ellipsoid(p, (0, 0, .02), inn)), p[:, 2] - .0)
-        _shell['tub'] = sdf_mesh('tub', tub, (-.62, -1.28, -.52), (.62, 1.28, .06), 'enamel_small', .05); pad = lambda p: np.maximum(np.maximum(ellipsoid(p, (0, 0, 0), (.43, .98, .37)), -ellipsoid(p, (0, 0, .06), (.36, .88, .30))), p[:, 2] + .05); _shell['pad'] = sdf_mesh('pad', pad, (-.55, -1.15, -.47), (.55, 1.15, .02), 'rag', .05)
-        cover = lambda p: np.maximum(np.maximum(ellipsoid(p, (0, 0, 0), (.51, 1.09, .40)), -ellipsoid(p, (0, 0, 0), (.45, 1.02, .345))), -p[:, 2] + .01); _shell['lid'] = sdf_mesh('lid', cover, (-.62, -1.28, -.05), (.62, 1.28, .56), 'enamel_small', .05)
-        ring = []
-        for i in range(36):
-            a, b = 2 * math.pi * i / 36, 2 * math.pi * (i + 1) / 36; ring.append(rod('r', (.495 * sin(a), 1.075 * cos(a), 0), (.495 * sin(b), 1.075 * cos(b), 0), .034, 'patina', seg=8, cap=.1))
-        _shell['ring'] = join(ring, 'ring'); wa, wn = np.array([0, .42, .372]), unit(np.array([0, .153, 1.0])); win = lathe('win', [(.20, -.02), (.20, .010), (.10, .020), (.02, .022)], wa, wn, 'pupil', 24, squash=(1, 1.15)); frm = lathe('frm', [(.195, -.03), (.195, .012), (.215, .026), (.245, .018), (.25, -.045)], wa, wn, 'patina', 24, squash=(1, 1.15)); _shell['win'] = join([win, frm], 'win')
-    c = np.array(at, float) + Ua * .88
-    for k in ('tub', 'pad', 'ring'): copy(_shell[k], c, yaw, -tilt)
-    if lid is None: [copy(_shell[k], c, yaw, -tilt) for k in ('lid', 'win')]
-    else:
-        R = body(yaw, -tilt, 0); hinge = c + R @ np.array([.50, 0, .02]); Rl = R @ ry(rad(lid))
-        for k in ('lid', 'win'):
-            n = bpy.data.objects.new('c', _shell[k].data.copy()); bpy.context.collection.objects.link(n); M = np.eye(4); M[:3, :3] = ROT @ Rl @ ROT.T; M[:3, 3] = ROT @ (hinge - Rl @ np.array([.50, 0, 0])); n.data.transform(Matrix(M.tolist())); keep(n)
-    G = turn(at, yaw); keep(lathe('foot', [(.44, 0), (.42, .06), (.25, .16), (.19, .32), (.22, .46), (.34, .55), (.26, .62)], G(0, 0, 0), Ua, 'steel', 24, squash=(1, 1.35)))
-    for s in (-1, 1): keep(rod('hose', G(s * .30, -.55, .10), G(s * .40, -.50, .78), .045, 'leather', seg=10)); keep(rod('hose', G(s * .30, -.55, .06), G(s * .55, -1.7, .05), .045, 'leather', seg=10))
-    if plate: part((.34, .05, .20), G(0, .78, .42), 'patina', yaw, bev=.02)
-    col((1.0, 1.9, 1.3), G(0, 0, .65), yaw)
+def flat(tex, c, n, w, h, cut=(0, 1)):
+    """A flat painted panel that shows its whole picture, or the part of it between two widths."""
+    n = unit(np.array(n, float)); t = np.cross(Ua, n) if abs(n[2]) < .9 else Xa; b = np.cross(n, t); q = [np.array(c, float) + t * x * w / 2 + b * y * h / 2 for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; me = bpy.data.meshes.new('flat'); me.from_pydata([tuple(ROT @ p) for p in q], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
+    for k, w_ in enumerate([(cut[0], 0), (cut[1], 0), (cut[1], 1), (cut[0], 1)]): uv.data[k].uv = w_
+    o = bpy.data.objects.new('flat', me); bpy.context.collection.objects.link(o); me.materials.append(material(tex)); return face_to(o, np.array(c) + n * 5)
 
 
-def standing(at, yaw, state=0):
-    """Upright sleeping tank in the gallery: whole, dark, or broken open."""
-    G = turn(at, yaw); a = G(0, 0, 0)
-    keep(lathe('b', [(.60, 0), (.74, .02), (.74, .20), (.66, .30), (.62, .46), (.50, .50)], a, Ua, 'enamel_small', 28)); keep(lathe('b', [(.60, .44), (.665, .46), (.665, .54), (.60, .56)], a, Ua, 'patina', 28)); keep(lathe('b', [(.45, .5), (.50, .5), (.50, 2.34), (.45, 2.34)], a, Ua, 'pupil' if state else 'lamp_dead', 24))
-    if state != 2: keep(lathe('b', [(.60, 2.26), (.665, 2.28), (.665, 2.36), (.60, 2.38)], a, Ua, 'patina', 28)); keep(lathe('b', [(.50, 2.34), (.62, 2.38), (.66, 2.50), (.58, 2.72), (.38, 2.90), (.12, 2.97)], a, Ua, 'enamel_small', 28)); keep(rod('p', a + Ua * 2.9, a + Ua * 3.5, .07, 'patina', seg=12))
-    for i in range(8):
-        d = aim(yaw + 22.5 + 45 * i, 0); top = 2.34 if state != 2 else rng.uniform(.9, 2.1); keep(rod('bar', a + d * .56 + Ua * .5, a + d * .56 + Ua * top, .032, 'steel' if state != 2 else 'rust', seg=8))
-    dial(G(0, -.70, .22), -aim(yaw, 0) + Ua * .2, .085); col((1.35, 1.35, 3), a + Ua * 1.5, yaw)
+def note(at, yaw, text, title, lean=62, prop=True):
+    """A sheet of paper propped up where it can be seen from the way in, an object of its own so that it can catch the light. yaw: where the reader looks. lean 0: flat on the table."""
+    n_ = sum(1 for q in info['spots'] if q['kind'] == 'note'); k = ('L' if at[2] < 0 else 'S') + str(n_); G = turn(at, yaw); before = len(H.parts)
+    if lean: part((.27, .012, .36), G(0, .02, .175), 'paper', yaw, pitch=90 - lean, bev=0)
+    else: part((.27, .36, .012), G(0, 0, .008), 'paper', yaw + 8, bev=0)
+    loose('Note_' + k, before)
+    if lean and prop: part((.20, .06, .24), G(0, .13, .12), 'leather', yaw, bev=.012); part((.18, .05, .20), G(.02, .19, .10), 'patina', yaw - 4, bev=.012)
+    spot('note', at, yaw, text, title, 'Note_' + k)
+
+
+# ------------------------------------------------------------------ what people need who live here for good
+CLOTH = ('leather', 'rag', 'patina', 'plaster_rose', 'plaster_sea', 'plaster_sand', 'steel')
+def books(G, x0, x1, y, z, yaw, h=.27, full=.9):
+    """A row of books on a board."""
+    x = x0
+    while x < x1 - .05:
+        w = rng.uniform(.035, .085); hh = h * rng.uniform(.68, 1); lean = 0
+        if rng.random() > full: x += rng.uniform(.08, .30); lean = rng.uniform(8, 16)
+        if x + w > x1: break
+        d = rng.uniform(.17, .23); part((w, d, hh), G(x + w / 2, y + .02, z + hh / 2), CLOTH[rng.integers(len(CLOTH))], yaw, roll=-lean, bev=0); x += w + .004 + lean * .004
+
+
+def bookcase(at, yaw, w=1.5, h=2.35, full=.92):
+    """yaw points into the wall."""
+    G = turn(at, yaw); n = round(h / .36); part((w, .04, h), G(0, -.03, h / 2), 'pupil', yaw, bev=0)
+    for s in (-1, 1): part((.07, .34, h), G(s * w / 2, -.17, h / 2), 'leather', yaw, bev=.015)
+    for i in range(n + 1): part((w, .32, .045), G(0, -.17, .08 + i * (h - .12) / n), 'leather', yaw, bev=.01)
+    part((w + .20, .42, .10), G(0, -.18, h + .03), 'leather', yaw, bev=.03); part((w + .1, .36, .10), G(0, -.18, .05), 'leather', yaw, bev=.02)
+    for i in range(n):
+        z = .105 + i * (h - .12) / n
+        if rng.random() < .16: part((.22, .18, .16), G(-.3 * w, -.17, z + .08), 'patina', yaw, bev=.03); books(G, -.1 * w, w / 2 - .05, -.16, z, yaw, .27, full)
+        else: books(G, -w / 2 + .05, w / 2 - .05, -.16, z, yaw, .27, full)
+    col((w + .1, .40, h), G(0, -.18, h / 2), yaw)
+
+
+def bunks(at, yaw):
+    """Two beds over each other along the wall that yaw points into."""
+    G = turn(at, yaw)
+    for x in (-1.02, 1.02):
+        for y in (-.90, -.08): keep(lathe('post', [(.045, 0), (.030, .04), (.030, 1.96), (.055, 2.0), (.055, 2.05), (.02, 2.09)], G(x, y, 0), Ua, 'patina', 14))
+        for z in (.34, .62, 1.38, 1.66): keep(rod('r', G(x, -.90, z), G(x, -.08, z), .022, 'patina', seg=8))
+    for z, m in ((.40, 'quilt'), (1.44, 'quilt')):
+        for y in (-.90, -.08): keep(rod('r', G(-1.02, y, z - .06), G(1.02, y, z - .06), .028, 'patina', seg=8))
+        part((1.96, .80, .16), G(0, -.49, z + .06), 'rag', yaw, bev=.05); part((1.42, .86, .14), G(.26, -.50, z + .115), m, yaw, bev=.05); part((1.40, .03, .22), G(.26, -.925, z + .02), m, yaw, bev=.01); part((.42, .56, .13), G(-.74, -.49, z + .19), 'eyewhite', yaw + rng.uniform(-6, 6), bev=.055)
+    for x in (.52, .86): keep(rod('l', G(x, -.97, .02), G(x, -.93, 1.72), .020, 'steel', seg=8))
+    for i in range(5): keep(rod('l', G(.52, -.96, .28 + .28 * i), G(.86, -.96, .28 + .28 * i), .016, 'steel', seg=8))
+    col((2.1, .95, 1.9), G(0, -.49, .95), yaw)
+
+
+def rack(at, yaw, state=0, grow=1.0):
+    """Shelves of troughs where the food grows. state 0: dark, 1: one tube still lit. yaw points into the wall."""
+    G = turn(at, yaw)
+    for x in (-.78, .78):
+        for y in (-.26, .26): part((.05, .05, 2.5), G(x, y, 1.25), 'steel', yaw, bev=.01)
+        part((.05, .56, .05), G(x, 0, 2.48), 'steel', yaw, bev=.01)
+    keep(rod('feed', G(-.86, .22, .05), G(-.86, .22, 2.6), .028, 'patina', seg=10))
+    for i, z in enumerate((.32, 1.08, 1.84)):
+        part((1.62, .58, .20), G(0, 0, z), 'patina' if (i + state) % 2 else 'enamel_small', yaw, bev=.04); part((1.52, .48, .05), G(0, 0, z + .09), 'moss', yaw, bev=.02); keep(rod('drip', G(-.86, .22, z + .06), G(-.70, .10, z + .14), .016, 'patina', seg=8))
+        for k in range(4):
+            p = G(-.58 + .385 * k + rng.uniform(-.06, .06), rng.uniform(-.08, .08), z + .08)
+            if rng.random() < .78 * grow: fern_at(p, rng.uniform(.34, .56), rng)
+            elif rng.random() < .6: keep(ball('cab', p + Ua * .06, .10, 'moss', squash=(1, 1, .8), seg=12))
+        if grow > .6 and rng.random() < .8: card(f'ivy{i % 2}', G(rng.uniform(-.5, .5), -.31, z + .12), aim(yaw + 90, 0), -Ua, .8, rng.uniform(.5, .75), -aim(yaw, 0) * .05)
+        t = z + .66; on = state == 1 and i == 1; keep(rod('tube', G(-.70, 0, t), G(.70, 0, t), .030, 'lamp' if on else 'lamp_dead', seg=10)); part((1.5, .16, .03), G(0, 0, t + .05), 'enamel_small', yaw, bev=.01)
+        if on: lamp(G(0, -.55, t - .1), PALE, 1.1, 4.5)
+    col((1.75, .66, 2.5), G(0, 0, 1.25), yaw)
+
+
+def toppled(at, yaw):
+    """One of them, pulled over: the soil has run out and grown on."""
+    b0 = len(H.parts); g0 = len(growing); rack((0, 0, 0), 0, 0, .0); o = join(H.parts[b0:], 'fallen'); del H.parts[b0:]; keep(place(o, np.array(at, float) + Ua * .34, yaw, 90)); c0 = cols.pop(); bpy.data.objects.remove(c0); G = turn(at, yaw); col((1.7, 2.5, .8), G(0, 1.25, .4), yaw)
+    for x, y, r in ((-.9, 1.5, .34), (.95, .8, .30), (.8, 2.2, .26)): moss_pad(G(x, y, .02), r, 4)
+    for x, y, s in ((-1.05, 1.4, .7), (1.1, .9, .6), (.3, 2.75, .55), (0, 1.3, 1.2)): fern_at(G(x, y, .02 if s < 1 else .35), s, rng)
+
+
+def little_tree(at):
+    """The only tree any of them has sat under."""
+    a = np.array(at, float); keep(lathe('ring', [(.92, 0), (.98, .03), (.98, .36), (1.02, .40), (1.02, .47), (.80, .47), (.78, .36)], a, Ua, 'limestone_plain', 40, 32)); keep(lathe('soil', [(.79, .30), (.79, .40), (.5, .45), (.1, .48)], a, Ua, 'moss', 28, 32)); col((1.45, 1.45, .5), a + Ua * .25); col((1.45, 1.45, .5), a + Ua * .25, 45)
+    pts = [a + np.array(p) for p in ((0, 0, .40), (.05, .02, .85), (-.03, .08, 1.25), (.06, .05, 1.62))]; [keep(rod('trunk', p, q, r, 'leather', r * .82, 10)) for p, q, r in zip(pts, pts[1:], (.085, .07, .058))]; top = pts[-1]
+    for i in range(7):
+        b = top + aim(51 * i + 10, 28 + 14 * (i % 3)) * rng.uniform(.45, .75); keep(rod('branch', top - Ua * .1 * (i % 3), b, .032, 'leather', .012, 8)); card(f'ivy{i % 2}', b + Ua * .28, aim(51 * i + 100, 0), -Ua + aim(51 * i + 10, 0) * .35, 1.05, .95, aim(51 * i + 10, 0) * .12)
+    for i in range(5): card(f'ivy{i % 2}', top + Ua * .72 + aim(72 * i, 0) * .1, aim(72 * i + 90, 0), -Ua + aim(72 * i, 0) * .8, 1.1, .95, aim(72 * i, 0) * .14)
+    for i in range(6): fern_at(a + aim(60 * i + 20, 0) * .55 + Ua * .40, .36, rng)
+
+
+def stool(at, mat='leather'): keep(lathe('st', [(.20, 0), (.20, .02), (.03, .05), (.03, .42), (.17, .44), (.19, .47), (.17, .51), (.04, .52)], at, Ua, mat, 20)); col((.34, .34, .5), np.array(at, float) + Ua * .25)
+def cup(at): keep(lathe('cup', [(.028, 0), (.042, .01), (.048, .09), (.040, .09), (.030, .02)], at, Ua, 'eyewhite', 14))
 
 
 def lockers(at, yaw, n=3, open_=()):
@@ -234,33 +296,72 @@ def city_bolt(name, at, yaw=0, lying=False):
 
 
 # ------------------------------------------------------------------ the rooms
-CR, CC = 4.9, (-14.7, -53.95)                # cradle room: apothem and centre
-def cradle_room():
+CR, CC = 4.9, (-14.7, -53.95)                # the round room they live in: apothem and centre
+def home():
+    """Twenty-four years of people: beds, books, a school, a garden, and the sky as they remember it painted over it all."""
     cx, cy = CC; c = np.array([cx, cy]); R0 = CR / cos(math.pi / 8); corner = [c + R0 * np.array([sin(rad(22.5 + 45 * i)), cos(rad(22.5 + 45 * i))]) for i in range(8)]; hs = 3.0
     for i in range(8):
         p, q = corner[i - 1], corner[i]; L = np.linalg.norm(q - p); wall(p, q, Z, Z + hs, c, [(L / 2 - .8, L / 2 + .8, 2.5)] if i == 2 else (), course=Z + hs - .05, plinth='rail')
         pilaster([*corner[i], Z] - aim(22.5 + 45 * i, 0) * .22, 22.5 + 45 * i, hs, .6, .5)
-    def ceiling(u, v, name='d'): a = 22.5 + 360 * u; k = (a - 22.5) % 45 - 22.5; r = CR / cos(rad(k)) * (1 - v) + .75 * v; return np.array([cx, cy, Z + hs]) + aim(a, 0) * r + Ua * 2.0 * math.sin(v * math.pi / 2) ** .9, (u * 26 * (1 - .5 * v), v * 5)
-    keep(face_to(grid('dome', ceiling, 64, 8, 'limestone_wall'), (cx, cy, Z))); o = grid('COL_dome', ceiling, 16, 2, 'col'); cols.append(face_to(o, (cx, cy, Z)))
-    for i in range(8):                      # ribs meet in an iron ring under a drain that still lets a little day through
-        pts = [ceiling((i * 45) / 360, v / 8)[0] - Ua * .08 for v in range(9)]
-        for a, b in zip(pts, pts[1:]): d = b - a; L = np.linalg.norm(d); yaw = math.degrees(math.atan2(d[0], d[1])); keep(place(box('rib', (.24, .28, L + .05), (0, 0, 0), 'limestone_trim', bev=.04, density=32, seg=2), (a + b) / 2, yaw, 90 - math.degrees(math.asin(d[2] / L))))
-    top = np.array([cx, cy, Z + hs + 2.0]); keep(lathe('ring', [(.66, -.10), (.86, -.12), (.86, .06), (.66, .08)], top, Ua, 'rust', 28, 32)); keep(lathe('shaft', [(.70, 0), (.70, 1.2)], top, Ua, 'wall_core', 20, 32)); flip(H.parts[-1])
+    def ceiling(u, v, name='d'): a = 22.5 + 360 * u; k = (a - 22.5) % 45 - 22.5; r = CR / cos(rad(k)) * (1 - v) + .75 * v; return np.array([cx, cy, Z + hs]) + aim(a, 0) * r + Ua * 2.0 * math.sin(v * math.pi / 2) ** .9, (u * 4 + .30, v * 4)
+    w_ = lambda u, v, k: math.sin(u * 2 * math.pi * k + 5 * v + 1.7 * k); off = lambda u, v: w_(u, v, 3) + w_(u, -1.6 * v, 7) * .8 + math.sin(v * 9 + u * 31) * .5 + .45 * w_(u, 4 * v, 19) + .3 * w_(u, -9 * v, 41) > 1.55
+    keep(face_to(grid('dome', ceiling, 224, 34, 'mural', lambda u, v: not off(u, v)), (cx, cy, Z))); back = lambda u, v: (ceiling(u, v)[0] + Ua * .05 + aim(22.5 + 360 * u, 0) * .05, ceiling(u, v)[1]); keep(face_to(grid('dome', back, 64, 8, 'wall_core'), (cx, cy, Z))); o = grid('COL_dome', ceiling, 16, 2, 'col'); cols.append(face_to(o, (cx, cy, Z)))
+    for i in range(0, 8, 2):                # four thin ribs, so the painting has room, and an iron ring under a drain that lets a little day through
+        pts = [ceiling((i * 45) / 360, v / 8)[0] - Ua * .06 for v in range(9)]
+        for a, b in zip(pts, pts[1:]): d = b - a; L = np.linalg.norm(d); yaw = math.degrees(math.atan2(d[0], d[1])); keep(place(box('rib', (.16, .20, L + .05), (0, 0, 0), 'limestone_trim', bev=.04, density=32, seg=2), (a + b) / 2, yaw, 90 - math.degrees(math.asin(d[2] / L))))
+    top = np.array([cx, cy, Z + hs + 2.0]); keep(lathe('ring', [(.66, -.10), (.86, -.12), (.86, .06), (.66, .08)], top, Ua, 'patina', 28, 32)); keep(lathe('shaft', [(.70, 0), (.70, 1.2)], top, Ua, 'wall_core', 20, 32)); flip(H.parts[-1])
     for x in (-.4, -.13, .13, .4): keep(rod('grate', top + np.array([x, -.62, .02]), top + np.array([x, .62, .02]), .03, 'rust', seg=8))
-    keep(rod('sky', top + Ua * 1.15, top + Ua * 1.19, .68, 'lamp', seg=20)); lamp(top - Ua * .5, PALE, 2.2, 7.5, 'shaft')
-    # eight walls: the sleeper's own cradle in the middle, five more around it, one wall of instruments
-    disc = lambda u, v: (P3(cx, cy) + aim(u * 360, 0) * (R0 * v + .001), (sin(u * 2 * math.pi) * R0 * v, cos(u * 2 * math.pi) * R0 * v)); keep(face_to(grid('f', disc, 32, 6, 'flagstone'), P3(cx, cy, 50))); col((10, 10, .6), P3(cx, cy, -.3)); keep(lathe('step', [(1.9, 0), (1.9, .05), (1.84, .07), (.1, .07)], P3(cx - .6, cy), Ua, 'limestone_plain', 40, 32))
-    cradle(P3(cx - .9, cy, .05), 90, 20, lid=100)
-    for i, (k, lid) in enumerate(((0, None), (45, None), (180, 70), (225, None), (315, None))): cradle(P3(cx, cy) + aim(k, 0) * (CR - 1.05), k + 270, 0, lid)
-    e = P3(cx, cy) + aim(180, 0) * (CR - 1.05); city_bolt('CityBolt_cradle', e + [.10, .04, .655]); spot('bolt', e, 180, name='CityBolt_cradle'); lamp(e + Ua * 1.5 + [.0, .5, 0], PALE, .7, 2.6)
-    console(P3(cx, cy) + aim(270, 0) * (CR - .55), 270); console(P3(cx, cy) + aim(135, 0) * (CR - .55), 135, False)
-    wall_lamp(P3(cx, cy, 2.05) + aim(67, 0) * (CR - .05) + aim(157, 0) * .0, 90 - 23, 'lamp_dead', False); wall_lamp(P3(cx + CR, cy + 1.25, 2.1), 90, 'lamp', power=1.4); wall_lamp(P3(cx + CR, cy - 1.25, 2.1), 90, 'lamp_dead', False)
-    lamp(P3(cx - 3.6, cy, 1.9), COOL, .9, 4); patch(cx - 3.4, cx + 3.4, cy - 3.4, cy + 3.4, 9); roots(top + [.3, .2, -.1], 2.0, 6, .22)
-    for a, r in ((22, 4.3), (157, 4.4), (202, 4.4), (248, 4.3), (338, 4.3)): fern_at(P3(cx, cy, .0) + aim(a, 0) * r, rng.uniform(.5, .85), rng)
-    for a in (24, 115, 205, 290): moss_pad(P3(cx, cy) + aim(a, 0) * 4.0, .35, 4)
-    for i in (0, 1, 3, 4, 5, 6, 7): n = -aim(45 * i - 0, 0); t = aim(45 * i + 90, 0); m = P3(cx, cy) - n * CR; wall_marks((m - t * 1.5)[:2], (m + t * 1.5)[:2], n, Z + .4, Z + 2.8, 2)
-    spot('wake', P3(cx + .9, cy), 90); spot('note', P3(cx - 2.7, cy, 1.0), 270, 'CRADLE 1. Still asleep, still stable. If you are reading this and nobody woke you, take the wrench and use the stairs. We kept the lights on as long as we could.', 'Night shift')
-    finish('Cradle', (cx - 5, cy - 5, Z - 1), (cx + 4.9, cy + 5, Z + 7))
+    keep(rod('sky', top + Ua * 1.15, top + Ua * 1.19, .68, 'lamp', seg=20)); lamp(top - Ua * .5, PALE, 1.7, 7, 'shaft')
+    disc = lambda u, v: (P3(cx, cy) + aim(u * 360, 0) * (R0 * v + .001), (sin(u * 2 * math.pi) * R0 * v, cos(u * 2 * math.pi) * R0 * v)); keep(face_to(grid('f', disc, 32, 6, 'flagstone'), P3(cx, cy, 50))); col((10, 10, .6), P3(cx, cy, -.3))
+    at = lambda k, d=0.0, s=0.0, z=0.0: P3(cx, cy, z) + aim(k, 0) * (CR - d) + aim(k + 90, 0) * s       # wall at angle k, metres out from it, metres along it
+    little_tree(P3(cx, cy))
+    # north and north-west: books, more than anyone outside still has
+    bookcase(at(0, 0, -.82), 0, 1.5); bookcase(at(0, 0, .82), 0, 1.5); bookcase(at(315, 0, .75), 315, 1.5, full=.8)
+    for k, p in enumerate((at(315, .55, -.80), at(0, .75, 1.35))):
+        for i in range(4 + k): part((.24 + .02 * (i % 3), .18, .05), p + Ua * (.03 + .052 * i), CLOTH[(i + k) % 7], 20 * i + 50 * k, bev=.008)
+    # beds
+    bunks(at(45), 45); bunks(at(225), 225); part((1.5, .9, .02), at(45, 1.6, 0, .012), 'quilt', 45, bev=.008); part((1.5, .9, .02), at(225, 1.6, 0, .012), 'quilt', 229, bev=.008)
+    for k, s_, z, cut in ((45, .1, 1.05, 0), (45, .46, 1.12, 1), (225, -.2, 1.10, 2), (225, .25, 2.28, 0), (45, -.35, 2.36, 2)): keep(flat('drawings', at(k, .035, s_, z), -aim(k, 0), .46, .46, (cut / 3, (cut + 1) / 3)))
+    # south: the school. A board, a desk, and the bolt they kept as a paperweight
+    part((3.16, .05, 1.66), at(180, .05, 0, 1.72), 'leather', 180, bev=.02); keep(flat('chalkboard', at(180, .085, 0, 1.72), (0, 1, 0), 3.0, 1.5)); part((3.0, .09, .05), at(180, .10, 0, .93), 'leather', 180, bev=.015); [part((.07, .02, .02), at(180, .13, x, .965), 'eyewhite', 180 + 20 * x, bev=.004) for x in (-.5, .1, .7)]
+    e = at(180, 1.05); part((1.5, .62, .06), e + Ua * .76, 'leather', 180, bev=.02); [part((.10, .52, .73), e + Xa * x + Ua * .365, 'leather', 180, bev=.02) for x in (-.62, .62)]; part((1.14, .04, .40), e + [0, .24, .54], 'leather', 180, bev=.01); col((1.5, .62, .8), e + Ua * .4); books(turn(e + Xa * .1, 180), -.55, -.15, 0, .79, 180, .24, 1); cup(e + [.50, -.1, .79])
+    city_bolt('CityBolt_home', e + [.02, .06, .79]); spot('bolt', e, 180, name='CityBolt_home'); lamp(e + Ua * 1.5 + [0, .5, 0], WARM, .55, 2.8)
+    for x, y in ((-1.15, 1.2), (-.30, 1.35), (.95, 1.25)): stool(at(180, 1.0) + [x, y, 0], 'plaster_sea' if x < 0 else 'rag')
+    # west: the door to the inner rooms, where the others are. It stays shut, but there is light behind it
+    d = at(270); part((.12, 2.14, 2.60), d + [.02, 0, 1.30], 'limestone_trim', bev=.05, density=32)
+    for s in (-1, 1):
+        part((.12, .88, 2.34), d + [.09, s * .46, 1.18], 'patina', bev=.03); part((.05, .44, .62), d + [.145, s * .46, 1.66], 'lamp_warm', bev=.02); part((.08, .05, .66), d + [.16, s * .46, 1.66], 'steel', bev=.01); part((.08, .50, .05), d + [.16, s * .46, 1.66], 'steel', bev=.01)
+        for z in (.42, .95): part((.05, .64, .40), d + [.15, s * .46, z], 'patina', bev=.03)
+        keep(ball('knob', d + [.21, s * .10, 1.12], .042, 'steel', seg=12))
+    part((.06, 1.7, .03), d + [.10, 0, .012], 'lamp_warm', bev=0); part((.30, 2.3, .16), d + [.10, 0, 2.66], 'limestone_trim', bev=.05, density=32); lamp(d + [.9, 0, 1.6], WARM, .8, 4.2); col((.3, 2.0, 2.6), d + [.05, 0, 1.3])
+    for s in (-1, 1):                       # coats and boots beside it: whole families
+        for i in range(2): y = s * (1.28 + .26 * i); keep(ball('hook', d + [.06, y, 1.72], .022, 'steel', seg=8)); part((.13, .22, .78 - .2 * i), d + [.10, y, 1.34 + .1 * i], ('plaster_sea', 'rag', 'plaster_rose', 'leather')[i + (s > 0) * 2], bev=.05, taper=1.25); [part((.24, .09, .10), d + [.22, y + q, .05], 'leather', rng.uniform(-9, 9), bev=.03) for q in (-.055, .055)]
+    # south-east: the bench where they built a radio out of whatever the lab had
+    console(at(135, .55), 135); G = turn(at(135, .55), 135); part((.42, .30, .30), G(-.62, -.05, 1.06), 'leather', 135, bev=.05); keep(rod('mast', G(.8, .25, .9), G(.8, .25, 2.3), .016, 'steel', seg=8)); [keep(rod('arm', G(.8 - .28 + .05 * i, .25, 1.75 + .17 * i), G(.8 + .28 - .05 * i, .25, 1.75 + .17 * i), .010, 'patina', seg=6)) for i in range(4)]
+    for i in range(3): keep(lathe('valve', [(.03, 0), (.032, .03), (.028, .05), (.030, .11), (.012, .14)], G(-.15 + .12 * i, -.22, .92), Ua, 'glass', 12))
+    stool(G(.1, -.85, 0))
+    # the table they all ate at
+    t = P3(cx + 2.35, cy + 1.95); keep(lathe('tab', [(.30, 0), (.30, .03), (.05, .07), (.05, .70), (.20, .73), (.68, .735), (.70, .75), (.70, .78), (.05, .785)], t, Ua, 'leather', 32)); col((1.1, 1.1, .8), t + Ua * .4); col((1.1, 1.1, .8), t + Ua * .4, 45)
+    for i, a in enumerate((20, 95, 160, 300)): stool(t + aim(a, 0) * 1.02, ('leather', 'rag', 'plaster_sea', 'leather')[i])
+    for a in (40, 120, 200, 275, 330): cup(t + aim(a, 0) * .46 + Ua * .785)
+    keep(lathe('pot', [(.06, 0), (.10, .02), (.115, .10), (.08, .17), (.03, .19), (.015, .22)], t + [.16, .14, .785], Ua, 'enamel_small', 18))
+    note(t + [-.08, -.10, .785], 40, "We drew lots, and you still asked to go. Take the wrench. Once that bolt is out the hatch won't shut again, so we'll be in the inner rooms with the door barred. Get the antenna up. Then tell us what color it really is.", 'All of us')
+    pendant(P3(cx + 2.35, cy + 1.95, 3.9), 1.5, 1.15, 5.5); pendant(P3(cx - 2.9, cy - 1.7, 3.8), 1.3, lit=False)
+    bulbs = [P3(cx, cy, 2.95) + aim(a, 0) * (CR - .25) for a in (292, 337, 22.5, 67.5)]
+    for a, b in zip(bulbs, bulbs[1:]):      # a string of bulbs over beds and books
+        f = lambda u: a + (b - a) * u - Ua * .45 * 4 * u * (1 - u); [keep(rod('w', f(i / 8), f((i + 1) / 8), .010, 'pupil', seg=5, cap=.2)) for i in range(8)]; [keep(ball('b', f(u) - Ua * .05, .035, 'lamp_warm' if rng.random() < .4 else 'lamp_dead', seg=10)) for u in (.2, .4, .6, .8)]
+    lamp(P3(cx, cy, 2.2) + aim(0, 0) * 3.1, WARM, .5, 4.5)
+    # twenty-four years of damp and roots, kept at bay with whatever was there
+    patch(cx - 3.6, cx + 3.6, cy - 3.6, cy + 3.6, 13, .45, (.9, 1.7)); [fern_at(at(a, .5, s_), g, rng) for a, s_, g in ((90, -1.35, .7), (90, 1.5, .55), (270, -1.9, .6), (135, 1.5, .6), (315, -1.5, .5), (180, 1.8, .5))]
+    for i in range(8):
+        wall_marks(corner[i - 1], corner[i], -aim(45 * i, 0), Z + .2, Z + 2.9, 3, .5)
+    for a in (22.5, 112, 200, 292): roots(at(a, .45, 0, 3.7), 2.6, 5, .28); [card(f'ivy{j % 2}', at(a, .30, rng.normal(0, .35), 3.35), aim(a + 90, 0), -Ua, 1.1, rng.uniform(1.1, 2.4), -aim(a, 0) * .15) for j in range(3)]
+    roots(top - Ua * .1, 1.3, 9, .5)
+    for k, s_, d_ in ((112, -.2, 1.5), (247, .2, 1.3)):      # buckets under the drips
+        b = at(k, d_, s_); keep(lathe('bucket', [(.11, 0), (.15, .26), (.165, .26), (.16, .28), (.145, .27), (.105, .02), (.001, .02)], b, Ua, 'steel_rust', 20)); keep(lathe('wet', [(.145, .2), (.001, .2)], b, Ua, 'glass', 20))
+    part((.42, .14, .56), at(135, .10, -1.35, 1.75), 'steel_rust', 135, bev=.02); a, b = at(135, .22, -1.35, 1.5), at(135, .5, -1.1, .95); pts = [a + (b - a) * (i / 6) + Ua * .12 * math.sin(i) for i in range(7)]; [keep(rod('torn', p, q, .016, 'pupil', seg=6)) for p, q in zip(pts, pts[1:])]; lamp(b, [1, .74, .42], 0, 4, 'spark')
+    spot('wake', P3(cx - 1.0, cy - 1.75), 72)
+    finish('Home', (cx - 5, cy - 5, Z - 1), (cx + 4.9, cy + 5, Z + 7))
 
 
 def flip(o): bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.reverse_faces(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); return o
@@ -299,10 +400,10 @@ def gallery():
     core = lambda u, v: shape(.25 + .72 * u, .42 + .48 * v, -.02 - .53 * min(1, 7 * min(u, 1 - u), 7 * min(v, 1 - v))); keep(face_in(grid('core', core, 14, 14, 'wall_core'), None, Fa, Xa, np.array([0, GY0, Z + GH]), lambda s: 0))
     for i, r in enumerate(ribs):
         for s in (-1, 1): pilaster([s * GX, GY0 + r, Z], 90 * s, GH)
-    # tanks between the pilasters
+    # the gardens between the pilasters
     for s, slots in ((-1, ((1, 1), (2, 0))), (1, ((0, 0), (3, 1)))):
-        for i, st in slots: standing(P3(s * (GX - .78), GY0 + ribs[i] + 2.15), 90 * s, st)
-    b0 = len(H.parts); standing((0, 0, 0), 0, 2); o = join(H.parts[b0:], 'fallen'); del H.parts[b0:]; keep(place(o, P3(-3.5, GY0 + ribs[3] + .6, .64), 20, 90)); c0 = cols.pop(); bpy.data.objects.remove(c0); col((1.3, 2.5, 1.2), P3(-3.2, GY0 + ribs[3] + 1.5, .6), 20)
+        for i, st in slots: rack(P3(s * (GX - .42), GY0 + ribs[i] + 2.15), 90 * s, st)
+    toppled(P3(-3.3, GY0 + ribs[3] + .5), 20); bookcase(P3(-GX + .02, GY0 + ribs[3] - 1.4), 270, 1.4, full=.6)
     for x, y_, w_ in ((3.95, GY0 + 6.25, 90), (-3.95, GY1 - 2.2, -92)):
         G = turn(P3(x, y_), w_); part((1.9, .8, .06), G(0, 0, .86), 'steel_rust', w_, bev=.02); [part((.06, .06, .84), G(a, b, .42), 'steel', w_, bev=.01) for a in (-.85, .85) for b in (-.32, .32)]; part((1.8, .7, .04), G(0, 0, .25), 'steel_rust', w_, bev=.01); part((.44, .36, .30), G(-.55, .08, 1.04), 'enamel_small', w_ + 7, bev=.05); dial(G(-.55, -.11, 1.06), -aim(w_ + 7, 0), .08); col((1.9, .8, 1), G(0, 0, .5), w_)
         for i in range(5): keep(lathe('jar', [(.05, 0), (.07, .02), (.07, .16), (.035, .20), (.035, .24)], G(-.1 + .2 * i, rng.uniform(-.2, .2), .89), Ua, ('patina', 'eyewhite', 'rust')[i % 3], 14))
@@ -322,12 +423,12 @@ def gallery():
     moss_pad(P3(bx + 1.6, by - .9), .6, 6); moss_pad(P3(bx + .9, by + .4), .4, 5)
     for s in (-1, 1):
         for h, r, m in ((2.95, .11, 'patina'), (2.68, .06, 'steel_rust')): run_pipe(P3(s * (GX - .16), GY0, h), P3(s * (GX - .16), GY1, h), r, m, 6)
-    for s, r, lit in ((-1, 0, 1), (1, 2, 1), (-1, 3, 0), (1, 4, 1), (-1, 4, 1), (1, 0, 0)): wall_lamp(P3(s * (GX - .33), GY0 + ribs[r], 2.15), 90 * s, 'lamp' if lit else 'lamp_dead', bool(lit), 1.7, 7.5)
+    for s, r, lit in ((-1, 0, 1), (1, 2, 1), (-1, 3, 0), (1, 4, 1), (-1, 4, 1), (1, 0, 0)): wall_lamp(P3(s * (GX - .33), GY0 + ribs[r], 2.15), 90 * s, 'lamp' if lit else 'lamp_dead', bool(lit), 1.35, 7.5)
     wall_marks((-GX, GY0), (-GX, GY1), (1, 0, 0), Z + .4, Z + 3, 7); wall_marks((GX, GY0), (GX, GY1), (-1, 0, 0), Z + .4, Z + 3, 7); wall_marks((-GX, GY0), (GX, GY0), (0, 1, 0), Z + .5, Z + 3, 3); wall_marks((-GX, GY1), (-1.6, GY1), (0, -1, 0), Z + .5, Z + 3, 2)
     for _ in range(7): s = rng.choice((-1, 1)); fern_at(P3(s * (GX - .35), rng.uniform(GY0 + 1, GY1 - 1)), rng.uniform(.45, .8), rng)
     patch(-3.6, 3.6, GY0 + 1, GY1 - 1, 20, .5, (1.2, 2.3)); patch(2, 4.4, by - 2, by + 2, 4, 0)
     for s in (-1, 1): x = s * 1.25; leaf = len(H.parts); part((1.08, .10, 2.74), (0, 0, 1.39), 'patina', bev=.03, density=32); [part((.96, .15, .12), (0, 0, z), 'steel', bev=.02) for z in (.3, 1.4, 2.5)]; o = join(H.parts[leaf:], 'leaf'); del H.parts[leaf:]; keep(place(o, P3(s * 1.34, GY1 - .55, 0), s * 78)); col((.14, 1.0, 2.7), P3(s * 1.30, GY1 - .55, 1.35))
-    spot('note', P3(-1.35, GY0 + .55, .95), 180, 'To all staff: the polishers no longer answer the panel. They still do their rounds, and they will not go round you. Hit one until it buckles, pull its bolt, and it stays down.', 'Maintenance')
+    note(P3(1.0, GY0 + .50, .92), 180, "The gallery is lost. The polishers came down in the night, and they won't go round you. Hit one until it buckles, pull its bolt, and it stays down. The seedlings are safe with us. Leave the rest to grow.", 'Garden book')
     finish('Gallery', (-GX - 1, GY0 - 1, Z - 1), (GX + 1, GY1 + .5, Z + 7.5))
 
 
@@ -337,17 +438,17 @@ def store():
     w = (y1 - y0) / 2; vault((x0, m[1]), (x1, m[1]), w, Z + hs, 1.45, (1.2, 4.0), rib=.24); floor(x0 - 1, x1, y0, y1)
     shelf(P3(7.3, y1 - .32), 0); shelf(P3(9.4, y1 - .32), 0, .5); shelf(P3(7.6, y0 + .32), 180, .6); lockers(P3(10.0, y0 + .30), 180, 3, (1,)); crate(P3(x1 - .6, -48.2), 8, .8, .6); crate(P3(x1 - .55, -48.15, .6), 24, .55, .42); crate(P3(x1 - .62, -51.1), -6, .75, .5)
     # the find stands on a little pedestal under the only lamp that still works
-    p = P3(x1 - .75, -49.7); keep(lathe('ped', [(.34, 0), (.34, .08), (.20, .14), (.17, .80), (.26, .90), (.26, .96), (.05, .97)], p, Ua, 'limestone_plain', 24, 32)); col((.5, .5, .95), p + Ua * .47); wall_lamp(P3(x1 - .02, -49.7, 2.15), 90, 'lamp_warm', power=1.5, reach=5.5, colour=WARM)
+    p = P3(x1 - .75, -49.7); keep(lathe('ped', [(.34, 0), (.34, .08), (.20, .14), (.17, .80), (.26, .90), (.26, .96), (.05, .97)], p, Ua, 'limestone_plain', 24, 32)); col((.5, .5, .95), p + Ua * .47); wall_lamp(P3(x1 - .02, -49.7, 2.15), 90, 'lamp_warm', power=1.05, reach=5, colour=WARM)
     city_bolt('CityBolt_store', p + Ua * .985); spot('bolt', p, 90, name='CityBolt_store')
-    patch(x0 + .3, x1 - 1, y0 + .7, y1 - .7, 4); wall_marks((x1, y0), (x1, y1), (-1, 0, 0), Z + .4, Z + 2.6, 3); fern_at(P3(x0 + .35, y0 + .4), .7, rng); moss_pad(P3(x0 + .5, y1 - .5), .35, 4); lamp(P3(x0 + 1.2, -49.6, 2.2), COOL, .55, 4)
+    patch(x0 + .3, x1 - 1, y0 + .7, y1 - .7, 9); wall_marks((x1, y0), (x1, y1), (-1, 0, 0), Z + .4, Z + 2.9, 7, .5); wall_marks((x0, y1), (x1, y1), (0, -1, 0), Z + .4, Z + 2.3, 4, .5); roots(P3(x1 - 1.3, y1 - .6, 3.2), 2.2, 6, .3); roots(P3(x1 - .5, y0 + .7, 3.0), 1.8, 5, .3); lamp(P3(x1 - .25, -50.1, 2.0), [1, .74, .42], 0, 4, 'spark'); fern_at(P3(x0 + .35, y0 + .4), .7, rng); moss_pad(P3(x0 + .5, y1 - .5), .35, 4); lamp(P3(x0 + 1.2, -49.6, 2.2), COOL, .55, 4)
     finish('Store', (x0 - 1.1, y0 - 1, Z - 1), (x1 + 1, y1 + 1, Z + 5))
 
 
 KX, KY0, KY1, KH = 4.1, -36.0, -28.5, 2.55
 def canteen():
-    """The night shift's canteen. The one room someone still keeps clean."""
+    """The night shift's canteen. Warm, and worn out like the rest: one lamp is dead, roots come through the vault, a corner has fallen in."""
     c = (0, (KY0 + KY1) / 2); wall((-KX, KY0), (-KX, KY1), Z, Z + KH, c, course=Z + KH - .05, plinth='rail'); wall((KX, KY0), (KX, KY1), Z, Z + KH, c, course=Z + KH - .05, plinth='rail')
-    wall((-KX, KY0), (KX, KY0), Z, Z + 4.4, c, [(KX - 1.1, KX + 1.1, 2.8)], plinth='rail', reveal=False); wall((-KX, KY1), (KX, KY1), Z, Z + 4.4, c, [(KX - 1.2, KX + 1.2, 2.7)], plinth='rail'); vault((0, KY0), (0, KY1), KX, Z + KH, 1.6, (.3, 2.6, 4.9, 7.2), rib=.24); floor(-KX, KX, KY0 - 1, KY1 + 1, mat='flagstone_new')
+    wall((-KX, KY0), (KX, KY0), Z, Z + 4.4, c, [(KX - 1.1, KX + 1.1, 2.8)], plinth='rail', reveal=False); wall((-KX, KY1), (KX, KY1), Z, Z + 4.4, c, [(KX - 1.2, KX + 1.2, 2.7)], plinth='rail'); vault((0, KY0), (0, KY1), KX, Z + KH, 1.6, (.3, 2.6, 4.9, 7.2), rib=.24); floor(-KX, KX, KY0 - 1, KY1 + 1)
     for r in (.3, 2.6, 4.9, 7.2):
         for s in (-1, 1): pilaster([s * KX, KY0 + r, Z], 90 * s, KH, .36, .2)
     # counter with urn, cups and the radio
@@ -370,8 +471,16 @@ def canteen():
         for i in range(4):
             for j in range(3): part((.11, .04, .17), k + [s * .72 + (j - 1) * .15, -.10, 1.12 + i * .25], 'eyewhite' if rng.random() < .8 else 'rag', roll=rng.uniform(-3, 3), bev=0)
     spot('clock', k + [0, -1.15, 0], 0, name='Canteen')
-    pendant(P3(-1.9, -32.1, KH + 1.25), .95, 1.7, 6.5); pendant(P3(1.9, -33.6, KH + 1.25), 1.0, 1.7, 6); pendant(P3(1.9, -30.2, KH + 1.25), 1.0, 1.7, 6); spot('note', P3(2.1 - .15, -30.6 - .12, .82), 0, 'Stair 2 is open again. New steps, swept, all in one night. Whoever did it left no name in the book, and nobody here put in the order.', 'Canteen book')
-    fern_at(P3(KX - .35, -29.0), .6, rng); wall_marks((KX, KY0), (KX, KY1), (-1, 0, 0), Z + .5, Z + 2.3, 2, 0); finish('Canteen', (-KX - 1, KY0 - .5, Z - 1), (KX + 1, KY1 + .5, Z + 5))
+    pendant(P3(-1.9, -32.1, KH + 1.25), .95, 1.25, 5.5); pendant(P3(1.9, -33.6, KH + 1.25), 1.0, lit=False); pendant(P3(1.9, -30.2, KH + 1.25), 1.0, 1.25, 5.5); note(P3(2.1, -30.72, .785), 0, 'Stair 2 is open again. New steps, swept, all in one night. Whoever did it left no name in the book, and nobody here put in the order.', 'Canteen book')
+    fern_at(P3(KX - .35, -29.0), .6, rng); wall_marks((KX, KY0), (KX, KY1), (-1, 0, 0), Z + .3, Z + 2.5, 7, .45); wall_marks((-KX, KY0), (-KX, KY1), (1, 0, 0), Z + .3, Z + 2.5, 6, .45); wall_marks((-KX, KY0), (-1.3, KY0), (0, 1, 0), Z + .4, Z + 3.0, 3, .4); wall_marks((-KX, KY1), (-1.4, KY1), (0, -1, 0), Z + .4, Z + 3.0, 4, .5)
+    patch(-3.3, 3.5, KY0 + .6, KY1 - .6, 12, .45, (.9, 1.8))
+    for i in range(9):                      # the corner that came down, pushed aside and left
+        d = .95 * math.sqrt(rng.random()); k_ = rng.uniform(.26, .58); stone((k_, k_ * .7, k_ * .6), P3(-KX + .75, KY1 - .8) + aim(rng.uniform(0, 360), 0) * d + Ua * (k_ * .22 + .28 * max(0, 1 - d) * (i % 2)), ('limestone_plain', 'limestone_trim')[i % 2], rng.uniform(0, 180), rng.normal(0, 14), rng.normal(0, 14), .05)
+    col((1.3, 1.3, .7), P3(-KX + .75, KY1 - .8, .3)); fern_at(P3(-KX + 1.5, KY1 - 1.3), .6, rng); moss_pad(P3(-KX + 1.1, KY1 - 1.6, .02), .4, 5)
+    for x, y in ((-KX + .8, KY1 - .7), (KX - .6, -32.3), (-2.9, KY0 + .5)): roots(P3(x, y, KH + .75), 1.7, 5, .25); [card(f'ivy{j % 2}', P3(x + rng.normal(0, .25), y + rng.normal(0, .25), KH + .5), aim(rng.uniform(0, 180), 0), -Ua, 1.0, rng.uniform(.7, 1.5)) for j in range(3)]
+    f = P3(.2, -34.3, .2); q = body(50, 84, 0); keep(lathe('st', [(.20, 0), (.20, .02), (.03, .05), (.03, .42), (.17, .44), (.19, .47), (.17, .51), (.04, .52)], f, unit(aim(50, 4)), 'leather', 20))
+    a, b = P3(1.9, -33.6, KH + 1.15), P3(1.45, -33.2, 1.95); pts = [a + (b - a) * (i / 7) + Xa * .10 * math.sin(i * 1.3) for i in range(8)]; [keep(rod('torn', u_, v_, .016, 'pupil', seg=6)) for u_, v_ in zip(pts, pts[1:])]; lamp(b, [1, .74, .42], 0, 4.5, 'spark')
+    finish('Canteen', (-KX - 1, KY0 - .5, Z - 1), (KX + 1, KY1 + .5, Z + 5))
 
 
 SX, SY0, SY1 = 1.8, -27.5, -16.6            # stairs: bottom and top
@@ -390,8 +499,8 @@ def stairs():
     top = lambda s: level(KY1 + 1 + s) + 5.4; vault((0, KY1 + 1), (0, SY1), SX, Z + 2.7, 1.1, (.2, 2.6, 5.55, 7.3, 9.7, SY1 - KY1 - 1.2), slope=top, rib=.24)
     wall((-SX, KY1 + 1), (SX, KY1 + 1), Z, Z + 3.9, (0, -20), [(SX - 1.2, SX + 1.2, 2.7)], plinth=False, reveal=False)
     wall((-2.3, SY1), (2.3, SY1), 0, 6.2, (0, -14), [(.5, 4.1, 3.2)], plinth=False); floor(-2.1, 2.1, SY1 - .02, -12.0, 5.395 - .0)
-    wall_lamp((-SX + .02, ly + 1, -2.7 + 2.0), 270, 'lamp', power=1.3, reach=6, kind='flicker', tube='Tube_stairs'); wall_lamp((SX - .02, SY0 + .5, Z + 2.0), 90, 'lamp_dead', False); wall_lamp((SX - .02, SY1 - 1.0, 1.55), 90, 'lamp', power=1.2, reach=6); lamp((0, -14.4, 3.2), PALE, 1.0, 5)
-    for _ in range(5): y = rng.uniform(SY0 + 1, SY1 - 1); s = rng.choice((-1, 1)); decal((s * SX, y, level(y) + 1.6), (-s, 0, 0), rng.uniform(.9, 1.4), int(rng.integers(3)) if rng.random() < .6 else f'crack_decal{rng.integers(2)}', rng.integers(4) * 90)
+    wall_lamp((-SX + .02, ly + 1, -2.7 + 2.0), 270, 'lamp', power=1.3, reach=5.5, kind='flicker', tube='Tube_stairs'); wall_lamp((SX - .02, SY0 + .5, Z + 2.0), 90, 'lamp_dead', False); wall_lamp((SX - .02, SY1 - 1.0, 1.55), 90, 'lamp', power=.95, reach=5.5); lamp((0, -14.4, 3.2), PALE, .8, 5)
+    for _ in range(14): y = rng.uniform(SY0 + 1, SY1 - 1); s = rng.choice((-1, 1)); decal((s * SX, y, level(y) + 1.6), (-s, 0, 0), rng.uniform(.9, 1.4), int(rng.integers(3)) if rng.random() < .6 else f'crack_decal{rng.integers(2)}', rng.integers(4) * 90)
     fern_at(np.array([1.5, ly + .5, -2.7]), .55, rng); finish('Stairs', (-3, KY1 + .5, Z - 1), (3, -12, 7))
 
 
@@ -401,9 +510,9 @@ def lid():
 
 
 def build():
-    material('col'); cradle_room(); corridor(); gallery(); store(); canteen(); stairs(); l = lid()
-    info['foes'] += [dict(kind='Polisher', at=[.6, -51.2, Z], yaw=200, room='Gallery', post='work'), dict(kind='Polisher', at=[-1.8, -43.2, Z], yaw=30, room='Gallery', post='work'), dict(kind='Polisher', at=[1.3, -40.4, Z], yaw=-60, room='Gallery', post='work'), dict(kind='Polisher', at=[8.9, -49.6, Z], yaw=90, room='Store', post='work')]
-    info['route'] = [[-13.6, -55.9, Z], [-11.6, -53.95, Z], [-7.5, -53.95, Z], [-3, -53.95, Z], [1.2, -49.65, Z], [5.5, -49.65, Z], [9.6, -49.7, Z], [5.5, -49.65, Z], [1.2, -48, Z], [0, -43, Z], [0, -38.5, Z], [0, -34, Z], [0.9, -30.4, Z], [0, -28.5, Z], [0, -22.2, -2.7], [0, -16, 0], [0, -11, 0]]
+    material('col'); home(); corridor(); gallery(); store(); canteen(); stairs(); l = lid()
+    info['foes'] += [dict(kind='Polisher', at=[.6, -51.2, Z], yaw=200, room='Gallery', post='work'), dict(kind='Polisher', at=[-1.8, -43.2, Z], yaw=30, room='Gallery', post='work'), dict(kind='Polisher', at=[8.9, -49.6, Z], yaw=90, room='Store', post='work'), dict(kind='Courier', at=[1.5, -39.2, Z], yaw=180, room='Gallery', post='work')]
+    info['route'] = [[-14.4, -55.85, Z], [-11.6, -54.1, Z], [-7.5, -53.95, Z], [-3, -53.95, Z], [1.2, -49.65, Z], [5.5, -49.65, Z], [9.6, -49.7, Z], [5.5, -49.65, Z], [1.2, -48, Z], [0, -43, Z], [0, -38.5, Z], [0, -34, Z], [0.9, -30.4, Z], [0, -28.5, Z], [0, -22.2, -2.7], [0, -16, 0], [0, -11, 0]]
     return rooms + H.pieces, l
 
 
@@ -417,7 +526,7 @@ def bake(objs):
         o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
 
 
-VIEWS = {'cradle': ((-12.2, -52.9, 2.4), (-17.0, -54.9, .6)), 'cradle2': ((-18.4, -55.1, 2.3), (-10, -53.5, 1.3)), 'corridor': ((-8.3, -54.4, 1.7), (-3, -53.8, 1.4)), 'gallery': ((-.6, -38, 1.9), (.3, -56, 1.9)), 'gallery2': ((-3.2, -56.4, 2.0), (1.6, -42, 2.2)), 'store': ((6.4, -50.9, 1.8), (11, -48.7, 1.0)), 'canteen': ((-1.2, -35.2, 1.8), (1.2, -28, 1.35)), 'canteen2': ((2.9, -29.0, 2.0), (-3, -33.6, .8)), 'stairs': ((.5, -28.9, 1.7), (-.1, -18, 4.6)), 'top': ((.3, -18.6, 6.4), (0, -10, 7.0))}
+VIEWS = {'home': ((-17.6, -56.1, 1.9), (-11, -53.9, 1.5)), 'home2': ((-11.2, -52.9, 2.1), (-18.5, -54.6, 1.5)), 'home3': ((-15.2, -57.2, 1.9), (-13.2, -50, 1.7)), 'home4': ((-13.3, -50.6, 1.8), (-15.2, -58, 1.6)), 'mural': ((-16.9, -55.2, 1.5), (-12.5, -52.2, 4.3)), 'corridor': ((-8.3, -54.4, 1.7), (-3, -53.8, 1.4)), 'gallery': ((-.6, -38, 1.9), (.3, -56, 1.9)), 'gallery2': ((-3.2, -56.4, 2.0), (1.6, -42, 2.2)), 'store': ((6.4, -50.9, 1.8), (11, -48.7, 1.0)), 'canteen': ((-1.2, -35.2, 1.8), (1.2, -28, 1.35)), 'canteen2': ((2.9, -29.0, 2.0), (-3, -33.6, .8)), 'stairs': ((.5, -28.9, 1.7), (-.1, -18, 4.6)), 'top': ((.3, -18.6, 6.4), (0, -10, 7.0))}
 PLAIN.update({'lamp_warm': (1, .74, .42)})
 if __name__ == '__main__':
     reset(); [material(n, emit=e) for n, e in (('lamp', (.75, .95, .88)), ('lamp_warm', (1, .70, .36)))]; objs, cover = build()

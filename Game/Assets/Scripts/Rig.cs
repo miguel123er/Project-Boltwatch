@@ -5,7 +5,7 @@ public class Rig : MonoBehaviour
 {
     public Camera cam; [HideInInspector] public Hero hero; [HideInInspector] public Foe foe;
     public float yaw, pitch = 10, distance = 4.3f; float shake, punch, dist = 4.3f; float side = 46, sideT, lost, low; bool released, sided; Vector3 pivot; bool ready;
-    public static float ShakeScale = 1;
+    public static Vector3 Eye, Ahead = Vector3.forward;
     public void Shake(float a) => shake = Mathf.Max(shake, a);
     public void Punch(float a) => punch = a;
     public void Snap() { ready = false; }
@@ -36,8 +36,14 @@ public class Rig : MonoBehaviour
         var rot = Quaternion.Euler(pitch + lost * (1.2f + low * 4), yaw, 0); Vector3 shoulder = pivot + rot * new Vector3(hero.locked ? .55f : .35f, .25f, 0), back = rot * Vector3.back;
         // The camera stays inside the walls. What it loses in distance it gets back as a wider view
         dist = Mathf.Lerp(dist, aim, 1 - Mathf.Exp(-5 * dt)); bool hall = InHall(hero.Pos); if (!hall) shoulder = pivot + (shoulder - pivot).normalized * Clear(pivot, shoulder - pivot, (shoulder - pivot).magnitude); float room = hall ? Room(shoulder, back) : Clear(shoulder, back, 7); dist = Mathf.Max(hall ? .6f : .35f, Mathf.Min(dist, room)); lost = Mathf.Lerp(lost, Mathf.Clamp(aim - room, 0, 3), 1 - Mathf.Exp(-5 * dt));
-        shake = Mathf.Max(0, shake - dt * (1.6f + shake * 2)); punch = Mathf.Lerp(punch, 0, 1 - Mathf.Exp(-6 * dt)); float s = shake * shake * 1.3f * ShakeScale, q = Time.time * 27;
-        var eye = shoulder + back * dist; eye.y = Mathf.Max(eye.y, hall ? .35f : hero.Pos.y + .2f); transform.SetPositionAndRotation(eye, rot * Quaternion.Euler((Mathf.PerlinNoise(q, 0) - .5f) * s * 9, (Mathf.PerlinNoise(0, q) - .5f) * s * 9, (Mathf.PerlinNoise(q, q) - .5f) * s * 6)); cam.fieldOfView = 58 + lost * 4 - punch; var h0 = hero.Pos + Vector3.up * .95f; Shader.SetGlobalVector("_HeroAt", new Vector4(h0.x, h0.y, h0.z, hall ? 1 : 2));
+        shake = Mathf.Max(0, shake - dt * (1.6f + shake * 2)); punch = Mathf.Lerp(punch, 0, 1 - Mathf.Exp(-6 * dt)); float s = shake * shake * 1.3f * Options.Shake, q = Time.time * 27;
+        var eye = shoulder + back * dist; eye.y = Mathf.Max(eye.y, hall ? .35f : hero.Pos.y + .2f); transform.SetPositionAndRotation(eye, rot * Quaternion.Euler((Mathf.PerlinNoise(q, 0) - .5f) * s * 9, (Mathf.PerlinNoise(0, q) - .5f) * s * 9, (Mathf.PerlinNoise(q, q) - .5f) * s * 6)); cam.fieldOfView = Options.Fov + lost * 4 - punch; Eye = eye; Ahead = transform.forward; var h0 = hero.Pos + Vector3.up * .95f; Shader.SetGlobalVector("_HeroAt", new Vector4(h0.x, h0.y, h0.z, hall ? 1 : 2));
+    }
+
+    /// The title's picture: the camera drifts past a place instead of following the hero.
+    public void Drift(Vector3 eye, Vector3 look, float time)
+    {
+        var side = Vector3.Cross(Vector3.up, (look - eye).normalized); transform.position = eye + side * (Mathf.Sin(time * .07f) * 1.5f) + Vector3.up * (Mathf.Sin(time * .11f) * .18f); transform.LookAt(look + side * (Mathf.Sin(time * .05f) * .8f)); cam.fieldOfView = 52; Eye = transform.position; Ahead = transform.forward; ready = false; Shader.SetGlobalVector("_HeroAt", Vector4.zero);
     }
 
     const float Inside = 11.35f;

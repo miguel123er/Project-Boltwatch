@@ -213,9 +213,9 @@ def stucco(seed, colours, bare):
     img = blend(img, ramp(fbm(seed + 6, 8, 3), '4c4a40 5d5a4e 6e6a5b'), m > 1 - bare); return blend(img, np.broadcast_to(hexes('3a3932')[0], img.shape), (m > 1 - bare) & (m < 1 - bare + .018))
 
 
-save('plaster_sand', stucco(300, '8f8265 a39676 b3a686 c0b494', .30)); save('plaster_rose', stucco(310, '7f5a4e 936a5b a57a69 b18a78', .27)); save('plaster_sea', stucco(320, '4f6a62 5f7c72 708d82 819c90', .29))
+save('plaster_sand', grime(stucco(300, '756b55 877c63 968b70 a2977c', .42), 303, .55)); save('plaster_rose', grime(stucco(310, '684b42 78574b 876457 927263', .40), 313, .55)); save('plaster_sea', grime(stucco(320, '405850 4d675e 5b766c 69857a', .42), 323, .55))
 save('setts', moss_over(blocks(330, 8, 8, '35372f 43443b 525248 605f53', '23251f'), 333, .30, 4))
-y, x = np.mgrid[0:N, 0:N]; t = grime(blend(ramp(.5 + .5 * (fbm(341, 5, 3) - .5), '9c9680 b0aa93 c0baa2'), ramp(.5 + .5 * (fbm(342, 5, 3) - .5), PATINA), (x // 16) % 2 == 0), 343, .6); save('awning', t)
+y, x = np.mgrid[0:N, 0:N]; t = grime(blend(ramp(.5 + .5 * (fbm(341, 5, 3) - .5), '7c7764 8d8873 9d9882'), ramp(.5 + .5 * (fbm(342, 5, 3) - .5), '283f3b 334f49 3f655c 4c7a6e'), (x // 16) % 2 == 0), 343, .75); save('awning', t)
 
 
 def words(im, text, y, size, colour, cx=None):
@@ -244,7 +244,7 @@ def banner(i, field, top, low):
 def bunting():
     """A string of pennants, two metres long."""
     im = np.zeros((32, 64, 4)); y, x = np.mgrid[0:32, 0:64]; r = np.random.default_rng(380); im[:2] = [52, 50, 42, 255]
-    for k, c in enumerate(('8d473e', 'b8b29b', '4c7b70', 'a39e88')):
+    for k, c in enumerate(('6b3731', '8f8a75', '3b5f57', '7f7b68')):
         d = np.abs(x - (8 + 16 * k)); m = (y >= 1) & (d < 7.2 * (1 - (y - 1) / (26 - 3 * (k % 2)))); col = hexes(c)[0] * (.78 + .3 * fbm(381 + k, 6, 3, 64)[:32, :, None]); im[m] = np.dstack([col, np.full((32, 64), 255.0)])[m]
     im[(fbm(386, 8, 2, 64)[:32] > .86) & (y > 4)] = 0; save('bunting', im)
 
@@ -267,8 +267,8 @@ def sign(name, text, w, h, size, field, ink='c9c3ac'):
     im = ramp(.5 + .5 * (fbm(400 + w + h, 4, 3, 128)[:h, :w] - .5), field) if w <= 128 else np.tile(ramp(.5 + .5 * (fbm(400 + h, 4, 3, 128)[:h] - .5), field), (1, 2, 1))[:, :w]; im[[0, 1, h - 2, h - 1]] = im[:, [0, 1]] = im[:, [w - 2, w - 1]] = hexes('8a8673')[0]; words(im, text, (h - size) // 2 - 1, size, ink); g = fbm(430 + w, 6, 3, 128)[:h]; g = np.tile(g, (1, 2))[:, :w]; im = blend(im, np.broadcast_to(hexes('60402f')[0], im.shape), g > .87); save(name, im)
 
 
-banner(0, '5f2f2c 6f3934 7c453d', '1945', '2045'); banner(1, '2f4f4b 3a5f58 476f67', '1945', '2045'); bunting(); palm(); im = shield(160); im[fbm(395, 7, 4, 160)[..., None].repeat(4, 2) > .80] = 0; save('seal_decal', im)
-sign('sign_tram', 'Harbor Works', 128, 24, 22, '1f2624 28312e 313c38'); sign('sign_hall', 'City Hall', 128, 32, 30, '41423b 4b4c43 55564c'); sign('sign_stop', 'Centennial Square', 192, 24, 22, '2f4f4b 3a5f58'); sign('sign_toys', 'Toys', 64, 24, 22, '5f2f2c 6f3934'); sign('sign_photo', 'Photographs', 128, 24, 22, '3b3a33 47463d'); sign('sign_cakes', 'Ices', 64, 24, 22, '3d655e 4c7b70')
+banner(0, '5f2f2c 6f3934 7c453d', '1945', '2045'); banner(1, '2f4f4b 3a5f58 476f67', '1945', '2045'); bunting(); palm(); im = shield(160); w_ = fbm(395, 7, 4, 160); im[..., :3] *= (.62 + .30 * fbm(396, 5, 4, 160))[..., None]; im[w_[..., None].repeat(4, 2) > .63] = 0; save('seal_decal', im)
+sign('sign_tram', 'Harbor Works', 128, 24, 20, '1f2624 28312e 313c38'); sign('sign_hall', 'City Hall', 128, 32, 30, '41423b 4b4c43 55564c'); sign('sign_stop', 'Centennial Square', 192, 24, 20, '2f4f4b 3a5f58'); sign('sign_toys', 'Toys', 64, 24, 20, '5f2f2c 6f3934'); sign('sign_photo', 'Photographs', 128, 24, 20, '3b3a33 47463d'); sign('sign_cakes', 'Ices', 64, 24, 20, '3d655e 4c7b70')
 
 
 def glass():
@@ -277,3 +277,66 @@ def glass():
 
 
 glass()
+
+
+# ------------------------------------------------------------------ the home under City Hall
+def mural():
+    """The sky as people remember it, painted round the inside of a dome: sea and city at the foot, day on one side, night on the other. Wraps around once."""
+    W, HH = 1024, 192; y, x = np.mgrid[0:HH, 0:W]; up = 1 - y / (HH - 1); n = lambda s, c, o=4: fbm(s, c * 4, o, 1024)[:HH]; day = .5 + .5 * np.cos((x - 300) / W * 2 * np.pi)
+    v = .30 + .50 * (1 - up) + .16 * (n(500, 3) - .5); blue = ramp(v, '3f6470 4d7782 628c93 7da2a3 9db8b0 bccabb', .8); dusk = ramp(v, '16232d 1d2f3b 27404c 34525b 48676a 667f7b', .8); k = day + .10 * (n(501, 5) - .5); d = np.tile(BAYER, (HH // 4, W // 4)) - .5; im = np.where((k + d * .22 > .5)[..., None], blue, dusk)
+    cloud = n(502, 4, 5) * (.55 + .8 * np.exp(-((up - .42) / .20) ** 2)); c = ramp(np.clip((cloud - .62) * 3.4, 0, .99), 'a9b9ae c3cabb d8d6c6'); im = blend(im, c, (cloud > .66) & (k > .45)); im = blend(im, ramp(np.clip((cloud - .6) * 3, 0, .99), '3b4f58 4b6067'), (cloud > .72) & (k <= .45))
+    r = np.hypot(x - 300, (up - .60) * HH); a = np.arctan2((up - .60) * HH, x - 300); im = blend(im, np.broadcast_to(hexes('d9c48f')[0], im.shape), (r < 15) | (r > 19) & (r < 30 + 5 * (np.round(a / (np.pi / 8)) % 2)) & (np.abs((a / (np.pi / 8)) % 1 - .5) > .36)); im = blend(im, np.broadcast_to(hexes('e8dcb4')[0], im.shape), r < 11)
+    m = np.hypot(x - 815, (up - .62) * HH); m2 = np.hypot(x - 823, (up - .66) * HH); im = blend(im, np.broadcast_to(hexes('cfd2c0')[0], im.shape), (m < 14) & (m2 > 12)); g = np.random.default_rng(503)
+    for _ in range(190):
+        sx, sy = int(g.normal(812, 120)) % W, int(g.uniform(8, 128))
+        if k[sy, sx] > .40 or m[sy, sx] < 18: continue
+        im[sy, sx] = hexes('d6d1bd')[0]
+        if g.random() < .18: im[max(sy - 1, 0):sy + 2, sx] = im[sy, [sx - 1, (sx + 1) % W]] = hexes('b8c2b6')[0]
+    for bx, by in ((420, 70), (436, 62), (452, 74), (150, 84), (166, 78)):
+        for q in range(-4, 5): im[by - (4 - abs(abs(q) * 2 - 4)) // 2, bx + q] = hexes('2f3a3c')[0]
+    sea = 20 + 2 * np.sin(x / W * 2 * np.pi * 24); low = (HH - y) < sea; im = blend(im, ramp(.45 + .5 * (n(504, 8, 3) - .5) + .18 * ((y + (3 * np.sin(x / 9.0)).astype(int)) % 6 < 1) + .2 * (day - .5), '23434a 2f5a5e 437271 6b9488'), low)
+    for cx, side_ in ((480, 1), (965, -1)):          # the city they came from: towers, City Hall, palms
+        for w, h, o in ((15, 32, -58), (20, 42, -36), (12, 27, -18), (26, 50, 4), (9, 74, 24), (9, 74, 40), (22, 40, 30), (17, 30, 58), (13, 36, 76)):
+            b = (np.abs(x - cx - o) < w / 2) & (HH - y < h) ; im = blend(im, np.broadcast_to(hexes('54645f' if side_ > 0 else '243138')[0], im.shape), b); win = b & ((x - cx - o + 40) % 5 < 2) & (y % 7 < 3) & (HH - y > 22); im = blend(im, np.broadcast_to(hexes('93a096' if side_ > 0 else 'bda66d')[0], im.shape), win & (n(505 + side_, 64, 1) > (.3 if side_ > 0 else .62)))
+            if h > 70: im = blend(im, np.broadcast_to(hexes('54645f' if side_ > 0 else '243138')[0], im.shape), (HH - y >= h) & (HH - y < h + 16) & (np.abs(x - cx - o) < (h + 16 - (HH - y)) * .28))
+    brush = .90 + .20 * fbm(506, 96, 2, 1024)[:HH]; im = im * brush[..., None]; bare = n(507, 6) > .80; rim = (n(507, 6) > .775) & ~bare; im = blend(im, ramp(.4 + .6 * (n(508, 12, 3) - .5), LIME_D), bare); im = blend(im, np.broadcast_to(hexes('b8b29b')[0], im.shape), rim); damp = np.clip((up - .86) * 7 + n(509, 5) - .55, 0, 1); save('mural', im * (1 - .45 * damp[..., None]))
+
+
+def quilt():
+    """Patchwork from whatever cloth was left."""
+    g = np.random.default_rng(520); cs = ['6b2f2c 7c3a34', '3d655e 4c7b70', '8f8265 a39676', '3b4f58 4b6067', '7f5a4e 936a5b', '5f5b48 74705a']; im = np.zeros((N, N, 3)); y, x = np.mgrid[0:N, 0:N]
+    for j in range(8):
+        for i in range(8):
+            k = g.integers(len(cs)); s = 16; a = ramp(.5 + .6 * (fbm(521 + k, 8, 2)[:s, :s] - .5) + (.3 * ((x[:s, :s] + y[:s, :s]) % 6 < 2) if g.random() < .3 else 0), cs[k]); im[j * s:j * s + s, i * s:i * s + s] = a
+    im[(x % 16 == 0) | (y % 16 == 0)] *= .70; im[((x % 16 == 1) & (y % 3 == 0)) | ((y % 16 == 1) & (x % 3 == 0))] = hexes('b8b29b')[0]; save('quilt', im)
+
+
+def paper():
+    """Writing paper with lines of ink too small to read."""
+    y, x = np.mgrid[0:N, 0:N]; im = ramp(.5 + .5 * (fbm(530, 6, 3) - .5), 'b9ae90 cbc1a3 d9d0b5'); ink = (y % 4 == 1) & (fbm(531, 32, 1) > .33) & (x % 20 > 2) & (x % 20 < 18); im[ink] = hexes('4b5a5c')[0]; save('paper', im)
+
+
+def chalkboard():
+    """A lesson about something none of the pupils has seen."""
+    w, h = 192, 96; f = np.tile(fbm(540, 4, 4, 192)[:h], (1, 1))[:, :w]; im = ramp(.45 + .5 * (f - .5), '1f2b2a 26362f 2e4038 3a4c42'); y, x = np.mgrid[0:h, 0:w]; c = hexes('c9c9b8')[0]; soft = hexes('8f9c8e')[0]; g = np.random.default_rng(541)
+    words(im, 'The sky', -2, 32, 'd6d1bd', 46); r = np.hypot(x - 158, y - 24); a = np.arctan2(y - 24, x - 158); im[(np.abs(r - 11) < .8) | (r > 14) & (r < 19) & (np.abs((a / (np.pi / 6)) % 1 - .5) > .40)] = hexes('d9c48f')[0]
+    for k, (t, yy) in enumerate((('high, and has no walls', 27), ('blue until evening', 41), ('water falls out of it', 55))): words(im, t, yy, 16, 'b8b29b', 64)
+    words(im, 'who has seen it?', 74, 16, 'd9c48f', 54); hz = np.abs(y - (64 + 2 * np.sin(x / 7.0))) < .8; im[hz & (x > 128) & (x < 186)] = soft
+    for q in range(3): cx, cy = 140 + q * 17, 44 + (q % 2) * 6; e = np.hypot((x - cx) / 1.8, y - cy); im[np.abs(e - 4.2) < .6] = c
+    for q in range(14): sx = 130 + q * 4; im[82:84, sx:sx + (3 if q in (1, 2, 5, 9, 10, 12) else 1)] = c         # letters in Morse
+    wipe = fbm(542, 5, 3, 192)[:h, :w] > .74; im[wipe] = im[wipe] * .8 + soft * .2; save('chalkboard', im)
+
+
+def drawings():
+    """Three children's drawings, side by side: the sun, a house with a door to the outside, a robot that waves."""
+    im = np.tile(ramp(.5 + .5 * (fbm(550, 6, 3)[:32] - .5), 'b9ae90 cbc1a3 d9d0b5'), (1, 1, 1))[:, :96]; y, x = np.mgrid[0:32, 0:96]; put = lambda m, c: im.__setitem__(m, hexes(c)[0])
+    r = np.hypot(x - 16, y - 12); a = np.arctan2(y - 12, x - 16); put((r < 6) | (r > 7.5) & (r < 11) & (np.abs((a / (np.pi / 4)) % 1 - .5) > .36), 'b38f4a'); put((y > 24) & (y < 27) & (x > 3) & (x < 29), '4c7b70'); put((x > 42) & (x < 56) & (y > 15) & (y < 27), '936a5b'); put((y > 7) & (y <= 15) & (np.abs(x - 49) < (y - 6) * 1.1), '6b2f2c'); put((x > 46) & (x < 51) & (y > 19) & (y < 27), '3b4f58'); put((y > 2) & (y < 6) & (x > 35) & (x < 62) & ((x + y) % 5 < 3), '4b6067')
+    put((x > 75) & (x < 85) & (y > 12) & (y < 24), '54645f'); put((x > 77) & (x < 83) & (y > 5) & (y < 12), '54645f'); put((y == 8) & ((x == 78) | (x == 81)), 'd9d0b5'); put((np.abs(x - 85 - (16 - y) * .7) < 1) & (y > 7) & (y < 17), '54645f'); put(((x == 77) | (x == 82)) & (y > 23) & (y < 28), '54645f'); put((x % 32 < 1) | (x % 32 > 30), '5f5b48'); save('drawings', im)
+
+
+def enamel_red():
+    """The red of the city's post boxes, chipped."""
+    img = ramp(.5 + .35 * (fbm(560, 4, 4) - .5) + .10 * (fbm(561, 2, 2) - .5), '4a2320 5a2b27 69342e 783f37'); chip = fbm(562, 10, 3); img = blend(img, ramp(fbm(563, 8, 3), RUST), chip > .80); return blend(img, np.broadcast_to(hexes('8d5a4c')[0], img.shape), (chip > .785) & (chip <= .80))
+
+
+mural(); quilt(); paper(); chalkboard(); drawings(); save('post_red', enamel_red())

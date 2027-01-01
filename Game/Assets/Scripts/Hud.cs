@@ -20,6 +20,7 @@ public class Hud : MonoBehaviour
         noteBack = Box("note", root, new Vector2(1, .5f), new Vector2(-780, 40), new Vector2(710, 460), new Color(.80f, .76f, .64f, .96f)); noteHead = Label(noteBack.transform, new Vector2(.5f, 1), new Vector2(0, -56), 50, TextAnchor.MiddleCenter, 620); noteBody = Label(noteBack.transform, new Vector2(0, 1), new Vector2(46, -108), 44, TextAnchor.UpperLeft, 618); foreach (var t1 in new[] { noteHead, noteBody }) { t1.color = new Color(.14f, .16f, .15f); t1.GetComponent<Shadow>().enabled = false; } noteBody.lineSpacing = 1.1f; noteBack.gameObject.SetActive(false);
         veil = Box("veil", root, new Vector2(.5f, .5f), Vector2.zero, Vector2.zero, Color.black); Fill(veil.rectTransform);
         var g = new GameObject("card", typeof(RectTransform)); g.transform.SetParent(root, false); card = g.AddComponent<CanvasGroup>(); Fill((RectTransform)g.transform); title = Label(g.transform, new Vector2(.5f, .5f), new Vector2(0, 150), 110, TextAnchor.MiddleCenter, 1700); sub = Label(g.transform, new Vector2(.5f, .5f), new Vector2(0, -120), 44, TextAnchor.MiddleCenter, 1500); sub.lineSpacing = 1.25f; ((RectTransform)sub.transform).sizeDelta = new Vector2(1500, 420);
+        caption = Label(root, new Vector2(.5f, 0), new Vector2(0, 150), 50, TextAnchor.MiddleCenter, 1500);
         // The punch card: four rows of holes, one for every bolt
         punch = Box("punch card", root, new Vector2(.5f, .5f), new Vector2(-520, 20), new Vector2(1040, 720), new Color(.80f, .76f, .64f, 1)).gameObject; var ink = new Color(.14f, .16f, .15f); Text Ink1(Vector2 a, Vector2 at, int size, TextAnchor al, float w) { var t = Label(punch.transform, a, at, size, al, w); t.color = ink; t.GetComponent<Shadow>().enabled = false; return t; }
         Box("stripe", punch.transform, new Vector2(0, 1), new Vector2(0, -60), new Vector2(1040, 104), new Color(.31f, .47f, .43f)); punchHead = Ink1(new Vector2(0, 1), new Vector2(44, -28), 56, TextAnchor.UpperLeft, 600); punchHead.color = Lime; punchHead.text = "Night shift"; punchFree = Ink1(new Vector2(1, 1), new Vector2(-230, -58), 40, TextAnchor.MiddleCenter, 400); punchFree.color = Lime;
@@ -47,7 +48,7 @@ public class Hud : MonoBehaviour
     }
     Image coil, coilLag, coilBack, noteBack; Text noteHead, noteBody, punchHead, punchFree, punchSays, punchKeys; GameObject punch; readonly GameObject[] small = new GameObject[4]; readonly Image[] smallHp = new Image[4], smallStrain = new Image[4], rows = new Image[Traits.Count]; readonly Image[,] holes = new Image[Traits.Count, Traits.Max];
     /// Little bars over the heads of small robots that are awake.
-    public void Small(Camera cam, Polisher[] all, bool on)
+    public void Small(Camera cam, Small[] all, bool on)
     {
         int n = 0; float k = root.localScale.x <= 0 ? 1 : root.localScale.x;
         foreach (var p in all)
@@ -63,6 +64,10 @@ public class Hud : MonoBehaviour
         bool on = pick >= 0; if (punch.activeSelf != on) punch.SetActive(on); if (!on) return; punchFree.text = free == 1 ? "1 bolt to fit" : free + " bolts to fit"; punchSays.text = says; punchKeys.text = keys;
         for (int i = 0; i < Traits.Count; i++) { rows[i].color = i == pick ? new Color(.90f, .87f, .76f) : Color.clear; for (int j = 0; j < Traits.Max; j++) holes[i, j].color = j < fitted[i] ? Patina : new Color(.14f, .16f, .15f); }
     }
+    Text caption; /// A line of the story, low in the picture while the game goes on.
+    public void Caption(string s, float alpha) { caption.text = s; caption.color = new Color(.90f, .87f, .78f, alpha); caption.GetComponent<Shadow>().effectColor = new Color(0, 0, 0, .85f * alpha); }
+    /// Out of the way while the pause menu is up.
+    public void Hide(bool on) => GetComponent<Canvas>().enabled = !on;
     public void Veil(float a) => veil.color = new Color(.02f, .03f, .03f, a);
     public void Card(string a, string b, float alpha) { title.text = a; sub.text = b; card.alpha = alpha; }
 }

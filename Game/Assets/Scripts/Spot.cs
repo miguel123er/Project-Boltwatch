@@ -3,10 +3,35 @@ using UnityEngine;
 /// Something the hero can use: a note, a bolted hatch, a city bolt, a radio or a punch clock.
 public class Spot : MonoBehaviour
 {
-    public string kind, title; [TextArea] public string text; public GameObject thing; public float reach = 1.7f; [HideInInspector] public AudioSource voice; [HideInInspector] public bool done;
-    float blink;
-    /// A city bolt catches the light now and then, so a careful eye finds it.
-    void Update() { if (kind != "bolt" || done || !thing || (blink -= Time.deltaTime) > 0) return; blink = Random.Range(1.6f, 2.6f); FX.Glint(thing.GetComponent<Renderer>().bounds.center + Vector3.up * .12f); }
+    public string kind, title; [TextArea] public string text; public GameObject thing; public float reach = 1.7f; [HideInInspector] public AudioSource voice; [HideInInspector] public bool done, read;
+    float blink, glow; Renderer paper, halo; MaterialPropertyBlock a, b; static Material soft; static readonly Color Warm = new Color(1, .80f, .46f);
+    void Update()
+    {
+        if (kind == "note") { if (thing) Shine(Time.deltaTime); return; }
+        // A city bolt catches the light now and then, so a careful eye finds it
+        if (kind != "bolt" || done || !thing || (blink -= Time.deltaTime) > 0) return; blink = Random.Range(1.6f, 2.6f); FX.Glint(thing.GetComponent<Renderer>().bounds.center + Vector3.up * .12f);
+    }
+
+    /// A note warms up a little while the player looks its way from not too far off, unless a wall is between them. Once read it only just does.
+    void Shine(float dt)
+    {
+        if (!paper) { paper = thing.GetComponent<Renderer>(); a = new MaterialPropertyBlock(); b = new MaterialPropertyBlock(); halo = Halo(paper.bounds.center); }
+        var at = paper.bounds.center; var to = at - Rig.Eye; float d = to.magnitude, want = 0;
+        if (d < 13) { want = Mathf.InverseLerp(38, 14, Vector3.Angle(Rig.Ahead, to)) * Mathf.InverseLerp(13, 8.5f, d); if (want > 0 && Physics.Linecast(Rig.Eye, at - to / d * .25f + Vector3.up * .06f, 1 << 6)) want = 0; }
+        glow = Mathf.Lerp(glow, want * (read ? .35f : 1), 1 - Mathf.Exp(-5 * dt)); bool on = glow > .01f; halo.enabled = on && thing.activeInHierarchy; float k = glow * (.85f + .15f * Mathf.Sin(Time.time * 2.4f));
+        a.SetColor("_Emission", Warm * (.34f * k)); paper.SetPropertyBlock(a); if (!on) return; b.SetColor("_Color", new Color(Warm.r, Warm.g, Warm.b, .30f * k)); halo.SetPropertyBlock(b); halo.transform.SetPositionAndRotation(at - to / d * .12f, Quaternion.LookRotation(to));
+    }
+    /// A soft round light in a few flat steps, like everything else painted here.
+    Renderer Halo(Vector3 at)
+    {
+        if (!soft)
+        {
+            const int n = 32; var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float r = new Vector2(x - 15.5f, y - 15.5f).magnitude / 16, v = Mathf.Clamp01(1 - r); v *= v; v = Mathf.Floor(v * 9 + ((x + y) % 2) * .5f) / 9; t.SetPixel(x, y, new Color(1, 1, 1, v)); } t.Apply();
+            soft = new Material(FX.Soft); soft.SetTexture("_MainTex", t); soft.SetFloat("_Dst", 1);
+        }
+        var g = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(g.GetComponent<Collider>()); g.name = "halo"; g.transform.SetParent(transform, true); g.transform.position = at; g.transform.localScale = Vector3.one * 1.1f; var q = g.GetComponent<Renderer>(); q.sharedMaterial = soft; q.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; q.receiveShadows = false; return q;
+    }
+
     public bool Near(Vector3 p, Vector3 look, out float d)
     {
         var v = transform.position - p; float up = v.y; v.y = 0; d = v.magnitude; if (done || d > reach || Mathf.Abs(up) > 2) return false; d += Vector3.Angle(look, v) / 180; return d < .7f || Vector3.Angle(look, v) < 100;

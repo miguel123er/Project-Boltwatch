@@ -5,31 +5,31 @@ using UnityEngine.SceneManagement;
 /// Runs the game: title, play, pause, the punch clock, loss and win. Story walks from the lab up to the hall; Fight is the Mason alone.
 public class Game : MonoBehaviour
 {
-    public Hero hero; public Mason mason; public Rig rig; public Hud hud; public Sound sound; public Transform gate, speaker; public World world; public GameObject lab, square; public int squareFrom; public Spot[] spots; public Polisher[] polishers; public Transform entrance; public Vector3[] route = { }, viewFrom = { }, viewTo = { }; public string[] viewNames = { }; public Spot Near => near;
+    public Hero hero; public Mason mason; public Rig rig; public Hud hud; public Sound sound; public Transform gate, speaker; public World world; public GameObject lab, square; public int squareFrom; public Spot[] spots; public Small[] robots; public Menu menu; public UnityEngine.Rendering.Volume look; public Transform entrance; public Vector3[] route = { }, viewFrom = { }, viewTo = { }; public string[] viewNames = { }; public Spot Near => near;
     public enum State { Title, Play, Paused, Clock, Lost, Won } public enum Mode { Story, Fight } public static Mode mode; [HideInInspector] public State state; [HideInInspector] public float time; public static int tries = 1; static bool seenTitle;
     public Bot bot; float since, lockHint = 6; bool usingPad; Vector3 gateShut, doorShut; Spot near, reading; string toast = "", by = ""; float toastT; bool urgent; int pick; bool door, story, first; static bool again;
 
     void Awake()
     {
-        Time.maximumDeltaTime = .05f; Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; hero.foe = mason; hero.rig = rig; hero.view = rig.transform; mason.hero = hero; mason.rig = rig; rig.hero = hero; rig.foe = mason; gateShut = gate.position; doorShut = entrance.position; foreach (var p in polishers) { p.hero = hero; p.rig = rig; p.Happened += e => Small(p, e); }
-        Bot.Setup(this); Save.OnDisk = !bot || Bot.Checks; Stats.Begin(this); sound.Init(speaker.position); mason.Happened += On; state = seenTitle && again || bot && !Bot.Checks ? State.Play : State.Title; seenTitle = true; Cursor.lockState = bot ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = false;
+        Time.maximumDeltaTime = .05f; hero.foe = mason; hero.rig = rig; hero.view = rig.transform; mason.hero = hero; mason.rig = rig; rig.hero = hero; rig.foe = mason; gateShut = gate.position; doorShut = entrance.position; foreach (var p in robots) { p.hero = hero; p.rig = rig; p.Happened += e => Small(p, e); }
+        Bot.Setup(this); Save.OnDisk = !bot || Bot.Checks; Options.Test = bot; Options.Apply(look); menu.Init(hud.font); Stats.Begin(this); sound.Init(speaker.position); mason.Happened += On; state = seenTitle && again || bot && !Bot.Checks ? State.Play : State.Title; seenTitle = true;
     }
 
-    void Start() { if (bot && !Bot.Checks) { Save.Fresh(); if (Bot.Square) { Save.Now.Add("Mason"); Save.Now.place = 1; } } else Save.Load(); Enter(bot && !Bot.Checks ? Bot.Lab || Bot.Square ? Mode.Story : Mode.Fight : mode); }
+    void Start() { if (bot && !Bot.Checks) { Save.Fresh(); if (Bot.Square) { Save.Now.Add("Mason"); Save.Now.place = 1; } } else Save.Load(); Enter(bot && !Bot.Checks ? Bot.Lab || Bot.Square ? Mode.Story : Mode.Fight : mode); if (state == State.Title) { Sound.Mood("title"); menu.Show(TitlePage(), null); } Mouse(menu.Shown); }
 
     /// Puts everything in place for one of the two ways to play.
     void Enter(Mode m)
     {
-        mode = m; story = m == Mode.Story; if (mason.Gone) { mason.Up(); gate.position = gateShut; } hero.foe = rig.foe = mason; hero.locked = false; lab.SetActive(story); if (!story) { Traits.Fitted = new int[Traits.Count]; world.Tick(hero.Pos, 0); hero.Rest(); hero.Place(new Vector3(0, .03f, -8.9f), 0); rig.yaw = 0; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0); Sound.Mood("dread"); return; }
+        mode = m; story = m == Mode.Story; Canister.Clear(); opening = -1; hud.Caption("", 0); if (mason.Gone) { mason.Up(); gate.position = gateShut; } hero.foe = rig.foe = mason; hero.locked = false; lab.SetActive(story); if (!story) { Traits.Fitted = new int[Traits.Count]; world.Tick(hero.Pos, 0); hero.Rest(); hero.Place(new Vector3(0, .03f, -8.9f), 0); rig.yaw = 0; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0); Sound.Mood("dread"); return; }
         Traits.Fitted = Save.Now.fitted; var at = Save.Now.place == 0 ? Of("wake") : Of("clock", Save.Now.place == 2 ? "Tram stop" : "Canteen"); if (Save.Now.Has("Mason")) { mason.Down(); gate.position = gateShut + Vector3.up * 3.6f; } float yaw = at.transform.eulerAngles.y; hero.Place(at.transform.position + Vector3.up * .03f, yaw); hero.Rest(); rig.yaw = yaw + (at.kind == "clock" ? 30 : 0); rig.pitch = 12; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0);
-        foreach (var s in spots) { s.done = (s.kind == "hatch" || s.kind == "bolt") && Save.Now.Has(s.title); if (s.thing) s.thing.SetActive(!s.done); if (s.kind == "radio" && !s.voice) s.voice = Sound.Radio(s.transform); } Sound.Mood("lab");
+        foreach (var s in spots) { s.read = Save.Now.Has("read " + s.title); s.done = (s.kind == "hatch" || s.kind == "bolt") && Save.Now.Has(s.title); if (s.thing && s.kind != "note") s.thing.SetActive(!s.done); if (s.kind == "radio" && !s.voice) s.voice = Sound.Radio(s.transform); } Sound.Mood("lab");
     }
     Spot Of(string kind, string title = null) { foreach (var s in spots) if (s.kind == kind && (title == null || s.title == title)) return s; throw new System.Exception("No spot " + kind); }
     void Say(string s, float t = 4, bool first = false) { toast = s; toastT = t; urgent = first; }
 
-    void Small(Polisher p, string e)
+    void Small(Small p, string e)
     {
-        if (bot) bot.Note("polisher " + e); Stats.Journey("polisher " + e, this); if (e == "felled") by = "polisher"; if (e == "pulled" && !Save.Now.Has("first pull")) { Save.Now.Add("first pull"); Say("Pulled. It won't get up again until you clock in."); }
+        if (bot) bot.Note(p.Called + " " + e); Stats.Journey(p.Called + " " + e, this); if (e == "felled") by = p.Called; if (e == "seen" && p is Courier && !Save.Now.Has("first courier")) { Save.Now.Add("first courier"); Say("Block its canister at the last moment and it flies back.", 6); } if (e == "pulled" && !Save.Now.Has("first pull")) { Save.Now.Add("first pull"); Say("Pulled. It won't get up again until you clock in."); }
     }
 
     /// Chooses whom the hero faces, from everything awake nearby. The Mason never shares.
@@ -39,19 +39,19 @@ public class Game : MonoBehaviour
         if (!up)
         {
             float b = 99; var f = rig.transform.forward; f.y = 0;
-            foreach (var x in Foe.All) { var v = x.Pos - hero.Pos; if (x.Ending || Mathf.Abs(v.y) > 2.2f) continue; v.y = 0; float d = v.magnitude; if (d > 13) continue; d += Vector3.Angle(f, v) / 40 + (x.awake ? 0 : 6) - (x.Loose ? 3 : 0) - (x == was ? hero.locked ? x.Loose ? 9 : 5 : .6f : 0); if (d < b) { b = d; best = x; } }
-            if (best == null) { best = mason; hero.locked = false; } else if (best != was && hero.locked && (!best.awake || Vector3.Distance(best.Pos, hero.Pos) > 9)) hero.locked = false;
+            foreach (var x in Foe.All) { var v = x.Pos - hero.Pos; if (x.Ending || Mathf.Abs(v.y) > 2.2f) continue; v.y = 0; float d = v.magnitude; if (d > 16) continue; d += Vector3.Angle(f, v) / 40 + (x.awake ? 0 : 6) - (x.Loose ? 3 : 0) - (x == was ? hero.locked ? x.Loose ? 9 : 5 : .6f : 0); if (d < b) { b = d; best = x; } }
+            if (best == null) { best = mason; hero.locked = false; } else if (best != was && hero.locked && (!best.awake || Vector3.Distance(best.Pos, hero.Pos) > (best is Courier ? 17 : 9))) hero.locked = false;
         }
         hero.foe = rig.foe = best;
     }
     bool CanLock => !hero.foe.Ending && (!story || hero.foe != mason || mason.awake || Vector3.Distance(mason.Pos, hero.Pos) < 13) && Mathf.Abs(hero.foe.Pos.y - hero.Pos.y) < 2.2f;
-    bool Threat { get { foreach (var p in polishers) if (p.awake && !p.Ending && Vector3.Distance(p.Pos, hero.Pos) < 11) return true; return mason.awake && !mason.Ending; } }
+    bool Threat { get { foreach (var p in robots) if (p.awake && !p.Ending && Vector3.Distance(p.Pos, hero.Pos) < (p is Courier ? 16 : 11)) return true; return mason.awake && !mason.Ending; } }
 
     void Use(Spot s)
     {
         switch (s.kind)
         {
-            case "note": reading = reading == s ? null : s; Sound.At("paper", s.transform.position, .5f); break;
+            case "note": s.read = true; Save.Now.Add("read " + s.title); reading = reading == s ? null : s; Sound.At("paper", s.transform.position, .5f); break;
             case "radio": if (s.voice) { s.voice.mute = !s.voice.mute; Sound.At("clank", s.transform.position, .15f, 2); } break;
             case "bolt": s.done = true; s.thing.SetActive(false); Save.Now.Add(s.title); Save.Now.bolts++; Save.Write(); Sound.At("pickup", s.transform.position, .8f); FX.Glint(s.transform.position + Vector3.up * 1.1f); Say("City bolt. Fit it at a punch clock."); Stats.Journey("bolt", this); break;
             case "hatch": if (hero.Pull(s.transform, () => { Sound.At("pop", s.thing.transform.position + Vector3.up, 1); Sound.At("plate", s.thing.transform.position, 1); FX.Burst(s.thing.transform.position + Vector3.up * 1.5f); s.done = true; s.thing.AddComponent<Topple>().Fall(s.transform.forward); FX.Puff(s.transform.position + s.transform.forward * 1.5f, FX.Dust, 30, 2.4f); Save.Now.Add(s.title); Save.Write(); Stats.Journey("hatch", this); })) { } break;
@@ -61,7 +61,7 @@ public class Game : MonoBehaviour
 
     void ClockIn(Spot s)
     {
-        Sound.At("punch", s.transform.position + Vector3.up * 1.4f, .9f); hero.Rest(); Save.Now.place = s.title == "Tram stop" ? 2 : 1; Save.Now.seconds += time; time = 0; foreach (var p in polishers) p.Return(); Save.Write(); if (Save.Unsaved) Say("The game could not save. Is the disk full?", 8, true); Stats.Journey("clock", this); state = State.Clock; since = 0; pick = 0; reading = null; if (bot) bot.Note("clocked in");
+        Sound.At("punch", s.transform.position + Vector3.up * 1.4f, .9f); hero.Rest(); Save.Now.place = s.title == "Tram stop" ? 2 : 1; Save.Now.seconds += time; time = 0; Canister.Clear(); foreach (var p in robots) p.Return(); Save.Write(); if (Save.Unsaved) Say("The game could not save. Is the disk full?", 8, true); Stats.Journey("clock", this); state = State.Clock; since = 0; pick = 0; reading = null; if (bot) bot.Note("clocked in");
     }
     /// Moves a bolt in or out of a stat.
     public void Fit(int i, int by)
@@ -82,21 +82,11 @@ public class Game : MonoBehaviour
     void Update()
     {
         float dt = Mathf.Min(Time.deltaTime, .05f); if (state != State.Clock) toastT -= dt; var pad = bot ? bot.Think(dt) : Pad.Read(dt); usingPad = pad.usingPad; since += bot ? dt : Time.unscaledDeltaTime;
-        if (state == State.Paused)
-        {
-            if (pad.pause) Pause(false); var k = Keyboard.current; var g = Gamepad.current;
-            if (k != null && k.minusKey.wasPressedThisFrame || g != null && g.dpad.down.wasPressedThisFrame) Sound.Master -= .1f; if (k != null && k.equalsKey.wasPressedThisFrame || g != null && g.dpad.up.wasPressedThisFrame) Sound.Master += .1f;
-            if (k != null && k.tKey.wasPressedThisFrame || g != null && g.buttonNorth.wasPressedThisFrame) { Pause(false); Again(mason.awake && !mason.Ending); return; }
-            if (k != null && k.mKey.wasPressedThisFrame || g != null && g.buttonWest.wasPressedThisFrame) { Pause(false); ToTitle(); return; }
-            if (k != null && k.xKey.wasPressedThisFrame || g != null && g.selectButton.wasPressedThisFrame) { Application.Quit(); return; }
-            hud.Card("Paused", PauseText(), 1); hud.Veil(.72f); return;
-        }
+        if (menu.Shown) menu.Tick(pad, bot ? 1f / 60 : Time.unscaledDeltaTime); if (state == State.Paused) return; if (menu.Shown || state == State.Title) { pad = new Pad { usingPad = pad.usingPad }; }
         if (pad.pause && state != State.Lost && state != State.Clock && !(state == State.Play && hero.Dead)) { Pause(true); return; }
         if (state == State.Title)
         {
-            hud.Veil(Mathf.Lerp(1, .70f, since / 1.5f)); hud.Card("Boltwatch", TitleText(), Mathf.Clamp01(since - .3f));
-            if (since > .6f && (pad.alone || pad.fresh || pad.roll || pad.use)) { if (pad.alone) Enter(Mode.Fight); else { if (pad.fresh || !Save.Exists) { Save.Fresh(); Save.Write(); Enter(Mode.Story); hero.GetUp(); Stats.Journey("start", this); } else Stats.Journey("continue", this); } state = State.Play; since = 0; Pad.Eat(); }
-            pad = new Pad();
+            hud.Veil(Mathf.Clamp01(1 - since / 1.8f)); hud.Card("", "", 0);
         }
         else if (state == State.Play)
         {
@@ -115,8 +105,8 @@ public class Game : MonoBehaviour
             hud.Card("The floor is quiet", (story ? "The gate to the city is open.\n" + (first ? "You take two city bolts from its chest.\n\n" : "\n") : "") + $"Time  {(int)time / 60}:{(int)time % 60:00}        Tries  {tries}        Perfect blocks  {hero.parries}        Hits taken  {hero.hitsTaken}" + (story ? "" : $"\n\n{K("T", "Y")}  Fight again"), a); if (story && since > stay && (!bot || Bot.Checks)) { state = State.Play; since = 5; } var k = Keyboard.current; if (!bot && !story && since > 2 && (k != null && k.tKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { Again(false); return; }
         }
         if (mason.Gone) gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 3.6f, dt * .7f);
-        Target(); if (story && state == State.Play) Around(pad, dt);
-        if (pad.lockOn) hero.locked = !hero.locked && CanLock; hero.pad = state == State.Lost || state == State.Clock ? new Pad() : pad; hero.Tick(dt); if (!story || hero.Pos.z > -38) mason.Tick(dt); if (story) foreach (var p in polishers) if (p.isActiveAndEnabled) p.Tick(dt); rig.Tick(pad, dt); if (story) { world.Tick(hero.Pos, dt); World.Ground(hero, polishers); hero.Wet = world.now.name == "Hall" && hero.Pos.y < -.12f; hud.Small(rig.cam, polishers, state == State.Play); } else { world.Tick(hero.Pos, dt); hero.Wet = hero.Pos.y < -.12f; }
+        Target(); if (story && state == State.Play) { Around(pad, dt); Tell(dt); }
+        if (pad.lockOn) hero.locked = !hero.locked && CanLock; hero.pad = state == State.Lost || state == State.Clock ? new Pad() : pad; hero.Tick(dt); if (!story || hero.Pos.z > -38) mason.Tick(dt); if (story) foreach (var p in robots) if (p.isActiveAndEnabled) p.Tick(dt); if (state == State.Title) Scenery(dt); else { rig.Tick(pad, dt); world.Tick(hero.Pos, dt); } if (story) { World.Ground(hero, robots); hero.Wet = world.now.name == "Hall" && hero.Pos.y < -.12f; hud.Small(rig.cam, robots, state == State.Play); } else { hero.Wet = hero.Pos.y < -.12f; }
         entrance.position = Vector3.MoveTowards(entrance.position, doorShut + Vector3.up * (door ? 3.5f : 0), dt * (door ? 1.5f : 5)); hud.Note(reading ? reading.title : "", reading ? reading.text : "", dt); if (state == State.Play) Stats.Tick(pad, dt, Time.unscaledDeltaTime);
         hud.Tick(hero, mason, mason.awake && !mason.Gone, state == State.Play, Line(dt), dt);
     }
@@ -130,31 +120,75 @@ public class Game : MonoBehaviour
         if (!mason.awake || mason.Gone && world.now.name != "Hall") Sound.Mood(world.now.name == "Canteen" || world.Outside ? "quiet" : world.now.name == "Hall" ? "dread" : "lab");
     }
 
-    static readonly string[] LabTips = { "The polishers take turns. Watch the one that raises its disc.", "Hit a polisher until it buckles, then pull its bolt.", "When a polisher spins up, step aside. You can't block that one.", "A polisher that hasn't seen you takes the first hit badly." };
+    static readonly string[] LabTips = { "Couriers can't aim while you hit them. Get close.", "A courier runs empty after four shots.", "The polishers take turns. Watch the one that raises its disc.", "Hit a polisher until it buckles, then pull its bolt.", "When a polisher spins up, step aside. You can't block that one.", "A polisher that hasn't seen you takes the first hit badly." };
     static readonly string[] Tips =
     {
         "The Mason goes back to its paving.", "A swing right after a well-timed roll hits harder.", "Its hammer wedges in the stone stacks. So does the Mason.", "It rushes anyone who stops to drink.", "Sometimes it holds a swing back. Roll when the hammer moves."
     };
 
-    public string PauseText() => $"{K("Esc", "Start")}  Continue        {K("T", "Y")}  Start again        {K("M", "X")}  Title screen        {K("X", "Back")}  Quit\nVolume  {Mathf.RoundToInt(Sound.Master * 100)}%        {K("-  and  =", "D-pad down and up")}\n\n{Controls()}";
-    public string TitleText() => $"{K("Space", "A")}  {(Save.Exists ? "Continue" : "Begin")}{(Save.Exists ? $"        {K("N", "Y")}  New game" : "")}        {K("M", "X")}  Straight to the Mason\n\n{Controls()}";
+    // ---- menus
+    Menu.Page TitlePage()
+    {
+        var l = new System.Collections.Generic.List<Menu.Row>(); var n = Save.Now; bool has = Save.Exists; int bolts = n.bolts; foreach (int f in n.fitted) bolts += f;
+        if (has) l.Add(new Menu.Row { label = "Continue", hint = $"{(n.place == 2 ? "Tram stop" : n.place == 1 ? "Canteen" : "Home")}, {(int)n.seconds / 60} min played, {bolts} city bolt{(bolts == 1 ? "" : "s")}", act = () => { Enter(Mode.Story); Stats.Journey("continue", this); Go(); } });
+        l.Add(new Menu.Row { label = has ? "New game" : "Begin", hint = has ? "From the start, without your bolts" : "Under City Hall, 2069", act = () => { if (!has) { Fresh(); return; } menu.Open(new Menu.Page { title = "New game", text = "This starts the story over. Your bolts and your place in the city are gone.", rows = new[] { new Menu.Row { label = "Keep my game", act = menu.Back }, new Menu.Row { label = "Start over", act = Fresh } } }); } });
+        l.Add(new Menu.Row { label = "Straight to the Mason", hint = "The fight on its own, without city bolts", act = () => { Enter(Mode.Fight); Go(); } }); l.Add(new Menu.Row { label = "Settings", hint = "Sound, picture, camera and controls", act = () => menu.Open(Settings()) }); l.Add(new Menu.Row { label = "Credits", act = () => menu.Open(Credits()) }); l.Add(new Menu.Row { label = "Quit", hint = "Back to the desktop", act = Application.Quit });
+        return new Menu.Page { title = "Boltwatch", rows = l.ToArray(), veil = .12f };
+    }
+    void Fresh() { Save.Keep(); Save.Fresh(); Save.Write(); Enter(Mode.Story); opening = 0; Stats.Journey("start", this); Go(); }
+    void Go() { menu.Hide(); Mouse(false); state = State.Play; since = 0; Pad.Eat(); }
+    Menu.Page PausePage()
+    {
+        bool fight = mason.awake && !mason.Ending; var l = new System.Collections.Generic.List<Menu.Row> { new Menu.Row { label = "Continue", act = () => Pause(false) }, new Menu.Row { label = "Settings", hint = "Sound, picture, camera and controls", act = () => menu.Open(Settings()) }, new Menu.Row { label = "Controls", act = () => menu.Open(Keys()) } };
+        l.Add(new Menu.Row { label = !story ? "Start again" : Save.Now.place == 0 ? "Back to the start" : "Back to the last clock", hint = story ? "You keep what you have found. The robots go back to work." : "The fight from the beginning", act = () => { Pause(false); Again(fight); } });
+        l.Add(new Menu.Row { label = "Title screen", hint = story ? "You go on from the last clock next time" : "", act = () => { Pause(false); ToTitle(); } }); l.Add(new Menu.Row { label = "Quit", hint = story ? "You go on from the last clock next time" : "Back to the desktop", act = Application.Quit }); return new Menu.Page { title = "Paused", rows = l.ToArray(), veil = .45f };
+    }
+    static Menu.Row Slide(string label, string hint, System.Func<float> get, System.Action<float> set, float lo, float hi, float step, System.Func<float, string> says) => new Menu.Row { label = label, hint = hint, value = () => says(get()), bar = () => Mathf.InverseLerp(lo, hi, get()), step = d => set(Mathf.Round(get() / step + d) * step), set = k => set(Mathf.Round(Mathf.Lerp(lo, hi, k) / step) * step) };
+    static Menu.Row Turn(string label, string hint, System.Func<bool> get, System.Action<bool> set) => new Menu.Row { label = label, hint = hint, value = () => get() ? "On" : "Off", step = d => set(!get()) };
+    Menu.Page Settings() => new Menu.Page { title = "Settings", rows = new[] { new Menu.Row { label = "Sound", act = () => menu.Open(SoundPage()) }, new Menu.Row { label = "Picture", act = () => menu.Open(PicturePage()) }, new Menu.Row { label = "Camera and controls", act = () => menu.Open(CameraPage()) }, new Menu.Row { label = "Back", act = menu.Back } } };
+    Menu.Page SoundPage() => new Menu.Page { title = "Sound", rows = new[] { Slide("Volume", "", () => Options.Master, v => Options.Master = v, 0, 1, .05f, Options.Percent), Slide("Music", "", () => Options.Music, v => Options.Music = v, 0, 1, .05f, Options.Percent), Slide("Effects", "", () => Options.Effects, v => Options.Effects = v, 0, 1, .05f, Options.Percent), new Menu.Row { label = "Put back as it was", hint = "The sound settings the game comes with", act = () => Options.Defaults("volume", "music", "effects") }, new Menu.Row { label = "Back", act = menu.Back } } };
+    Menu.Page PicturePage()
+    {
+        var sizes = Options.Sizes(); int window = Options.Window, size = Mathf.Max(0, sizes.FindIndex(s => s.x == Screen.width && s.y == Screen.height)); int was = window, had = size;
+        return new Menu.Page { title = "Picture", veil = .18f, rows = new[] {
+            new Menu.Row { label = "Window", hint = "Takes effect with \"Use this size\"", value = () => Options.Windows[window], step = d => window = (window + d + 3) % 3 }, new Menu.Row { label = "Size", hint = "Takes effect with \"Use this size\"", value = () => $"{sizes[size].x} x {sizes[size].y}", step = d => size = (size + d + sizes.Count) % sizes.Count }, new Menu.Row { label = "Use this size", act = () => Options.Show(window, sizes[size]) },
+            Turn("VSync", "No torn picture, and never more frames than the screen can show", () => Options.VSync, v => Options.VSync = v), new Menu.Row { label = "Frame limit", hint = "Only without VSync", value = () => Options.Limit == 0 ? "None" : Options.Limit + "", step = d => { int i = System.Array.IndexOf(Options.Limits, Options.Limit); Options.Limit = Options.Limits[(i + d + Options.Limits.Length) % Options.Limits.Length]; } },
+            Slide("Brightness", "The city is meant to be dark. Raise this if you can't see the floor.", () => Options.Brightness, v => Options.Brightness = v, 0, 1, .05f, Options.Percent), new Menu.Row { label = "Put back as it was", hint = "VSync, frame limit and brightness", act = () => Options.Defaults("vsync", "limit", "brightness") }, new Menu.Row { label = "Back", act = menu.Back } } };
+    }
+    Menu.Page CameraPage() => new Menu.Page { title = "Camera and controls", rows = new[] { Slide("Field of view", "", () => Options.Fov, v => Options.Fov = v, 48, 80, 1, v => Mathf.RoundToInt(v) + ""), Slide("Mouse speed", "", () => Options.MouseSpeed, v => Options.MouseSpeed = v, .2f, 3, .1f, Options.Times), Slide("Stick speed", "", () => Options.StickSpeed, v => Options.StickSpeed = v, .4f, 2, .1f, Options.Times), Turn("Turn up and down round", "Push up to look down", () => Options.InvertY, v => Options.InvertY = v), Slide("Camera shake", "", () => Options.Shake, v => Options.Shake = v, 0, 1, .1f, Options.Percent), Turn("Button hints", "Reminders such as \"Lock on\" and \"Drink a tonic\"", () => Options.Hints, v => Options.Hints = v), new Menu.Row { label = "Show the controls", act = () => menu.Open(Keys()) }, new Menu.Row { label = "Put back as it was", act = () => Options.Defaults("fov", "mouse", "stick", "invert", "shake", "hints") }, new Menu.Row { label = "Back", act = menu.Back } } };
+    Menu.Page Keys() => new Menu.Page { title = "Controls", text = Controls(), rows = new[] { new Menu.Row { label = "Back", act = menu.Back } } };
+    Menu.Page Credits() => new Menu.Page { title = "Credits", text = "<color=#8FC9B6>A game by</color>  Miguel\n\n<color=#8FC9B6>Code, models, animation, writing and sound made with</color>\nClaude by Anthropic\n\n<color=#8FC9B6>Some of the hero's movement</color>\nHuman Melee Animations and Human Basic Motions\nby Kevin Iglesias\n\n<color=#8FC9B6>Lettering</color>  Jersey 15 by The Soft Type Project Authors\n<color=#8FC9B6>Code review</color>  Codex by OpenAI\n<color=#8FC9B6>Engine</color>  Unity", rows = new[] { new Menu.Row { label = "Back", act = menu.Back } } };
+    void Mouse(bool free) { if (bot) { Cursor.lockState = CursorLockMode.None; return; } Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
+
+    /// Behind the title: the city, as the hero has never seen it.
+    void Scenery(float dt) { int i = System.Array.IndexOf(viewNames, "sq_title"); if (i < 0) i = 0; if (!lab.activeSelf) lab.SetActive(true); rig.Drift(viewFrom[i], viewTo[i], since); world.Tick(viewFrom[i] - Vector3.up, dt); }
+
+    // ---- the first minute: three lines while the player already walks
+    float opening = -1; static readonly string[] Opening = { "Boltwatch, 2069. The lab under City Hall.", "Twenty-four years of borrowed light, old books and stories about the sky.", "Tonight someone goes up to look for it." };
+    void Tell(float dt)
+    {
+        if (opening < 0) return; opening += dt; float t = opening - 1.2f; const float each = 5.2f; int i = Mathf.FloorToInt(t / each); if (i >= Opening.Length || reading) { opening = -1; hud.Caption("", 0); return; } if (t < 0) return; float u = t - i * each; hud.Caption(Opening[i], Mathf.Clamp01(u / .8f) * Mathf.Clamp01((each - .3f - u) / .8f));
+    }
 
     string Line(float dt)
     {
         if (state == State.Won && since > 16) return $"{K("T", "Y")}  Fight again        {K("Esc", "Start")}  Menu";
         if (state != State.Play) return ""; if (urgent && toastT > 0) return toast; if (near && !hero.CanUnbolt && !hero.Busy) { string u = K("E", "A"); if (near.kind == "note") return reading == near ? $"{u}  Put it back" : $"{u}  Read"; return near.kind == "hatch" ? $"{u}  Put the wrench on the bolt" : near.kind == "bolt" ? $"{u}  Take the city bolt" : near.kind == "clock" ? $"{u}  Clock in" : $"{u}  Radio"; } if (hero.CanUnbolt) return $"{K("E", "A")}  Put the wrench on the bolt"; if (hero.foe.Loose) return "It has buckled. Get in front of it."; if (toastT > 0) return toast;
-        if (hero.health < 50 && hero.flasks == 3 && !hero.Drinking && !hero.Dead) return $"{K("R", "X")}  Drink a tonic";
+        if (!Options.Hints) return ""; if (hero.health < 50 && hero.flasks == 3 && !hero.Drinking && !hero.Dead) return $"{K("R", "X")}  Drink a tonic";
         if (Traits.Jolt && hero.coil >= 100 && hero.foe.awake && !hero.foe.Ending) return $"{K("C", "Left trigger")}  Jolt";
         if (hero.foe.awake && !hero.locked && !hero.foe.Ending && (lockHint -= dt) > 0) return $"{K("Q", "Right stick")}  Lock on"; return "";
     }
     string K(string key, string pad) => $"<color=#8FC9B6>{(usingPad ? pad : key)}</color>";
-    string Controls() => usingPad ? "<color=#8FC9B6>Left stick</color>  Move          <color=#8FC9B6>Right stick click</color>  Lock on\n<color=#8FC9B6>B</color>  Roll          <color=#8FC9B6>Hold B</color>  Sprint          <color=#8FC9B6>X</color>  Drink tonic\n<color=#8FC9B6>RB</color>  Light swing          <color=#8FC9B6>RT</color>  Heavy swing, hold to charge\n<color=#8FC9B6>LB</color>  Block          Tap LB just before a hit  Perfect block\nLast-moment roll or perfect block, then <color=#8FC9B6>RB</color>  Counter"
-        : "<color=#8FC9B6>WASD</color>  Move          <color=#8FC9B6>Q</color>  Lock on          <color=#8FC9B6>R</color>  Drink tonic\n<color=#8FC9B6>Space</color>  Roll          <color=#8FC9B6>Shift</color>  Sprint\n<color=#8FC9B6>Left mouse</color>  Light swing          <color=#8FC9B6>F</color>  Heavy swing, hold to charge\n<color=#8FC9B6>Right mouse</color>  Block          Tap it just before a hit  Perfect block\nLast-moment roll or perfect block, then <color=#8FC9B6>Left mouse</color>  Counter";
+    string Controls()
+    {
+        string R(string key, string pad, string what) => $"{K(key, pad)}  {what}\n"; return R("WASD", "Left stick", "Move") + R("Shift", "Hold B", "Sprint") + R("Space", "B", "Roll") + R("Left mouse", "RB", "Light swing") + R("F", "RT", "Heavy swing, hold to charge") + R("Right mouse", "LB", "Block. Press it just before a hit for a perfect block") + R("Q", "Right stick click", "Lock on") + R("R", "X", "Drink a tonic") + R("E", "A", "Use things, pull a bolt, read") + R("C", "Left trigger", "The jolt, once Intellect has a bolt")
+            + "\nA roll or block at the last moment, then a light swing: the counter.\nA perfect block sends a courier's canister back.";
+    }
 
-    State before; void Pause(bool on) { if (on) { before = state; Stats.Paused(); } state = on ? State.Paused : before; Time.timeScale = on ? 0 : 1; AudioListener.pause = on; if (!on) { hud.Veil(0); hud.Card("", "", 0); } }
+    State before; public void Pause(bool on) { if (on) { before = state; Stats.Paused(); reading = null; } state = on ? State.Paused : before; Time.timeScale = on ? 0 : 1; AudioListener.pause = on; if (on) { menu.Show(PausePage(), () => Pause(false)); hud.Hide(true); } else { menu.Hide(); hud.Hide(false); Options.Write(); Pad.Eat(); } Mouse(on); }
     void OnApplicationQuit() => Stats.End("quit");
     public void Again(bool lost) { again = true; Stats.End("restarted"); Pad.Eat(); tries = lost ? tries + 1 : 1; Time.timeScale = 1; AudioListener.pause = false; SceneManager.LoadScene(0); }
     /// Back to the title, where the other way to play can be chosen.
-    public void ToTitle() { Again(false); again = false; mode = Mode.Story; }
-    void OnApplicationFocus(bool f) { if (bot) return; if (f) Cursor.lockState = CursorLockMode.Locked; else if (state == State.Play && !Application.isEditor) Pause(true); }
+    public void ToTitle() { Again(false); again = false; mode = Mode.Story; seenTitle = true; }
+    void OnApplicationFocus(bool f) { if (bot) return; if (f) Mouse(menu.Shown); else if (state == State.Play && !Application.isEditor) Pause(true); }
 }

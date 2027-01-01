@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// The test bot's walk from the cradle to the Mason: follows the route, fights what wakes up, opens, collects, clocks in and fits its bolts.
+/// The test bot's walk from the home to the Mason: follows the route, fights what wakes up, opens, collects, clocks in and fits its bolts.
 public partial class Bot
 {
-    public static bool Lab => on && style == "lab"; public static bool Square => on && style == "square"; static bool Mine(string view) => view.StartsWith("sq_") == Square; int step, kinds; float stillT, rollT, swingT2, readT; Vector3 still; bool viewed, read; string room = ""; readonly HashSet<string> seenMoves = new HashSet<string>(); float roomT, strollT; int fights;
+    public static bool Lab => on && style == "lab"; public static bool Square => on && style == "square"; static bool Mine(string view) => view.StartsWith("sq_") == Square; int step, kinds; float stillT, rollT, swingT2, readT; Vector3 still; bool viewed, read; string room = ""; readonly HashSet<string> seenMoves = new HashSet<string>(); float roomT, strollT, blockT2; int fights;
 
     Pad Walk(float dt)
     {
@@ -15,7 +15,7 @@ public partial class Bot
         if (h.Pos.y < -6.2f) { log.AppendLine($"ERROR fell through the floor at {still}"); Finish(); return p; }
         if (g.state == Game.State.Clock) { kinds++; if (kinds == 20) Shoot("menu_clock_" + run); if (kinds == 30 && Save.Now.bolts > 0) { p.more = true; kinds = Save.Now.bolts > 1 ? 28 : 31; } if (kinds > 60) p.use = true; return p; }
         if (g.state != Game.State.Play) return p; rollT -= dt; swingT2 -= dt;
-        Polisher foe = null; float b = 9; foreach (var x in g.polishers) if (x.awake && !x.Ending && Mathf.Abs(x.Pos.y - h.Pos.y) < 1.5f) { float d = Vector3.Distance(x.Pos, h.Pos); if (d < b && !Physics.Linecast(x.Pos + Vector3.up, h.Pos + Vector3.up, 1 << 6)) { b = d; foe = x; } }
+        Small foe = null; float b = 99; foreach (var x in g.robots) if (x.awake && !x.Ending && Mathf.Abs(x.Pos.y - h.Pos.y) < 2) { float d = Vector3.Distance(x.Pos, h.Pos); if (d < b && d < (x is Courier ? 16 : 9) && !Physics.Linecast(x.Pos + Vector3.up, h.Pos + Vector3.up, 1 << 6)) { b = d; foe = x; } }
         if (foe) return Brawl(p, dt);
         var spot = g.Near; if (spot && (spot.kind == "hatch" || spot.kind == "bolt" || spot.kind == "clock" && Save.Now.place < (spot.title == "Tram stop" ? 2 : 1))) { if (frame % 10 == 0) p.use = true; return p; }
         if (spot && spot.kind == "note" && !read) { read = true; readT = .7f; p.use = true; return p; } if (readT > 0) { readT -= dt; if (readT <= 0) { Shoot("note_" + run); p.use = true; } return p; }
@@ -30,10 +30,11 @@ public partial class Bot
 
     Pad Brawl(Pad p, float dt)
     {
-        var h = g.hero; if (!(h.foe is Polisher m) || m.Ending || !m.awake) { return p; } var to = m.Pos - h.Pos; to.y = 0; float d = to.magnitude; if (!h.locked) p.lockOn = frame % 20 == 0; if (h.CanUnbolt) { p.use = true; return p; }
-        if (shots) foreach (var x in g.polishers) if (x.cur != null && x.awake) { string k = null; var c = x.cur; if (c.active.Length == 2) k = x.t > c.active[0] - .1f && x.t < c.active[0] ? "windup_" + c.name : x.t > c.active[0] + .04f && x.t < c.active[1] ? "strike_" + c.name : null; else if (x.Ending) k = x.t > c.length * .75f ? "down_" + c.name : x.t > .3f ? "falls_" + c.name : null; else if (x.Loose) k = "buckled"; if (k != null && seenMoves.Add(k)) Shoot("polisher_" + k); }
+        var h = g.hero; if (!(h.foe is Small m) || m.Ending || !m.awake) { return p; } var to = m.Pos - h.Pos; to.y = 0; float d = to.magnitude; if (!h.locked) p.lockOn = frame % 20 == 0; if (h.CanUnbolt) { p.use = true; return p; }
+        if (shots) foreach (var x in g.robots) if (x.cur != null && x.awake) { string k = null; var c = x.cur; if (c.active.Length == 2) k = x.t > c.active[0] - .1f && x.t < c.active[0] ? "windup_" + c.name : x.t > c.active[0] + .04f && x.t < c.active[1] ? "strike_" + c.name : null; else if (c.name == "shot" || c.name == "volley") k = x.t > c.heaves[0] - .2f && x.t < c.heaves[0] ? "aims_" + c.name : x.t > c.heaves[0] + .03f ? "fires_" + c.name : null; else if (c.name == "reload") k = x.t > 1 ? "reloads" : null; else if (x.Ending) k = x.t > c.length * .75f ? "down_" + c.name : x.t > .3f ? "falls_" + c.name : null; else if (x.Loose) k = "buckled"; if (k != null && seenMoves.Add(k)) Shoot(x.Called + "_" + k); }
         if (h.Unbolting) { if (shots && seenMoves.Add("pull" + (int)(h.t * 3))) Shoot("polisher_pull_" + (int)(h.t * 3)); return p; }
-        foreach (var x in g.polishers) { var v = x.Pos - h.Pos; float inc = x.Incoming; if (x.awake && inc >= 0 && inc < .13f && v.magnitude < (x.Unblockable ? 5 : 2.6f) && rollT <= 0) { rollT = .7f; if (r.NextDouble() < .7) { p.roll = true; p.move = new Vector2(r.NextDouble() < .5 ? -1 : 1, .1f); return p; } } }
+        foreach (var x in g.robots) { var v = x.Pos - h.Pos; float inc = x.Incoming; if (x.awake && inc >= 0 && inc < .13f && v.magnitude < (x.Unblockable ? 5 : 2.6f) && rollT <= 0) { rollT = .7f; if (r.NextDouble() < .7) { p.roll = true; p.move = new Vector2(r.NextDouble() < .5 ? -1 : 1, .1f); return p; } } }
+        foreach (var c in Canister.All) if (c && c.Coming && c.Left < .17f && rollT <= 0) { rollT = .5f; double q = r.NextDouble(); if (q < .45) blockT2 = .3f; else if (q < .8) { p.roll = true; p.move = new Vector2(.3f, 1); return p; } } if (blockT2 > 0) { blockT2 -= dt; p.block = true; return p; }
         if (h.health < 40 && h.flasks > 0 && d > 2) { p.heal = frame % 15 == 0; return p; }
         if (Traits.Jolt && h.coil >= 100 && d < 3) { p.jolt = true; return p; }
         if (d > 1.55f) p.move = new Vector2(0, 1); else if (h.stamina > 30 && swingT2 <= 0) { swingT2 = .12f; p.light = true; } return p;
@@ -78,7 +79,7 @@ public partial class Bot
     {
         foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(true); var c = g.rig.cam.transform; var a = c.position; var t = c.rotation;
         for (int i = 0; i < g.viewNames.Length; i++) { if (!Mine(g.viewNames[i])) continue; c.position = g.viewFrom[i]; c.LookAt(g.viewTo[i]); g.world.Jump(); g.world.Peek(g.viewFrom[i]); if (Square) Bare("view_" + g.viewNames[i]); else Shoot("view_" + g.viewNames[i]); }
-        c.SetPositionAndRotation(a, t); g.hud.Veil(.70f); g.hud.Card("Boltwatch", g.TitleText(), 1); Shoot("menu_title"); g.hud.Veil(0); g.hud.Card("", "", 0);
+        c.SetPositionAndRotation(a, t); 
         g.world.Jump(); g.world.Tick(g.hero.Pos, 0);      // the room has to be known again before anything asks for it
     }
 }

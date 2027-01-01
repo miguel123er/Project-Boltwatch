@@ -17,6 +17,10 @@ public class Hero : Actor
     public override bool FeetFree => act == Act.Roll || act == Act.Dead || cur != null && (cur.name == "knockdown" || cur.name == "backstep" && t > .04f && t < .30f);
     public bool Busy => act != Act.Move && act != Act.Block;
     public bool Unbolting => act == Act.Unbolt; public bool Drinking => act == Act.Heal && !healed; public bool CounterReady => counterT > 0;
+    /// Where its feet are taking it, for anything that has to aim ahead.
+    public Vector3 Going => act == Act.Move ? cc.velocity : Vector3.zero; public bool Swinging => act == Act.Attack && freeze <= 0 && cur.Hot(t);
+    /// A swing that meets a canister sends it back.
+    public void Batted(Vector3 at) { counters++; freeze = .09f; coil = Mathf.Min(100, coil + 9); rig.Shake(.25f); rig.Punch(3); Sound.At("parry", at, .9f, 1.2f); FX.Sparks(at, 16); }
     public void Shove(Vector3 v) { if (!Dead) push = v; }
     public bool Blocking => act == Act.Block; public bool Sprinting { get; private set; }
     public bool Safe => act == Act.Unbolt || act == Act.Dead || cur != null && Busy && cur.Safe(t);
@@ -122,7 +126,7 @@ public class Hero : Actor
     {
         cur = null; bool run = pad.sprint && wish.sqrMagnitude > .3f && stamina > 1; bool strafe = locked && !run;
         Sprinting = run; if (run) { stamina -= SprintCost * dt; rest = Mathf.Max(rest, .25f); }
-        float top = run ? Traits.Sprint : strafe ? 3.2f : 4.0f; vel = Vector3.MoveTowards(vel, wish * top, (wish == Vector3.zero ? 22 : 17) * dt);
+        float top = run ? Traits.Sprint : strafe ? 3.04f : 3.8f; vel = Vector3.MoveTowards(vel, wish * top, (wish == Vector3.zero ? 22 : 17) * dt);
         if (strafe != wasLocked) { wasLocked = strafe; anim.CrossFadeInFixedTime(strafe ? "Strafe" : "Move", .15f); }
         if (strafe) { Turn(foe.Pos - Pos, 540 * dt); var l = transform.InverseTransformDirection(vel); blendDir = Vector2.Lerp(blendDir, new Vector2(l.x, l.z), 1 - Mathf.Exp(-14 * dt)); anim.SetFloat("X", blendDir.x); anim.SetFloat("Z", blendDir.y); }
         else { Turn(wish, (run ? 480 : 620) * dt); blend = Mathf.Lerp(blend, vel.magnitude, 1 - Mathf.Exp(-14 * dt)); anim.SetFloat("Speed", blend); blendDir = new Vector2(0, blend); }

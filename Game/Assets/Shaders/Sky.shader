@@ -1,7 +1,7 @@
-// Ocean sky: pale at the horizon, slow pixel clouds.
+// An overcast sky over the ocean: a dull band of light at the horizon, heavy pixel clouds that drift.
 Shader "Boltwatch/Sky"
 {
-    Properties { _Top ("Top", Color) = (.27,.45,.56,1) _Low ("Horizon", Color) = (.70,.80,.78,1) }
+    Properties { _Top ("Top", Color) = (.12,.155,.175,1) _Low ("Horizon", Color) = (.33,.375,.355,1) }
     SubShader
     {
         Tags { "Queue"="Background" "RenderType"="Background" "PreviewType"="Skybox" }
@@ -20,7 +20,7 @@ Shader "Boltwatch/Sky"
             half4 frag (V i) : SV_Target
             {
                 float3 d = normalize(i.d); half4 c = lerp(_Low, _Top, saturate(d.y * 1.3));
-                if (d.y > .05) { float2 p = floor(d.xz / (d.y + .15) * 40) / 40 + _Time.y * .004; float v = n(p * 2) * .6 + n(p * 5) * .3 + n(p * 11) * .1; c.rgb = lerp(c.rgb, half3(.86, .89, .86), floor(smoothstep(.5, .78, v) * 4) / 4 * .7); }
+                if (d.y > .05) { float2 p = floor(d.xz / (d.y + .15) * 40) / 40 + _Time.y * .004; float v = n(p * 2) * .6 + n(p * 5) * .3 + n(p * 11) * .1; c.rgb = lerp(c.rgb, half3(.40, .43, .42), floor(smoothstep(.34, .74, v) * 5) / 5 * .62); }
                 return c;
             }
             ENDHLSL
