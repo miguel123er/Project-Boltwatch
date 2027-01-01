@@ -5,11 +5,12 @@ using UnityEngine;
 /// The test bot's walk from the home to the Mason: follows the route, fights what wakes up, opens, collects, clocks in and fits its bolts.
 public partial class Bot
 {
-    public static bool Lab => on && style == "lab"; public static bool Square => on && style == "square"; static bool Mine(string view) => view.StartsWith("sq_") == Square; int step, kinds; float stillT, rollT, swingT2, readT; Vector3 still; bool viewed, read; string room = ""; readonly HashSet<string> seenMoves = new HashSet<string>(); float roomT, strollT, blockT2; int fights;
+    public static bool Lab => on && style == "lab"; public static bool Square => on && style == "square"; static bool Mine(string view) => view.StartsWith("sq_") == Square; int step, kinds; float stillT, rollT, swingT2, readT; Vector3 still; bool viewed, read; string room = ""; readonly HashSet<string> seenMoves = new HashSet<string>(); float roomT, strollT, blockT2, skyT = -1; int fights, skies;
 
     Pad Walk(float dt)
     {
         var p = new Pad(); var h = g.hero; if (!viewed && frame == 5) { viewed = true; if (Square) { step = g.squareFrom; g.hero.Place(new Vector3(0, .03f, 9.5f), 0); g.rig.yaw = 0; g.rig.Snap(); } if (shots && run == 0) { Views(); Costs(); Gaps(); g.world.Jump(); g.world.Tick(g.hero.Pos, 0); } }
+        if (viewed && Square && shots && run == 0 && skies < 4) { clock -= dt; Heavens(dt); return p; }
         if (g.world.now != null && g.world.now.name != room) { room = g.world.now.name; roomT = clock; Note("enters " + room); } if (shots && roomT > 0 && clock > roomT + 1.2f) { roomT = -1; Shoot($"walk_{room}_{run}"); }
         if (Square && shots && g.state == Game.State.Play && clock > strollT + 1.4f) { strollT = clock; Shoot($"stroll_{(int)(clock * 10):0000}"); }
         if (h.Pos.y < -6.2f) { log.AppendLine($"ERROR fell through the floor at {still}"); Finish(); return p; }
@@ -26,12 +27,23 @@ public partial class Bot
         Look(ref p, to, dt); var l = Quaternion.Inverse(Quaternion.Euler(0, g.rig.yaw, 0)) * to.normalized; p.move = new Vector2(l.x, l.z); stillT += dt; if ((h.Pos - still).magnitude > .8f) { still = h.Pos; stillT = 0; } if (stillT > 4) { Note($"STUCK on the way to point {step} at {h.Pos}"); log.AppendLine($"STUCK run {run} point {step} at {h.Pos}"); Shoot($"stuck_{step}_{run}"); stillT = 0; step++; }
         return p;
     }
+    /// Stands in the square for a while and pictures the sky three times, six seconds apart, then once with a flash. Nobody else is about meanwhile.
+    void Heavens(float dt)
+    {
+        var h = g.hero; var c = g.rig.cam.transform; if (skyT < 0) { skyT = 0; foreach (var x in g.robots) x.gameObject.SetActive(false); h.Place(g.route[g.route.Length - 1] + Vector3.up * .05f, 180); g.rig.yaw = 180; g.rig.Snap(); }
+        void From(string n, Vector3 from, Vector3 to) { var a = c.position; var q = c.rotation; c.position = from; c.LookAt(to); Bare(n); c.SetPositionAndRotation(a, q); }
+        skyT += dt; if (skyT < 2 + skies * 6 && skies < 3) return; var north = new Vector3(0, 5.5f, 45); var up = new Vector3(-6, 16, 76);
+        if (skies < 3) { From("sky_north_" + skies, north, up); From("sky_south_" + skies, new Vector3(0, 5.5f, 70), new Vector3(0, 16, 34)); Shoot("sky_player_" + skies); skies++; return; }
+        Shader.SetGlobalVector("_Bolt", new Vector4(.3f, 1, 0, 0)); From("sky_north_flash", north, up); skies++;
+        foreach (var x in g.robots) { x.gameObject.SetActive(true); x.Return(); } h.Place(new Vector3(0, .03f, 9.5f), 0); g.rig.yaw = 0; g.rig.Snap(); g.world.Jump(); g.world.Tick(h.Pos, 0);
+    }
     void Look(ref Pad p, Vector3 to, float dt) { float want = Mathf.DeltaAngle(g.rig.yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg); p.look.x = Mathf.Clamp(want, -240 * dt, 240 * dt); }
 
     Pad Brawl(Pad p, float dt)
     {
         var h = g.hero; if (!(h.foe is Small m) || m.Ending || !m.awake) { return p; } var to = m.Pos - h.Pos; to.y = 0; float d = to.magnitude; if (!h.locked) p.lockOn = frame % 20 == 0; if (h.CanUnbolt) { p.use = true; return p; }
         if (shots) foreach (var x in g.robots) if (x.cur != null && x.awake) { string k = null; var c = x.cur; if (c.active.Length == 2) k = x.t > c.active[0] - .1f && x.t < c.active[0] ? "windup_" + c.name : x.t > c.active[0] + .04f && x.t < c.active[1] ? "strike_" + c.name : null; else if (c.name == "shot" || c.name == "volley") k = x.t > c.heaves[0] - .2f && x.t < c.heaves[0] ? "aims_" + c.name : x.t > c.heaves[0] + .03f ? "fires_" + c.name : null; else if (c.name == "reload") k = x.t > 1 ? "reloads" : null; else if (x.Ending) k = x.t > c.length * .75f ? "down_" + c.name : x.t > .3f ? "falls_" + c.name : null; else if (x.Loose) k = "buckled"; if (k != null && seenMoves.Add(k)) Shoot(x.Called + "_" + k); }
+        if (shots) foreach (var x in Canister.All) if (x && x.Coming && x.Left < .3f && seenMoves.Add("canister")) { Shoot("courier_canister"); var t = g.rig.cam.transform; var at = t.position; var q = t.rotation; var mid = x.transform.position; t.position = mid + Quaternion.Euler(0, 70, 0) * (at - mid).normalized * 1.4f + Vector3.up * .3f; t.LookAt(mid); Bare("courier_canister_near"); t.SetPositionAndRotation(at, q); }
         if (h.Unbolting) { if (shots && seenMoves.Add("pull" + (int)(h.t * 3))) Shoot("polisher_pull_" + (int)(h.t * 3)); return p; }
         foreach (var x in g.robots) { var v = x.Pos - h.Pos; float inc = x.Incoming; if (x.awake && inc >= 0 && inc < .13f && v.magnitude < (x.Unblockable ? 5 : 2.6f) && rollT <= 0) { rollT = .7f; if (r.NextDouble() < .7) { p.roll = true; p.move = new Vector2(r.NextDouble() < .5 ? -1 : 1, .1f); return p; } } }
         foreach (var c in Canister.All) if (c && c.Coming && c.Left < .17f && rollT <= 0) { rollT = .5f; double q = r.NextDouble(); if (q < .45) blockT2 = .3f; else if (q < .8) { p.roll = true; p.move = new Vector2(.3f, 1); return p; } } if (blockT2 > 0) { blockT2 -= dt; p.block = true; return p; }
@@ -78,7 +90,7 @@ public partial class Bot
     void Views()
     {
         foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(true); var c = g.rig.cam.transform; var a = c.position; var t = c.rotation;
-        for (int i = 0; i < g.viewNames.Length; i++) { if (!Mine(g.viewNames[i])) continue; c.position = g.viewFrom[i]; c.LookAt(g.viewTo[i]); g.world.Jump(); g.world.Peek(g.viewFrom[i]); if (Square) Bare("view_" + g.viewNames[i]); else Shoot("view_" + g.viewNames[i]); }
+        for (int i = 0; i < g.viewNames.Length; i++) { if (!Mine(g.viewNames[i])) continue; c.position = g.viewFrom[i]; c.LookAt(g.viewTo[i]); g.world.Jump(); g.world.Peek(g.viewFrom[i]); Bare("view_" + g.viewNames[i]); }
         c.SetPositionAndRotation(a, t); 
         g.world.Jump(); g.world.Tick(g.hero.Pos, 0);      // the room has to be known again before anything asks for it
     }
