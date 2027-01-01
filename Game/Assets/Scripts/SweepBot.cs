@@ -91,6 +91,28 @@ public partial class Bot
         Options.Zoom = 1;
     }
 
+    /// Part 23: pictures of both heroes, standing in every kind of place and in the middle of every move.
+    IEnumerator<Pad> Heroes()
+    {
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; foreach (var x in g.robots) x.gameObject.SetActive(false); new[] { 2, 0, 1, 2 }.CopyTo(Traits.Fitted, 0); h.Rest();
+        foreach (bool woman in new[] { true, false })
+        {
+            string who = woman ? "woman" : "man"; h.Be(woman);
+            foreach (var (place, at, yaw) in new[] { ("home", new Vector3(-13.6f, -5.4f, -55.2f), 20f), ("gallery", new Vector3(.4f, -5.4f, -50), 0f), ("hall", new Vector3(1, 0, -5), 0f), ("square", new Vector3(3, 3.3f, 60), 20f) })
+            {
+                var d = Quaternion.Euler(0, yaw, 0); Stand(at, at + d * Vector3.forward * 4); foreach (var x in Wait(.9f)) yield return x; Shoot($"{who}_{place}"); var m = h.Pos + Vector3.up * .95f; From($"{who}_{place}_front", m + d * new Vector3(.9f, .35f, 2.3f), m); if (place == "square") { From($"{who}_side", m + d * new Vector3(2.5f, .2f, .1f), m); From($"{who}_back", m + d * new Vector3(-.7f, .3f, -2.3f), m); From($"{who}_face", m + d * new Vector3(.25f, .72f, .95f), m + Vector3.up * .62f); From($"{who}_hand", m + d * new Vector3(1.0f, .1f, .8f), m + d * new Vector3(.25f, .05f, .15f)); }
+            }
+            foreach (var (move, act, n) in new (string, Action<PadBox>, int)[] { ("light", b => b.p.light = true, 6), ("heavy", b => b.p.heavy = true, 9), ("roll", b => { b.p.roll = true; b.p.move = Vector2.up; }, 7), ("heal", b => b.p.heal = true, 9), ("jolt", b => b.p.jolt = true, 10) })
+            {
+                h.Rest(); h.coil = 100; h.health = h.maxHealth * .5f; Stand(new Vector3(3, 3.3f, 60), new Vector3(3, 3.3f, 70)); foreach (var x in Wait(.5f)) yield return x; yield return Press(act);
+                for (int k = 0; k < n; k++) { foreach (var x in Wait(.1f)) yield return x; var m = h.Pos + Vector3.up; From($"{who}_{move}_{k}", m + h.transform.right * 2.6f + h.transform.forward * 1.2f + Vector3.up * .35f, m); } foreach (var x in Wait(1.2f)) yield return x;
+            }
+            h.Rest(); Stand(new Vector3(3, 3.3f, 52), new Vector3(3, 3.3f, 70)); for (int k = 0; k < 5; k++) { for (float t = 0; t < .16f; t += Time.deltaTime) yield return Press(b => b.p.block = true); var m = h.Pos + Vector3.up; if (k > 1) From($"{who}_block_{k}", m + h.transform.forward * 2.3f + h.transform.right * (k - 3) * 1.6f + Vector3.up * .3f, m); }
+            for (int k = 0; k < 8; k++) { for (float t = 0; t < .13f; t += Time.deltaTime) yield return Press(b => { b.p.move = Vector2.up; b.p.sprint = k > 3; }); var m = h.Pos + Vector3.up; From($"{who}_run_{k}", m + h.transform.right * 2.4f + h.transform.forward * 1.1f + Vector3.up * .3f, m); }
+        }
+        Is(true, "both heroes shown");
+    }
+
     /// Part 22: every page opens from the pause menu and Escape goes back one step each time. The same with a controller, the mouse, a note in the hand and while a robot is hitting.
     IEnumerator<Pad> Pages()
     {
