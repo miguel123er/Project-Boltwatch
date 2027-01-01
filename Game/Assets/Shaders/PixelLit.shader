@@ -13,6 +13,7 @@ Shader "Boltwatch/PixelLit"
         _Solid ("Never thins out", Range(0,1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         _Mark ("Stencil mark", Float) = 0
+        _Near ("Fades right at the lens", Range(0,1)) = 1
     }
     SubShader
     {
@@ -22,18 +23,22 @@ Shader "Boltwatch/PixelLit"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST; half4 _Color; half4 _Emission; half4 _Flash; half _Cutoff; half _Baked; half _Cull; half _Solid; half4 _Rim; half _Mark;
+            float4 _BaseMap_ST; half4 _Color; half4 _Emission; half4 _Flash; half _Cutoff; half _Baked; half _Cull; half _Solid; half4 _Rim; half _Mark; half _Near;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         half4 _AmbSky, _AmbSide, _AmbGround; float4 _HeroAt;
         // Anything that gets between the camera and the hero thins out into pixels
         void SeeThrough(float3 w, float4 pos)
         {
-            if (_HeroAt.w < .5 || _Solid > .5) return; float3 eye = GetCameraPositionWS(), d = _HeroAt.xyz - eye, f = w - eye; float L = length(d); d /= L; float a = dot(f, d); if (a > L - .6 || a < 0) return;
+            if (_HeroAt.w < .5 || _Solid > .5) return; static const float b[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; uint2 q = uint2(pos.xy / 2) % 4; float grain = (b[q.y * 4 + q.x] + .5) / 16;
+            float3 eye = GetCameraPositionWS(), d = _HeroAt.xyz - eye, f = w - eye;
+            // In the narrow rooms below the hall, lamps, pipes and robots right at the lens dissolve. Walls stay
+            if (_Near > .5 && _HeroAt.y < .9) clip(grain - 1.02 * (1 - saturate((length(f) - .5) / .6)));
+            float L = length(d); d /= L; float a = dot(f, d); if (a > L - .6 || a < 0) return;
             if (w.y < _HeroAt.y - .65) return;
             // Ledges, pipes and rubble right at the lens vanish; the wall itself always stays
             if (length(f) < 1 && length(w.xz) > 10.4 && length(w.xz) < 11.8) clip(-1);
-            float k = length(f - d * a) / (.75 * a / L + .06); if (k >= 1) return; static const float b[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; uint2 q = uint2(pos.xy / 2) % 4; clip((b[q.y * 4 + q.x] + .5) / 16 - saturate((1 - k) * 2.2) * .74);
+            float k = length(f - d * a) / (.75 * a / L + .06); if (k >= 1) return; clip(grain - saturate((1 - k) * 2.2) * .74);
         }
         struct A { float4 pos : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; half4 col : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
         ENDHLSL

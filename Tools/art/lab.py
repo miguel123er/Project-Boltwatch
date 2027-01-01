@@ -296,7 +296,7 @@ def gallery():
     wall((-GX, GY0), (GX, GY0), Z, Z + 6.6, c, course=Z + GH - .05, plinth='rail'); wall((-GX, GY1), (GX, GY1), Z, Z + 6.6, c, [(GX - 1.1, GX + 1.1, 2.8)], course=Z + GH - .05, plinth='rail')
     n1 = H._fb(8); hole = lambda u, v: math.hypot((u - .62) * 7.5, (v - .66) * 15) > 1.75 + .9 * (n1(u * 18, v * 26) - .5)
     ribs = [1.9 + i * 4.3 for i in range(5)]; shape = vault((0, GY0), (0, GY1), GX, Z + GH, 2.9, [r for i, r in enumerate(ribs) if i != 3], gone=hole); floor(-GX, GX, GY0, GY1)
-    core = lambda u, v: shape(.34 + .56 * u, .46 + .40 * v, -.55); keep(face_in(grid('core', core, 8, 8, 'wall_core'), None, Fa, Xa, np.array([0, GY0, Z + GH]), lambda s: 0))
+    core = lambda u, v: shape(.25 + .72 * u, .42 + .48 * v, -.02 - .53 * min(1, 7 * min(u, 1 - u), 7 * min(v, 1 - v))); keep(face_in(grid('core', core, 14, 14, 'wall_core'), None, Fa, Xa, np.array([0, GY0, Z + GH]), lambda s: 0))
     for i, r in enumerate(ribs):
         for s in (-1, 1): pilaster([s * GX, GY0 + r, Z], 90 * s, GH)
     # tanks between the pilasters
@@ -384,10 +384,11 @@ def stairs():
         a = math.degrees(math.atan2(2.7, n * go)); L = math.hypot(2.7, n * go); col((2 * SX + .2, L + .1, .4), np.array([0, y0 + n * go / 2, z0 + 1.35 + .03]) - body(0, a, 0)[:, 2] * .0 - np.array([0, -sin(rad(a)), cos(rad(a))]) * .2, 0, -a)
     ly = SY0 + n * go; floor(-SX, SX, ly, ly + land, 2.7, 'flagstone_new'); floor(-SX, SX, KY1 + .9, SY0 + .02)
     for s in (-1, 1):                       # walls that climb with the steps
-        O = lambda u, v: (np.array([s * SX, (KY1 + 1) + (SY1 - KY1 - 1) * u, level((KY1 + 1) + (SY1 - KY1 - 1) * u) - .3 + 3.0 * v]), ((SY1 - KY1 - 1) * u, level((KY1 + 1) + (SY1 - KY1 - 1) * u) + 3.0 * v)); keep(face_to(grid('w', O, 26, 5, 'limestone_wall'), (0, (SY0 + SY1) / 2, -2))); col((.5, SY1 - KY1 + 1, 11), (s * (SX + .25), (SY1 + KY1) / 2, -1.5))
+        O = lambda u, v: (np.array([s * SX, (KY1 + 1) + (SY1 - KY1 - 1) * u, level((KY1 + 1) + (SY1 - KY1 - 1) * u) - .3 + 3.3 * v]), ((SY1 - KY1 - 1) * u, level((KY1 + 1) + (SY1 - KY1 - 1) * u) + 3.3 * v)); keep(face_to(grid('w', O, 26, 5, 'limestone_wall'), (0, (SY0 + SY1) / 2, -2))); col((.5, SY1 - KY1 + 1, 11), (s * (SX + .25), (SY1 + KY1) / 2, -1.5))
         pts = [np.array([s * (SX - .11), y, level(y) + .95]) for y in (SY0 + .05, ly, ly + land, SY1 - .05)]; [keep(rod('rail', p, q, .035, 'patina', seg=10)) for p, q in zip(pts, pts[1:])]
         for p, q in zip(pts, pts[1:]): keep(rod('br', (p + q) / 2, (p + q) / 2 + [s * .12, 0, -.06], .02, 'steel', seg=8))
     top = lambda s: level(KY1 + 1 + s) + 5.4; vault((0, KY1 + 1), (0, SY1), SX, Z + 2.7, 1.1, (.2, 2.6, 5.55, 7.3, 9.7, SY1 - KY1 - 1.2), slope=top, rib=.24)
+    wall((-SX, KY1 + 1), (SX, KY1 + 1), Z, Z + 3.9, (0, -20), [(SX - 1.2, SX + 1.2, 2.7)], plinth=False, reveal=False)
     wall((-2.3, SY1), (2.3, SY1), 0, 6.2, (0, -14), [(.5, 4.1, 3.2)], plinth=False); floor(-2.1, 2.1, SY1 - .02, -12.0, 5.395 - .0)
     wall_lamp((-SX + .02, ly + 1, -2.7 + 2.0), 270, 'lamp', power=1.3, reach=6, kind='flicker', tube='Tube_stairs'); wall_lamp((SX - .02, SY0 + .5, Z + 2.0), 90, 'lamp_dead', False); wall_lamp((SX - .02, SY1 - 1.0, 1.55), 90, 'lamp', power=1.2, reach=6); lamp((0, -14.4, 3.2), PALE, 1.0, 5)
     for _ in range(5): y = rng.uniform(SY0 + 1, SY1 - 1); s = rng.choice((-1, 1)); decal((s * SX, y, level(y) + 1.6), (-s, 0, 0), rng.uniform(.9, 1.4), int(rng.integers(3)) if rng.random() < .6 else f'crack_decal{rng.integers(2)}', rng.integers(4) * 90)

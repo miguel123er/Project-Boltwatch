@@ -1,10 +1,12 @@
 # Changelog
 
-## Boltwatch 0.5 (not built yet)
+## Boltwatch 0.5 (January 1, 2027)
 
 **The way in**
 - The game now starts where it should: in a cradle in the lab under City Hall. From there a corridor, a long gallery, a store room, the night shift's canteen and a repaired stair lead up to the Mason's hall.
-- Notes to read, a bolted hatch to open, and a find worth a detour.
+- Notes to read, a bolted hatch to open, and two city bolts for those who look around.
+- In narrow rooms, lamps, pipes and robots right in front of the camera dissolve instead of blocking the view.
+- The ends of the scarf lie on the coat in a sprint instead of sinking into it.
 
 **A first small robot: the Polisher**
 - A floor machine that still does its rounds. It swings its disc, slaps it down, or spins at you. Only one of them attacks at a time.

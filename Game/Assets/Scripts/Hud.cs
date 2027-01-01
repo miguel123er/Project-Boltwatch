@@ -17,7 +17,7 @@ public class Hud : MonoBehaviour
         promptBack = Box("prompt back", root, new Vector2(.5f, 0), new Vector2(-380, 229), new Vector2(760, 64), Ink); prompt = Label(root, new Vector2(.5f, 0), new Vector2(0, 230), 42, TextAnchor.MiddleCenter, 1400);
         coil = Bar(heroRow, new Vector2(0, 1), new Vector2(64, -108), 230, 8, new Color(.62f, .90f, .84f), out coilLag); coilLag.enabled = false; coilBack = coil.transform.parent.GetChild(coil.transform.GetSiblingIndex() - 2).GetComponent<Image>();
         for (int i = 0; i < small.Length; i++) { var g1 = Row("small"); var s1 = Bar(g1, Vector2.zero, Vector2.zero, 130, 8, Blood, out var l1); var s2 = Bar(g1, Vector2.zero, new Vector2(0, -12), 130, 5, Steel, out var l2); l1.enabled = l2.enabled = false; small[i] = g1; smallHp[i] = s1; smallStrain[i] = s2; g1.SetActive(false); }
-        noteBack = Box("note", root, new Vector2(1, .5f), new Vector2(-660, 40), new Vector2(590, 460), new Color(.80f, .76f, .64f, .96f)); noteHead = Label(noteBack.transform, new Vector2(.5f, 1), new Vector2(0, -52), 40, TextAnchor.MiddleCenter, 510); noteBody = Label(noteBack.transform, new Vector2(0, 1), new Vector2(42, -100), 34, TextAnchor.UpperLeft, 506); foreach (var t1 in new[] { noteHead, noteBody }) { t1.color = new Color(.14f, .16f, .15f); t1.GetComponent<Shadow>().enabled = false; } noteBody.lineSpacing = 1.1f; noteBack.gameObject.SetActive(false);
+        noteBack = Box("note", root, new Vector2(1, .5f), new Vector2(-780, 40), new Vector2(710, 460), new Color(.80f, .76f, .64f, .96f)); noteHead = Label(noteBack.transform, new Vector2(.5f, 1), new Vector2(0, -56), 50, TextAnchor.MiddleCenter, 620); noteBody = Label(noteBack.transform, new Vector2(0, 1), new Vector2(46, -108), 44, TextAnchor.UpperLeft, 618); foreach (var t1 in new[] { noteHead, noteBody }) { t1.color = new Color(.14f, .16f, .15f); t1.GetComponent<Shadow>().enabled = false; } noteBody.lineSpacing = 1.1f; noteBack.gameObject.SetActive(false);
         veil = Box("veil", root, new Vector2(.5f, .5f), Vector2.zero, Vector2.zero, Color.black); Fill(veil.rectTransform);
         var g = new GameObject("card", typeof(RectTransform)); g.transform.SetParent(root, false); card = g.AddComponent<CanvasGroup>(); Fill((RectTransform)g.transform); title = Label(g.transform, new Vector2(.5f, .5f), new Vector2(0, 150), 110, TextAnchor.MiddleCenter, 1700); sub = Label(g.transform, new Vector2(.5f, .5f), new Vector2(0, -120), 44, TextAnchor.MiddleCenter, 1500); sub.lineSpacing = 1.25f; ((RectTransform)sub.transform).sizeDelta = new Vector2(1500, 420);
         // The punch card: four rows of holes, one for every bolt
@@ -28,7 +28,7 @@ public class Hud : MonoBehaviour
             rows[i] = Box("row", punch.transform, new Vector2(0, 1), new Vector2(24, -176 - 92 * i), new Vector2(992, 84), Color.clear); var t = Ink1(new Vector2(0, 1), new Vector2(48, -152 - 92 * i), 46, TextAnchor.UpperLeft, 400); t.text = Traits.Names[i];
             for (int j = 0; j < Traits.Max; j++) { Box("hole edge", punch.transform, new Vector2(0, 1), new Vector2(520 + 92 * j, -176 - 92 * i), new Vector2(56, 56), new Color(.52f, .49f, .40f)); holes[i, j] = Box("hole", punch.transform, new Vector2(0, 1), new Vector2(526 + 92 * j, -176 - 92 * i), new Vector2(44, 44), ink); }
         }
-        punchSays = Ink1(new Vector2(0, 1), new Vector2(48, -540), 34, TextAnchor.UpperLeft, 944); punchKeys = Label(punch.transform, new Vector2(.5f, 0), new Vector2(0, -44), 38, TextAnchor.MiddleCenter, 1400); punch.SetActive(false);
+        punchSays = Ink1(new Vector2(0, 1), new Vector2(48, -546), 44, TextAnchor.UpperLeft, 944); punchKeys = Label(punch.transform, new Vector2(.5f, 0), new Vector2(0, -44), 38, TextAnchor.MiddleCenter, 1400); punch.SetActive(false);
         foreach (var t in GetComponentsInChildren<Graphic>(true)) t.raycastTarget = false;
     }
 
@@ -57,7 +57,7 @@ public class Hud : MonoBehaviour
         }
         for (; n < small.Length; n++) small[n].SetActive(false);
     }
-    public void Note(string head, string body, float dt) { bool on = head != ""; if (on) { noteHead.text = head; noteBody.text = body; } if (noteBack.gameObject.activeSelf != on) noteBack.gameObject.SetActive(on); }
+    public void Note(string head, string body, float dt) { bool on = head != ""; if (on) { noteHead.text = head; noteBody.text = body; noteBack.rectTransform.sizeDelta = new Vector2(710, noteBody.preferredHeight + 158); } if (noteBack.gameObject.activeSelf != on) noteBack.gameObject.SetActive(on); }
     public void Clock(int pick, int[] fitted, int free, string says, string keys)
     {
         bool on = pick >= 0; if (punch.activeSelf != on) punch.SetActive(on); if (!on) return; punchFree.text = free == 1 ? "1 bolt to fit" : free + " bolts to fit"; punchSays.text = says; punchKeys.text = keys;
