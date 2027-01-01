@@ -25,6 +25,16 @@ public class FX : MonoBehaviour
         var r = g.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; p.Play(); return p;
     }
 
+    ParticleSystem leaf, mist;
+    void Open()
+    {
+        leaf = Make("leaf", pixel, 5, .03f, 1, false, 0); mist = Make("mist", null, 11, 0, 1.5f, true, 0); mist.GetComponent<ParticleSystemRenderer>().maxParticleSize = 3;
+        const int n = 64; var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float v = Mathf.Clamp01(1 - new Vector2(x - 31.5f, y - 31.5f).magnitude / 31); t.SetPixel(x, y, new Color(1, 1, 1, v * v * (3 - 2 * v) * (.55f + .45f * Mathf.PerlinNoise(x * .09f, y * .13f)))); } t.Apply();
+        var m = new Material(soft); m.SetTexture("_MainTex", t); m.SetColor("_Color", Color.white); mist.GetComponent<ParticleSystemRenderer>().sharedMaterial = m; var c = mist.colorOverLifetime; var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .3f), new GradientAlphaKey(1, .65f), new GradientAlphaKey(0, 1) }); c.color = g;
+    }
+    /// Something dry that the wind has got hold of.
+    public static void Leaf(Vector3 at, Vector3 v) { if (!me) return; if (!me.leaf) me.Open(); Emit(me.leaf, at, v, Color.Lerp(new Color(.20f, .17f, .09f), new Color(.17f, .21f, .11f), Random.value) * Random.Range(.5f, 1.1f), Random.Range(.03f, .075f), Random.Range(2.5f, 5)); }
+    public static void Mist(Vector3 at, Vector3 v) { if (!me) return; if (!me.mist) me.Open(); var c = RenderSettings.fogColor * 1.25f; c.a = Random.Range(.05f, .11f); Emit(me.mist, at, v, c, Random.Range(4, 8), Random.Range(8, 12)); }
     /// Where falling sparks land: the floor the hero stands on.
     public static void Floor(float y) { if (me) me.floor.position = Vector3.up * (y + .02f); }
     static void Emit(ParticleSystem p, Vector3 at, Vector3 v, Color c, float size, float life) { var e = new ParticleSystem.EmitParams { position = at, velocity = v, startColor = c, startSize = size, startLifetime = life, rotation = 0 }; p.Emit(e, 1); }

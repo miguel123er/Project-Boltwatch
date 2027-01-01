@@ -91,6 +91,9 @@ save('limestone_wall', grime(blocks(1, 32, 16, '5f5d51 787565 918c7c a6a08b b8b2
 save('wall_core', ramp(.5 + .9 * (fbm(33, 9, 3) - .5), '23251f 31322a 424137 555245 686352'))
 save('limestone_plain', ramp(0.5 + 0.5 * (fbm(2, 5, 5) - 0.5), LIME))
 save('limestone_trim', blocks(3, 64, 32, LIME, '5e5b4e', False))
+LIME_O = '3b3a31 4f4d41 636051 757260 85816c 938f78'      # the same stone after twenty-four years outside
+save('limestone_plain_old', grime(ramp(.5 + .6 * (fbm(41, 5, 5) - .5), LIME_O), 43, .60))
+save('limestone_trim_old', grime(blocks(3, 64, 32, LIME_O, '2e2d26', False), 47, .58))
 save('flagstone', blocks(4, 32, 32, LIME_D, '33352f'))
 save('flagstone_new', blocks(5, 32, 32, '7a7767 8a8674 9a9582 a7a18d', '4f4d43', False))
 save('moss', ramp(fbm(6, 8, 4), MOSS))

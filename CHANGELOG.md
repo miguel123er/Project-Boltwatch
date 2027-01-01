@@ -16,6 +16,7 @@
 **The city**
 - The gate behind the Mason leads up to City Hall's terrace, a shopping arcade, a tram stop with a second punch clock, and Centennial Square. Fronts have come down, creepers and rust have moved in, and torn cables spark.
 - Two Couriers and a Polisher are at work out there.
+- A storm hangs over the city: two layers of clouds on the move, a break of light behind the cathedral, curtains of rain over the sea, far lightning with thunder a few seconds behind. Patches of light wander over the ground, and wind moves creepers, palms, pennants, mist and leaves.
 - Once the Mason has fallen, it stays down in the story. "Straight to the Mason" still brings the fight back at any time.
 
 **Changes**

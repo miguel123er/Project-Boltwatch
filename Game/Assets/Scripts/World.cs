@@ -8,15 +8,15 @@ public class Room { public string name; public Bounds space; public GameObject r
 /// Shows only the rooms that can be seen, and eases light and haze from one room to the next.
 public class World : MonoBehaviour
 {
-    public Room[] rooms; public Light sun; public Room now; Color a, b, c, h; float d, s; bool ready;
+    public Room[] rooms; public Light sun; public Room now; public Weather weather; Color a, b, c, h; float d, s; bool ready;
 
     public Room At(Vector3 p) { Room best = null; float near = 1e9f; foreach (var r in rooms) { float k = r.space.SqrDistance(p); if (k < near || k == near && r == now) { near = k; best = r; } } return best; }
 
     public void Tick(Vector3 hero, float dt)
     {
         var r = At(hero + Vector3.up); if (r != now || !ready) { now = r; foreach (var q in rooms) if (q.root) { bool on = q == r || Array.IndexOf(r.sees, q.name) >= 0; if (q.root.activeSelf != on) q.root.SetActive(on); } sun.enabled = r.sunny; }
-        float k = ready ? 1 - Mathf.Exp(-2.2f * dt) : 1; ready = true; a = Color.Lerp(a, r.sky, k); b = Color.Lerp(b, r.side, k); c = Color.Lerp(c, r.ground, k); h = Color.Lerp(h, r.haze, k); d = Mathf.Lerp(d, r.thick, k); s = Mathf.Lerp(s, r.day, k); sun.intensity = s;
-        Shader.SetGlobalColor("_AmbSky", a); Shader.SetGlobalColor("_AmbSide", b); Shader.SetGlobalColor("_AmbGround", c); RenderSettings.fogColor = h; RenderSettings.fogDensity = d; FX.Floor(r.name == "Hall" ? 0 : hero.y);
+        float k = ready ? 1 - Mathf.Exp(-2.2f * dt) : 1; ready = true; a = Color.Lerp(a, r.sky, k); b = Color.Lerp(b, r.side, k); c = Color.Lerp(c, r.ground, k); h = Color.Lerp(h, r.haze, k); d = Mathf.Lerp(d, r.thick, k); s = Mathf.Lerp(s, r.day, k); if (!weather) weather = gameObject.AddComponent<Weather>(); weather.Tick(r, hero, dt); float w = 1 + weather.Flash; sun.intensity = s;
+        Shader.SetGlobalColor("_AmbSky", a * w); Shader.SetGlobalColor("_AmbSide", b * w); Shader.SetGlobalColor("_AmbGround", c); RenderSettings.fogColor = h; RenderSettings.fogDensity = d; FX.Floor(r.name == "Hall" ? 0 : hero.y);
     }
     /// The light of the room around a point, without hiding the others.
     public void Peek(Vector3 p) { var r = At(p); Shader.SetGlobalColor("_AmbSky", r.sky); Shader.SetGlobalColor("_AmbSide", r.side); Shader.SetGlobalColor("_AmbGround", r.ground); RenderSettings.fogColor = r.haze; RenderSettings.fogDensity = r.thick; sun.enabled = r.sunny; sun.intensity = r.day; now = null; }

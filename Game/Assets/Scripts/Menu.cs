@@ -11,7 +11,7 @@ public class Menu : MonoBehaviour
 
     readonly List<Page> open = new List<Page>(); Action shut; RectTransform root, panel, knob; Image veil, mark; Text title, text, hint, keys, version; readonly List<Line> lines = new List<Line>(); class Line { public RectTransform box; public Text label, value; public Image back, fill; }
     static readonly Color Cream = new Color(.90f, .87f, .78f), Dim = new Color(.60f, .62f, .57f), Patina = new Color(.56f, .79f, .71f), Ink = new Color(.03f, .045f, .045f);
-    Vector2 held; float again; float shown; bool dragging; const float Left = 130, Gap = 68, BarW = 250, ValueX = 470;
+    Vector2 held; float again; float shown; bool dragging; const float Left = 130, Gap = 68, BarW = 250, ValueX = 560;
     public bool Shown => open.Count > 0; Page Now => open[open.Count - 1];
     /// For the test bot: where the menu stands.
     public string Title => Shown ? Now.title : ""; public string Picked => Shown && Now.rows.Length > 0 ? Now.rows[Now.pick].label : ""; public string Value => Shown && Now.rows[Now.pick].value != null ? Now.rows[Now.pick].value() : "";
@@ -20,16 +20,16 @@ public class Menu : MonoBehaviour
     public void Init(Font font)
     {
         var c = gameObject.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 20; var s = gameObject.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 1; root = (RectTransform)transform;
-        veil = Box(root, Color.black); Fill(veil.rectTransform); var p = Box(root, new Color(Ink.r, Ink.g, Ink.b, .80f)); panel = p.rectTransform; panel.anchorMin = Vector2.zero; panel.anchorMax = new Vector2(0, 1); panel.pivot = new Vector2(0, .5f); panel.anchoredPosition = Vector2.zero; panel.sizeDelta = new Vector2(820, 0);
+        veil = Box(root, Color.black); Fill(veil.rectTransform); var p = Box(root, new Color(Ink.r, Ink.g, Ink.b, .91f)); panel = p.rectTransform; panel.anchorMin = Vector2.zero; panel.anchorMax = new Vector2(0, 1); panel.pivot = new Vector2(0, .5f); panel.anchoredPosition = Vector2.zero; panel.sizeDelta = new Vector2(820, 0);
         var edge = Box(panel, Patina * new Color(1, 1, 1, .55f)).rectTransform; edge.anchorMin = new Vector2(1, 0); edge.anchorMax = Vector2.one; edge.pivot = new Vector2(1, .5f); edge.sizeDelta = new Vector2(4, 0); edge.anchoredPosition = Vector2.zero;
         Text T(Transform on, Vector2 a, Vector2 at, int size, float w, TextAnchor al = TextAnchor.UpperLeft) { var g = new GameObject("text", typeof(RectTransform)); g.transform.SetParent(on, false); var t = g.AddComponent<Text>(); t.font = font; t.fontSize = size; t.alignment = al; t.color = Cream; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow; t.raycastTarget = false; var r = t.rectTransform; r.anchorMin = r.anchorMax = a; r.pivot = new Vector2(al == TextAnchor.UpperRight ? 1 : 0, a.y > .5f ? 1 : 0); r.anchoredPosition = at; r.sizeDelta = new Vector2(w, size * 1.4f); var d = g.AddComponent<Shadow>(); d.effectColor = new Color(0, 0, 0, .8f); d.effectDistance = new Vector2(2, -2); return t; }
-        title = T(panel, new Vector2(0, 1), new Vector2(Left - 6, -96), 140, 1200); title.horizontalOverflow = HorizontalWrapMode.Overflow; text = T(panel, new Vector2(0, 1), new Vector2(Left, -290), 40, 900); text.lineSpacing = 1.15f; hint = T(panel, Vector2.zero, new Vector2(Left, 118), 38, 640); hint.color = Dim; hint.alignment = TextAnchor.LowerLeft; keys = T(panel, Vector2.zero, new Vector2(Left, 54), 34, 1000); keys.color = Dim;
+        title = T(panel, new Vector2(0, 1), new Vector2(Left - 6, -96), 140, 1200); title.horizontalOverflow = HorizontalWrapMode.Overflow; text = T(panel, new Vector2(0, 1), new Vector2(Left, -250), 38, 1080); text.lineSpacing = 1.08f; hint = T(panel, Vector2.zero, new Vector2(Left, 118), 38, 640); hint.color = Dim; hint.alignment = TextAnchor.LowerLeft; keys = T(panel, Vector2.zero, new Vector2(Left, 54), 34, 1000); keys.color = Dim;
         version = T(root, new Vector2(1, 0), new Vector2(-40, 30), 34, 400, TextAnchor.UpperRight); version.color = Dim; version.text = Application.version;
         mark = Box(panel, Patina); mark.rectTransform.anchorMin = mark.rectTransform.anchorMax = new Vector2(0, 1); mark.rectTransform.pivot = new Vector2(0, .5f); mark.rectTransform.sizeDelta = new Vector2(10, 44);
         for (int i = 0; i < 9; i++)
         {
-            var l = new Line(); var g = new GameObject("row", typeof(RectTransform)); g.transform.SetParent(panel, false); l.box = (RectTransform)g.transform; l.box.anchorMin = l.box.anchorMax = new Vector2(0, 1); l.box.pivot = new Vector2(0, .5f); l.box.sizeDelta = new Vector2(860, Gap);
-            l.label = T(l.box, new Vector2(0, .5f), new Vector2(0, -32), 54, 620); l.value = T(l.box, new Vector2(0, .5f), new Vector2(ValueX, -28), 46, 460); l.back = Box(l.box, new Color(.20f, .25f, .24f)); l.fill = Box(l.box, Patina); foreach (var b in new[] { l.back, l.fill }) { var r = b.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, .5f); r.pivot = new Vector2(0, .5f); r.anchoredPosition = new Vector2(ValueX, 0); r.sizeDelta = new Vector2(BarW, 16); } lines.Add(l);
+            var l = new Line(); var g = new GameObject("row", typeof(RectTransform)); g.transform.SetParent(panel, false); l.box = (RectTransform)g.transform; l.box.anchorMin = l.box.anchorMax = new Vector2(0, 1); l.box.pivot = new Vector2(0, .5f); l.box.sizeDelta = new Vector2(1060, Gap);
+            l.label = T(l.box, new Vector2(0, .5f), new Vector2(0, -48), 54, 620); l.value = T(l.box, new Vector2(0, .5f), new Vector2(ValueX, -41), 46, 460); l.back = Box(l.box, new Color(.20f, .25f, .24f)); l.fill = Box(l.box, Patina); foreach (var b in new[] { l.back, l.fill }) { var r = b.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, .5f); r.pivot = new Vector2(0, .5f); r.anchoredPosition = new Vector2(ValueX, 0); r.sizeDelta = new Vector2(BarW, 16); } lines.Add(l);
         }
         foreach (var t in GetComponentsInChildren<Graphic>(true)) t.raycastTarget = false; root.gameObject.SetActive(false);
     }
@@ -60,12 +60,12 @@ public class Menu : MonoBehaviour
 
     void Draw(bool usingPad)
     {
-        if (!Shown) return; var page = Now; veil.color = new Color(.02f, .03f, .03f, page.veil); title.text = page.title; title.fontSize = open.Count == 1 && page.title.Length < 12 ? 150 : 110; text.text = page.text; bool wide = page.text != "" || Array.Exists(page.rows, r => r.value != null); panel.sizeDelta = new Vector2(wide ? 1130 : 820, 0);
-        float top = page.text == "" ? -330 : page.rows.Length == 1 ? -880 : -470;
+        if (!Shown) return; var page = Now; veil.color = new Color(.02f, .03f, .03f, page.veil); title.text = page.title; title.fontSize = open.Count == 1 && page.title.Length < 12 ? 150 : 110; text.text = page.text; bool wide = page.text != "" || Array.Exists(page.rows, r => r.value != null); panel.sizeDelta = new Vector2(wide ? 1240 : 820, 0);
+        float top = page.text == "" ? -330 : -250 - text.preferredHeight - 62;
         for (int i = 0; i < lines.Count; i++)
         {
             var l = lines[i]; bool on = i < page.rows.Length; if (l.box.gameObject.activeSelf != on) l.box.gameObject.SetActive(on); if (!on) continue; var r = page.rows[i]; bool me = i == page.pick; l.box.anchoredPosition = new Vector2(Left, top - Gap * i); l.label.text = r.label; l.label.color = me ? Cream : Dim; if (me) mark.rectTransform.anchoredPosition = new Vector2(Left - 34, top - Gap * i);
-            bool bar = r.bar != null; l.back.enabled = l.fill.enabled = bar; if (bar) l.fill.rectTransform.sizeDelta = new Vector2(BarW * Mathf.Clamp01(r.bar()), 16); l.value.text = r.value == null ? "" : bar ? r.value() : $"<color=#8FC9B6><</color>  {r.value()}  <color=#8FC9B6>></color>"; l.value.color = me ? Cream : Dim; l.value.rectTransform.anchoredPosition = new Vector2(ValueX + (bar ? BarW + 26 : 0), -28);
+            bool bar = r.bar != null; l.back.enabled = l.fill.enabled = bar; if (bar) l.fill.rectTransform.sizeDelta = new Vector2(BarW * Mathf.Clamp01(r.bar()), 16); l.value.text = r.value == null ? "" : bar ? r.value() : $"<color=#8FC9B6><</color>  {r.value()}  <color=#8FC9B6>></color>"; l.value.color = me ? Cream : Dim; l.value.rectTransform.anchoredPosition = new Vector2(ValueX + (bar ? BarW + 26 : 0), -41);
         }
         hint.text = page.rows.Length > 0 ? page.rows[page.pick].hint : ""; string K(string a, string b) => $"<color=#8FC9B6>{(usingPad ? b : a)}</color>"; var now = page.rows[page.pick]; keys.text = (page.rows.Length > 1 ? $"{K("W S", "Stick")}  Choose        " : "") + (now.step != null ? $"{K("A D", "Left, right")}  Change        " : $"{K("Enter", "A")}  Select        ") + (open.Count > 1 || shut != null ? $"{K("Esc", "B")}  Back" : "");
     }

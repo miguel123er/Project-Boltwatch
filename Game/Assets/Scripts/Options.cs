@@ -23,6 +23,7 @@ public static class Options
     public static float Shake { get => Get("shake", 1); set => Set("shake", Mathf.Clamp01(value)); }
     public static bool InvertY { get => Get("invert", 0) > 0; set => Set("invert", value ? 1 : 0); }
     public static bool Hints { get => Get("hints", 1) > 0; set => Set("hints", value ? 1 : 0); }
+    public static bool Flashes { get => Get("flashes", 1) > 0; set => Set("flashes", value ? 1 : 0); }
     public static bool VSync { get => Get("vsync", 1) > 0; set { Set("vsync", value ? 1 : 0); Pace(); } }
     public static int Limit { get => (int)Get("limit", 0); set { Set("limit", value); Pace(); } }
     public static readonly int[] Limits = { 0, 30, 60, 90, 120, 144, 165, 240 };

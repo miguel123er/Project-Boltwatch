@@ -120,3 +120,12 @@ n = 3 * SR; t = T(4); whirr = sum(np.sin(2 * np.pi * f * t + .4 * np.sin(2 * np.
 save('punch', hall(mix((0, 1.4, burst(.05, 900, 5200, .0005, .008)), (.05, 3.2, thump(190, 70, .3, .05)), (.055, .8, metal(520, .5, PLATE, .08)), (.19, .8, burst(.05, 1200, 6000, .0005, .007)), (.24, .55, metal(1975, 1.4, BELL, .42, .5))), .18), .85)
 save('pickup', hall(mix((0, .8, metal(988, .8, BAR, .16, .5)), (.09, .8, metal(1319, .9, BAR, .20, .5)), (.19, .9, metal(1976, 1.2, BELL, .36, .5))), .4), .55)
 save('paper', filt(noise(.34), 1400, 8000) * (env(T(.34), .01, .05) + .7 * np.roll(env(T(.34), .01, .06), int(.13 * SR))), .4)
+
+# Outside: wind round broken fronts, and a storm far over the sea. Their own dice, so nothing above changes
+rng = np.random.default_rng(405); n = 24 * SR; t = np.arange(26 * SR) / SR; per = lambda k, p: np.sin(2 * np.pi * k * t / 24 + p)      # everything repeats after 24 s
+gust = .55 + .25 * per(2, .4) + .16 * per(5, 2.0) + .10 * per(9, 1.1); low = filt(noise(26), 70, 420) * gust; high = filt(noise(26), 500, 1500) * np.clip(gust - .45, 0, 1) ** 1.5 * .55
+gap = sum(filt(noise(26), f * .985, f * 1.015, 1) * np.clip(per(k, p), 0, 1) ** 2 for f, k, p in ((410, 3, 0), (545, 4, 2.2), (305, 2, 4.0))) * .55      # the whistle of a few empty windows
+a = low + high + gap; fade = np.linspace(0, 1, 2 * SR); a[:2 * SR] = a[:2 * SR] * fade + a[n:n + 2 * SR] * (1 - fade); save('wind', a[:n], .55, True)
+for k in range(2):
+    d = 6.5; t = T(d); roll = sum(g * np.exp(-np.maximum(t - at, 0) / dec) * np.minimum(np.maximum(t - at, 0) / .12, 1) for at, g, dec in ((0, 1, .8), (rng.uniform(.5, .9), .7, 1.1), (rng.uniform(1.4, 2.0), .9, .9), (rng.uniform(2.6, 3.2), .45, 1.3)))
+    save(f'thunder{k}', filt(noise(d), 28, 150 + 60 * k) * roll + .25 * filt(noise(d), 150, 420) * roll ** 2, .8)

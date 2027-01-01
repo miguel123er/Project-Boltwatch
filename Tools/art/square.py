@@ -126,7 +126,7 @@ def fence(p, q, z, h=2.5, gap=.16, mat='steel'):
 
 def heave(x0, x1, y0, y1, z, n):
     """Paving that has come loose and tilted. Low enough to walk over."""
-    for _ in range(n): k = grow.uniform(.55, 1.05); stone((k, k * grow.uniform(.6, .9), .16), (grow.uniform(x0, x1), grow.uniform(y0, y1), z - .035), 'limestone_plain' if grow.random() < .5 else 'limestone_trim', grow.uniform(0, 180), grow.normal(0, 5), grow.normal(0, 5), .03)
+    for _ in range(n): k = grow.uniform(.55, 1.05); stone((k, k * grow.uniform(.6, .9), .16), (grow.uniform(x0, x1), grow.uniform(y0, y1), z - .035), 'flagstone', grow.uniform(0, 180), grow.normal(0, 5), grow.normal(0, 5), .03)
 
 
 def heap(at, r, n, z=None):
@@ -314,7 +314,7 @@ def tramstop():
     clock(G(1.35, .76, 0)); spots_('clock', G(1.35, -.40, 0), 0, name='Tram stop'); pendant(G(.5, -.2, 2.68), .25, 1.7, 7)
     L.note(G(-1.0, .12, .50), 0, 'The 7:40 to the harbor did not leave. The driver says the signals all turned green at once, every line, and then the marching music started. We are waiting for instructions.', 'Left on the bench')
     m = [mast(G3(x, y), 6.4, lit=l) for x, y, l in ((19.2, 72.0, 1), (29.8, 72.2, 0), (19.3, 82.0, 0), (30.0, 78.6, 1))]; string(m[0], m[1]); string(m[1], m[3]); string(m[3], m[2], broken=True); string(m[0], m[2]); palm((29.4, 81.4, S), 5.6, (-.9, -.6)); palm((28.9, 70.9, S), 4.4, (.3, .8), 9)
-    cable(m[0] + [.2, .3, 0], (21.9, 73.2, S + .35), -.5, 10); sparks((21.9, 73.2, S + .4)); cable((30.6, 76.5, S + 6), (28.2, 77.4, S + 1.9), .9, 10); sparks((28.2, 77.4, S + 1.9)); cable((18.4, 74.8, S + 6.4), (30.6, 74.8, S + 6.2), .5, 10, .016)
+    cable(m[0] + [.05, .2, 0], (19.0, 73.0, S + .5), -.12, 10); sparks((19.0, 73.0, S + .55)); cable((30.6, 76.5, S + 6), (28.2, 77.4, S + 1.9), .9, 10); sparks((28.2, 77.4, S + 1.9)); cable((18.4, 74.8, S + 6.4), (30.6, 74.8, S + 6.2), .5, 10, .016)
     heave(19.5, 30, 71, 73.2, S, 7); heave(19.5, 30, 76.6, 79.0, S, 8); heap((29.2, 76.9), 1.0, 8); [card(f'ivy{i % 2}', (19.6 + 1.15 * i, 74.78 + (-1) ** i * 1.25, S + 3.1), Xa, -Ua, 1.6, grow.uniform(1.0, 1.9), Fa * (-1) ** i * .12) for i in range(9) if i not in (3, 4, 5)]; moss_pad((22.0, 74.7, S + 3.28), .6, 6); moss_pad((26.8, 74.9, S + 3.28), .7, 6)
     weeds(18.8, 30.6, 70.2, 71, S, 9, (.4, .9)); weeds(22, 30.6, 82, 82.7, S, 5, (.5, .9)); weeds(20, 30, 73.3, 76.2, S, 14, (.25, .6)); worn(19, 30, 70.5, 82, S, 30, .4)
     finish('Tram', (CX0 - .4, CY0, 2), (CX1 + 1, CY1 + 1, 30))
@@ -461,6 +461,9 @@ VIEWS = {'title': ((4.8, 46.6, 4.9), (-7.0, 76, 8.2)), 'way': ((.3, 17.2, 1.7), 
 PLAIN.update({'wood': (.16, .13, .10), 'lamp_warm': (1, .74, .42)})
 if __name__ == '__main__':
     reset(); [material(n, emit=e) for n, e in (('lamp', (.75, .95, .88)), ('lamp_warm', (1, .70, .36)))]; objs, _ = build()
+    for o in objs:                          # out here the pale stone has gone dark
+        for sl in o.material_slots:
+            if sl.material and sl.material.name in ('limestone_plain', 'limestone_trim'): sl.material = material(sl.material.name + '_old')
     print('triangles', {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs})
     if len(sys.argv) > 1:
         from PIL import Image

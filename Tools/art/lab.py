@@ -122,7 +122,7 @@ def console(at, yaw, lit=True):
     G = turn(at, yaw); part((1.7, .72, .84), G(0, 0, .44), 'enamel_small', yaw, bev=.08, taper=.94); part((1.78, .80, .07), G(0, 0, .88), 'patina', yaw, bev=.03); part((1.6, .18, .62), G(0, .22, 1.20), 'enamel_small', yaw, pitch=14, bev=.06); part((1.66, .10, .06), G(0, .27, 1.52), 'patina', yaw, bev=.025); f = aim(yaw + 180, 14)
     for i, (x, z, r) in enumerate(((-.55, 1.27, .12), (-.22, 1.27, .12), (.14, 1.31, .075), (.36, 1.31, .075), (.14, 1.12, .075), (.36, 1.12, .075))): dial(G(x, .125 + (z - 1.2) * .25, z), f, r)
     for i in range(7): c = G(-.62 + .2 * i, -.12, .915); keep(lathe('k', [(.030, 0), (.030, .02), (.022, .045)], c, Ua, 'rust' if i % 3 else 'leather', 12))
-    if lit: keep(ball('l', G(.62, .125, 1.24), .045, 'lamp', seg=14))
+    if lit: keep(ball('l', G(.62, .125, 1.24), .026, 'lamp_warm', seg=12)); keep(lathe('bezel', [(.026, -.01), (.040, -.01), (.040, .012), (.026, .016)], G(.62, .125, 1.24), f, 'steel', 14))
     col((1.7, .8, 1.5), G(0, .05, .75), yaw)
 
 
@@ -471,7 +471,7 @@ def canteen():
         for i in range(4):
             for j in range(3): part((.11, .04, .17), k + [s * .72 + (j - 1) * .15, -.10, 1.12 + i * .25], 'eyewhite' if rng.random() < .8 else 'rag', roll=rng.uniform(-3, 3), bev=0)
     spot('clock', k + [0, -1.15, 0], 0, name='Canteen')
-    pendant(P3(-1.9, -32.1, KH + 1.25), .95, 1.25, 5.5); pendant(P3(1.9, -33.6, KH + 1.25), 1.0, lit=False); pendant(P3(1.9, -30.2, KH + 1.25), 1.0, 1.25, 5.5); note(P3(2.1, -30.72, .785), 0, 'Stair 2 is open again. New steps, swept, all in one night. Whoever did it left no name in the book, and nobody here put in the order.', 'Canteen book')
+    pendant(P3(-1.9, -32.1, KH + 1.25), .95, 1.25, 5.5); pendant(P3(1.9, -33.6, KH + 1.25), 1.0, lit=False); pendant(P3(1.9, -30.2, KH + 1.25), 1.0, 1.25, 5.5); note(P3(1.9, -33.72, .785), 0, 'Stair 2 is open again. New steps, swept, all in one night. Whoever did it left no name in the book, and nobody here put in the order.', 'Canteen book')
     fern_at(P3(KX - .35, -29.0), .6, rng); wall_marks((KX, KY0), (KX, KY1), (-1, 0, 0), Z + .3, Z + 2.5, 7, .45); wall_marks((-KX, KY0), (-KX, KY1), (1, 0, 0), Z + .3, Z + 2.5, 6, .45); wall_marks((-KX, KY0), (-1.3, KY0), (0, 1, 0), Z + .4, Z + 3.0, 3, .4); wall_marks((-KX, KY1), (-1.4, KY1), (0, -1, 0), Z + .4, Z + 3.0, 4, .5)
     patch(-3.3, 3.5, KY0 + .6, KY1 - .6, 12, .45, (.9, 1.8))
     for i in range(9):                      # the corner that came down, pushed aside and left

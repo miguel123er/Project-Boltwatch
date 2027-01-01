@@ -29,7 +29,7 @@ Shader "Boltwatch/Glow"
             half4 frag (V i) : SV_Target
             {
                 half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * _Color;
-                if (_Shaft > 0.5) { float3 v = normalize(GetCameraPositionWS() - i.w); half f = abs(dot(normalize(i.n), v)); c.a *= f * f * smoothstep(0, .25, i.uv.y) * smoothstep(1, .6, i.uv.y) * saturate((distance(GetCameraPositionWS(), i.w) - 1) / 4); return c; }
+                if (_Shaft > 0.5) { float3 v = normalize(GetCameraPositionWS() - i.w); half f = abs(dot(normalize(i.n), v)); f *= f; c.a *= 1.15 * f * f * smoothstep(0, .25, i.uv.y) * smoothstep(1, .6, i.uv.y) * saturate((distance(GetCameraPositionWS(), i.w) - 1) / 4); return c; }
                 return c * i.col;
             }
             ENDHLSL

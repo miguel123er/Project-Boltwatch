@@ -13,7 +13,7 @@ public class Canister : MonoBehaviour
 
     public static void Shoot(GameObject model, Courier from, Hero hero, Vector3 at, Vector3 v)
     {
-        var g = Instantiate(model, at, Quaternion.LookRotation(v)); g.SetActive(true); var c = g.AddComponent<Canister>(); c.from = from; c.hero = hero; c.v = v; All.Add(c);
+        var g = Instantiate(model, at, Quaternion.LookRotation(v)); g.SetActive(true); g.transform.localScale *= 1.4f; var c = g.AddComponent<Canister>(); c.from = from; c.hero = hero; c.v = v; All.Add(c);
         var t = c.trail = g.AddComponent<TrailRenderer>(); t.time = .22f; t.minVertexDistance = .1f; t.widthCurve = AnimationCurve.Linear(0, .12f, 1, 0); t.sharedMaterial = FX.Soft; t.startColor = new Color(.80f, .90f, .84f, .45f); t.endColor = new Color(.7f, .8f, .76f, 0);
     }
     public static void Clear() { foreach (var c in All) if (c) Destroy(c.gameObject); All.Clear(); }
