@@ -5,13 +5,20 @@ using UnityEngine;
 /// The test bot's walk from the home to the Mason: follows the route, fights what wakes up, opens, collects, clocks in and fits its bolts.
 public partial class Bot
 {
+    /// With -fit 2,0,1,2 the walk starts with those bolts already fitted.
+    static string fit = ""; int most; float mostAt, hpWas = -1, coilWas;
+    void Crowd()
+    {
+        var h = g.hero; int n = 0; string who = ""; foreach (var x in g.robots) if (x.awake && !x.Ending && Vector3.Distance(x.Pos, h.Pos) < 16) { n++; who += $" {x.Called} {Vector3.Distance(x.Pos, h.Pos):0.0} m{(x.cur != null && x.Attacking ? " " + x.cur.name : "")},"; } if (coilWas >= 100 && h.coil < 20) Note("jolt fired"); coilWas = h.coil; if (n > most) { most = n; mostAt = clock; }
+        if (hpWas >= 0 && h.health < hpWas - .5f) log.AppendLine($"HURT run {run} at {clock:0.0} s by {hpWas - h.health:0.0} to {h.health:0}, {n} fighting:{who} hero at {h.Pos:0.0}"); hpWas = h.health;
+    }
     public static bool Lab => on && style == "lab"; public static bool Square => on && style == "square"; static bool Mine(string view) => view.StartsWith("sq_") == Square; int step, kinds; float stillT, rollT, swingT2, readT; Vector3 still; bool viewed, read; string room = ""; readonly HashSet<string> seenMoves = new HashSet<string>(); float roomT, strollT, blockT2, skyT = -1; int fights, skies, edges; float edgeT; UnityEngine.UI.Image edge;
 
     Pad Walk(float dt)
     {
-        var p = new Pad(); var h = g.hero; if (!viewed && frame == 5) { viewed = true; if (Square) { step = g.squareFrom; g.hero.Place(new Vector3(0, .03f, 9.5f), 0); g.rig.yaw = 0; g.rig.Snap(); } if (shots && run == 0) { Views(); Costs(); Gaps(); g.world.Jump(); g.world.Tick(g.hero.Pos, 0); } }
+        var p = new Pad(); var h = g.hero; if (!viewed && frame == 5) { viewed = true; if (Square) { if (fit != "") { var f = fit.Split(','); for (int i = 0; i < Traits.Count; i++) Traits.Fitted[i] = int.Parse(f[i]); h.Rest(); } step = g.squareFrom; g.hero.Place(new Vector3(0, .03f, 9.5f), 0); g.rig.yaw = 0; g.rig.Snap(); } if (shots && run == 0) { Views(); Costs(); Gaps(); g.world.Jump(); g.world.Tick(g.hero.Pos, 0); } }
         if (viewed && Square && shots && run == 0 && skies < 4) { clock -= dt; Heavens(dt); return p; }
-        if (g.world.now != null && g.world.now.name != room) { room = g.world.now.name; roomT = clock; Note("enters " + room); } if (shots && roomT > 0 && clock > roomT + 1.2f) { roomT = -1; Shoot($"walk_{room}_{run}"); }
+        if (viewed && Square) Crowd(); if (g.world.now != null && g.world.now.name != room) { room = g.world.now.name; roomT = clock; Note("enters " + room); } if (shots && roomT > 0 && clock > roomT + 1.2f) { roomT = -1; Shoot($"walk_{room}_{run}"); }
         if (Square && shots && g.state == Game.State.Play && clock > strollT + 1.4f) { strollT = clock; Shoot($"stroll_{(int)(clock * 10):0000}"); }
         if (h.Pos.y < -6.2f) { log.AppendLine($"ERROR fell through the floor at {still}"); Finish(); return p; }
         if (g.state == Game.State.Clock) { kinds++; if (kinds == 20) Shoot("menu_clock_" + run); if (kinds == 30 && Save.Now.bolts > 0) { p.more = true; kinds = Save.Now.bolts > 1 ? 28 : 31; } if (kinds > 60) p.use = true; return p; }

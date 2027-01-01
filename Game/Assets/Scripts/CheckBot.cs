@@ -13,7 +13,7 @@ public partial class Bot
     /// True while the ordinary fight code should press the buttons.
     bool Check(float dt, out Pad p)
     {
-        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : part == 10 ? Trap() : part == 11 ? Jolts() : Photos(); scene++; }
+        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : part == 10 ? Trap() : part == 11 ? Jolts() : part == 12 ? Drums() : part == 13 ? Notes(g.hero) : part == 14 ? Frames() : part == 15 ? Posts() : part == 16 ? Words() : Photos(); scene++; }
         if ((limit += Time.deltaTime) > (part == 10 ? 1200 : 400)) { Is(false, $"part {part} scene {scene} came to an end", $"state {g.state}, hero at {g.hero.Pos}"); Close(); return false; }
         fighting = false; if (!script.MoveNext()) { Close(); return false; } p = script.Current; return fighting && g.state == Game.State.Play;
     }
@@ -198,6 +198,96 @@ public partial class Bot
             }
             if (round == 1) { foreach (var x in Wait(.7f)) yield return x; Shoot("ring_full"); h.coil = 30; yield return Press(b => b.p.jolt = true); foreach (var x in Wait(.1f)) yield return x; Shoot("ring_early"); Is(h.coil >= 30 && h.Dud > 0, "too early: nothing spent, the ring shakes", $"coil {h.coil}"); h.coil = 0; foreach (var x in Wait(4)) yield return x; Is(h.coil > 5, "the coil fills by itself", $"{h.coil:0.0} after 4 s"); h.coil = 100; }
             Is(h.coil >= 100, $"the coil fills again after jolt {round}", $"{hits} landed light hits and counters, {robots} polishers beaten on the way, {clock:0} s, coil {h.coil}");
+        }
+    }
+    void From(string n, Vector3 from, Vector3 to) { var c = g.rig.cam.transform; var a = c.position; var q = c.rotation; c.position = from; c.LookAt(to); Bare(n); c.SetPositionAndRotation(a, q); }
+    /// The hero on the floor at a place, looking at another one.
+    void Stand(Vector3 at, Vector3 to, float pitch = 8) { var d = to - at; float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; if (Physics.Raycast(at + Vector3.up * 1.5f, Vector3.down, out var hit, 5, 1 << 6)) at.y = hit.point.y + .04f; g.hero.Place(at, yaw); g.rig.yaw = yaw; g.rig.pitch = pitch; g.rig.Snap(); }
+    /// Pictures of the drummer's moves from the player's view, the side and above, then of the square's three groups.
+    IEnumerator<Pad> Drums()
+    {
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; Drummer q = null; foreach (var x in g.robots) { if (!q && x is Drummer y) q = y; } foreach (var x in Wait(14)) yield return x;
+        // The groups as the player meets them, still at their rounds
+        Save.Now.Add("first drummer"); Save.Now.Add("first courier");
+        foreach (var v in new (string n, Vector3 at, Vector3 to)[] { ("square_entrance", new Vector3(13.2f, 3.3f, 72.6f), new Vector3(1, 3.3f, 62)), ("square_crate", new Vector3(-11.6f, 3.3f, 62.6f), new Vector3(-15.3f, 3.3f, 61.7f)), ("square_bandstand", new Vector3(8.5f, 3.3f, 79), new Vector3(.9f, 4.3f, 75)), ("square_drummer", new Vector3(8, 3.3f, 61), new Vector3(-1.5f, 3.3f, 57.5f)), ("square_harbor_gate", new Vector3(-6.2f, 3.3f, 63.4f), new Vector3(-14, 3.3f, 60.6f)), ("square_way_back", new Vector3(-2, 3.3f, 53), new Vector3(-3, 3.3f, 45)) })
+        {
+            foreach (var x in g.robots) x.Return(); Stand(v.at, v.to); foreach (var x in Wait(.7f)) yield return x; Shoot(v.n); string near = ""; foreach (var x in g.robots) if (x.Pos.z > 41 && Vector3.Distance(x.Pos, h.Pos) < 22) near += $" {x.Called} {Vector3.Distance(x.Pos, h.Pos):0} m{(x.awake ? " awake" : "")},"; log.AppendLine($"     {v.n}:{near}"); if (v.n == "square_entrance") From("square_from_above", new Vector3(13, 11, 77), new Vector3(-2, 3.3f, 60));
+        }
+        // The crate and bolt without anybody in front of them
+        foreach (var x in g.robots) { x.Return(); x.gameObject.SetActive(false); } Spot cb = null; foreach (var s in g.spots) if (s.kind == "bolt" && s.transform.position.x < -10) cb = s; if (cb) { var c0 = cb.transform.position; Stand(c0 + new Vector3(4.5f, 0, -3), c0); foreach (var x in Wait(.6f)) yield return x; for (int i = 0; i < 3; i++) { From($"crate_{i}", c0 + Quaternion.Euler(0, 65 + i * 35, 0) * Vector3.forward * 2.8f + Vector3.up * 1.5f, c0 + Vector3.up * .45f); foreach (var x in Wait(.35f)) yield return x; } }
+        foreach (var x in g.robots) { x.gameObject.SetActive(x == q); x.Return(); x.gameObject.SetActive(x == q); } var home = q.Pos; var seen = new HashSet<string>();
+        Stand(home + new Vector3(0, 0, -14), home); foreach (var x in Wait(.5f)) yield return x; From("work_front", q.Pos + q.transform.forward * 2.9f + Vector3.up * 1.4f, q.Pos + Vector3.up * .95f); From("work_side", q.Pos + q.transform.right * 2.9f + Vector3.up * 1.4f, q.Pos + Vector3.up * .95f); From("work_back", q.Pos - q.transform.forward * 2.9f + Vector3.up * 1.4f, q.Pos + Vector3.up * .95f);
+        void Near(float d) { Stand(q.Pos + q.transform.forward * d, q.Pos, 12); } Near(4.4f); q.Wake(false); yield return Press(b => b.p.lockOn = !h.locked); float clock = 0;
+        bool All() { foreach (var k in new[] { "raised", "boom", "wave1", "wave2", "swing", "back" }) if (!seen.Contains(k)) return false; return true; }
+        while (clock < 90 && !All())
+        {
+            clock += Time.deltaTime; h.health = h.maxHealth; h.stamina = Traits.Stamina; if (q.Dead) break; var c = q.cur; if (!q.Attacking && Vector3.Distance(h.Pos, q.Pos) is var far && (far < 1.5f || far > 5.5f)) Near(clock % 20 < 10 ? 4.2f : 2);
+            string k = null; if (q.Attacking && c != null) k = c.name == "boom" ? q.t > 1.3f && q.t < 1.5f ? "raised" : q.t > c.impact && q.t < c.impact + .08f ? "boom" : q.t > c.impact + .25f && q.t < c.impact + .33f ? "wave1" : q.t > c.impact + .5f && q.t < c.impact + .58f ? "wave2" : null : q.t > c.active[0] + .05f && q.t < c.active[1] ? c.name : null;
+            if (k != null && seen.Add(k)) { var d = h.Pos - q.Pos; d.y = 0; d.Normalize(); var side = Vector3.Cross(Vector3.up, d); bool wide = k.StartsWith("wave") || k == "boom"; Shoot(k + "_player"); From(k + "_side", q.Pos + side * (wide ? 8 : 3.4f) + d * (wide ? 2 : .8f) + Vector3.up * (wide ? 3.2f : 1.5f), q.Pos + d * (wide ? 2 : .6f) + Vector3.up * (wide ? .4f : 1)); if (wide) From(k + "_above", q.Pos + Vector3.up * 13 + d * .5f - d * 3, q.Pos); }
+            yield return new Pad();
+        }
+        foreach (var k in new[] { "raised", "boom", "wave1", "wave2", "swing", "back" }) Is(seen.Contains(k), $"the drummer shows {k}"); foreach (var x in Wait(1.5f)) yield return x;
+        // Buckled, its bolt pulled, and broken
+        h.Rest(); q.Return(); Near(1.9f); q.Wake(false); foreach (var x in Wait(1.2f)) yield return x; Near(1.9f); q.Struck(1, 900, q.Pos + Vector3.up, true, "test"); foreach (var x in Wait(1.3f)) { h.health = h.maxHealth; yield return x; } Is(q.Loose, "the drummer buckles"); From("buckled", q.Pos + q.transform.forward * 2 + q.transform.right * 2.4f + Vector3.up * 1.3f, q.Pos + Vector3.up * .7f);
+        Near(1.7f); yield return new Pad(); Is(h.CanUnbolt, "its bolt can be pulled"); yield return Press(b => b.p.use = true);
+        for (int i = 0; i < 10; i++)
+        {
+            foreach (var x in Wait(.25f)) yield return x; var f = q.transform.forward; var r = q.transform.right; var chest = q.Bone("chest"); var hub = chest.position + chest.up * .30f + Vector3.ProjectOnPlane(f, chest.up).normalized * (Hub + .12f); var head = h.Along("weapon", .80f) - hub;
+            log.AppendLine($"     pull {h.t:0.00} s: hero {Vector3.Distance(h.Pos, q.Pos):0.00} m away; wrench head from the bolt: {Vector3.Dot(head, f) * 100:0} cm in front, {Vector3.Dot(head, r) * 100:0} cm to its right, {head.y * 100:0} cm above"); From($"pulled_{i}", q.Pos + r * 3.2f + f * .8f + Vector3.up * 1.4f, q.Pos + f * .5f + Vector3.up * .8f); if (i < 5) { From($"hub_{i}_side", hub + r * 1.5f + f * .25f + Vector3.up * .15f, hub + f * .2f); From($"hub_{i}_above", hub + Vector3.up * 1.6f + f * .5f + r * .02f, hub + f * .2f); }
+        } foreach (var x in Wait(1)) yield return x; From("pulled_lies", q.Pos + q.transform.right * 2.6f + q.transform.forward * 1.6f + Vector3.up * 1.9f, q.Pos + Vector3.up * .3f); Is(q.Pulled && q.Gone, "pulled, and it stays down");
+        h.Rest(); q.Return(); Near(1.9f); q.Wake(false); foreach (var x in Wait(1)) yield return x; q.Struck(9999, 0, q.Pos + Vector3.up, true, "test"); foreach (var x in Wait(.7f)) yield return x; From("falls", q.Pos + q.transform.right * 3 + Vector3.up * 1.4f, q.Pos + Vector3.up * .7f); foreach (var x in Wait(2)) yield return x; From("fallen", q.Pos + q.transform.right * 2.6f + q.transform.forward * 1.6f + Vector3.up * 1.9f, q.Pos + Vector3.up * .3f); Is(q.Gone, "broken, and it stays down");
+    }
+    const float Hub = .40f;
+    /// The ring with its key beside the longest subtitle, for both kinds of controls, and a hint in the middle of a fight.
+    IEnumerator<Pad> Words()
+    {
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; var h = g.hero; new[] { 2, 0, 1, 2 }.CopyTo(Traits.Fitted, 0); float clock = 0; while (clock < 20 && !Shown("Twenty-four")) { clock += Time.deltaTime; yield return new Pad(); } h.coil = 100; foreach (var x in Wait(.8f)) yield return x; Is(Shown("Twenty-four") && Shown("Jolt"), "subtitle and key label together"); Shoot("ring_keys");
+        for (int i = 0; i < 20; i++) yield return new Pad { usingPad = true }; Is(Shown("LT"), "the label names the controller's trigger"); Shoot("ring_controller"); foreach (var x in Wait(12)) yield return x;
+        Drummer q = null; foreach (var x in g.robots) if (!q && x is Drummer y) q = y; foreach (var x in g.robots) if (x.Pos.z < 50 || x.Pos.z > 64) x.gameObject.SetActive(false); Stand(q.Pos + q.transform.forward * 4.2f, q.Pos, 12); q.Wake(); yield return Press(b => b.p.lockOn = true); var seen = new HashSet<string>(); clock = 0;
+        while (clock < 20 && seen.Count < 2) { clock += Time.deltaTime; h.health = h.maxHealth; if (clock > .6f && seen.Add("start")) { Is(Shown("Three taps"), "the hint shows"); Shoot("hint_start"); } if (q.Attacking && q.cur.name == "boom" && q.t > q.cur.impact + .3f && seen.Add("wave")) { Shoot("hint_wave"); log.AppendLine($"     hint still there at the first wave: {Shown("Three taps")}, {clock:0.0} s after it woke"); } yield return new Pad(); }
+    }
+    /// Every note from 2, 5 and 10 m where the place allows it, unread, and once read.
+    IEnumerator<Pad> Notes(Hero h)
+    {
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(8)) yield return x; foreach (var x in g.robots) x.gameObject.SetActive(false);
+        foreach (var s in g.spots)
+        {
+            if (s.kind != "note" || !s.thing) continue; foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(true); h.Place(s.transform.position + Vector3.up * .05f, 0); foreach (var x in Wait(.2f)) yield return x; var at = s.thing.GetComponent<Renderer>().bounds.center; log.AppendLine($"     {s.title} at {at:0.0}, its spot at {s.transform.position:0.0}");
+            foreach (var (read, d) in new[] { (false, 2f), (false, 5f), (false, 9f), (true, 2f) })
+            {
+                s.read = read; bool found = false; int noFloor = 0, tight = 0, hidden = 0; foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(true); Physics.SyncTransforms(); for (int i = 0; i < 48 && !found; i++) { var p = at + Quaternion.Euler(0, i * 7.5f, 0) * Vector3.forward * d; if (!Physics.Raycast(p + Vector3.up * .4f, Vector3.down, out var hit, 3, 1 << 6)) { noFloor++; continue; } p.y = hit.point.y + .04f; if (Physics.CheckCapsule(p + Vector3.up * .45f, p + Vector3.up * 1.4f, .36f, 1 << 6)) { tight++; continue; } if (Physics.Linecast(p + Vector3.up * 1.6f, at + (p - at).normalized * .3f + Vector3.up * .2f, 1 << 6)) { hidden++; continue; } Stand(p, at, 10); var e = g.rig.cam.transform.position; if (Physics.Linecast(e, at + (e - at).normalized * .3f + Vector3.up * .1f, 1 << 6)) continue; found = true; }
+                string n = $"note_{s.title.Replace(" ", "_")}_{(read ? "read" : "new")}_{d:00}"; if (!found) { log.AppendLine($"     {n}: no free view (no floor {noFloor}, tight {tight}, hidden {hidden})"); continue; } g.rig.yaw += d < 3 ? 16 : d < 7 ? 9 : 5; g.rig.Snap(); foreach (var x in Wait(2)) yield return x; Shoot(n); if (!read) { foreach (var x in Wait(.25f)) yield return x; Shoot(n + "_b"); foreach (var x in Wait(.25f)) yield return x; Shoot(n + "_c"); } log.AppendLine($"     {n}: eye {Vector3.Distance(g.rig.cam.transform.position, at):0.0} m away");
+            }
+            s.read = false;
+            // From about 10 m: up to three different clear views
+            int views = 0; float lastDir = -99; for (int i = 0; i < 72 && views < 3; i++) foreach (float d in new[] { 8f, 7, 6 })
+            {
+                if (i * 5 - lastDir < 25) break; var p = at + Quaternion.Euler(0, i * 5, 0) * Vector3.forward * d; if (!Physics.Raycast(new Vector3(p.x, at.y + 1, p.z), Vector3.down, out var hit, 5, 1 << 6)) continue; p.y = hit.point.y + .04f; if (Physics.CheckCapsule(p + Vector3.up * .45f, p + Vector3.up * 1.4f, .36f, 1 << 6)) continue; Stand(p, at, 8); g.rig.yaw += 13; g.rig.Snap(); yield return new Pad(); var e = g.rig.cam.transform.position; float away = Vector3.Distance(e, at); if (away < 8.5f || away > 11.5f || Physics.Linecast(e, at + (e - at).normalized * .3f + Vector3.up * .1f, 1 << 6)) continue;
+                foreach (var x in Wait(1.5f)) yield return x; views++; lastDir = i * 5; string n = $"far_{s.title.Replace(" ", "_")}_{views}"; Shoot(n); foreach (var x in Wait(.25f)) yield return x; Shoot(n + "_b"); foreach (var x in Wait(.25f)) yield return x; Shoot(n + "_c"); log.AppendLine($"     {n}: eye {away:0.0} m away"); break;
+            }
+        }
+    }
+    /// Everybody in the square hunts a hero who can't be hurt, then loses them: nobody falls through, and all are back at their posts.
+    IEnumerator<Pad> Posts()
+    {
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; var at = new List<Vector3>(); foreach (var x in g.robots) { x.Return(); at.Add(x.Pos); } var low = new float[at.Count]; var far = new float[at.Count]; var up = new bool[at.Count]; for (int i = 0; i < low.Length; i++) low[i] = 99;
+        foreach (var to in new[] { new Vector3(4, 3.3f, 71), new Vector3(-6, 3.3f, 58), new Vector3(-2, 3.3f, 50), new Vector3(20, 3.3f, 56), new Vector3(8, 4.5f, 36.6f) })
+        {
+            Stand(to, new Vector3(0, 3.3f, 60)); float clock = 0; while (clock < 15) { clock += Time.deltaTime; h.health = h.maxHealth; for (int i = 0; i < at.Count; i++) { var x = g.robots[i]; low[i] = Mathf.Min(low[i], x.Pos.y - at[i].y); up[i] |= x.awake; var d = x.Pos - at[i]; d.y = 0; far[i] = Mathf.Max(far[i], d.magnitude); } yield return new Pad(); }
+        }
+        h.Rest(); Stand(new Vector3(0, .03f, 9.5f), new Vector3(0, 0, 20)); float away = 0; while (away < 40) { away += Time.deltaTime; h.health = h.maxHealth; yield return new Pad(); }
+        for (int i = 0; i < at.Count; i++) { var x = g.robots[i]; if (at[i].z < 34) continue; var d = x.Pos - at[i]; d.y = 0; Is(up[i] && low[i] > -1.3f && d.magnitude < 2 && !x.awake, $"{x.Called} {i} at {at[i]:0.0}", $"{(up[i] ? "woke" : "never woke")}, went up to {far[i]:0.0} m away, lowest {low[i]:0.00} m from its floor, at the end {d.magnitude:0.0} m from its post{(x.awake ? ", still awake" : "")}"); }
+    }
+    /// Cost of a frame in the square, with everybody at their rounds and with everybody awake.
+    IEnumerator<Pad> Frames()
+    {
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; var c = g.rig.cam.transform;
+        foreach (bool up in new[] { false, true })
+        {
+            foreach (var x in g.robots) x.Return(); Stand(up ? new Vector3(0, 3.3f, 63) : new Vector3(12, 3.3f, 79), new Vector3(-2, 3.3f, 57)); if (up) foreach (var x in g.robots) if (x.Pos.z > 41) x.Wake(false); var w = new System.Diagnostics.Stopwatch(); int n = 0; while (n < 260) { if (n == 60) w.Start(); n++; h.health = h.maxHealth; yield return new Pad(); } w.Stop();
+            int awake = 0; foreach (var x in g.robots) if (x.awake) awake++; log.AppendLine($"     {awake} awake: whole frames take {w.Elapsed.TotalMilliseconds / 200:0.00} ms on average");
+            var a = c.position; var q = c.rotation; for (int i = 0; i < g.viewNames.Length; i++) { if (!g.viewNames[i].StartsWith("sq_")) continue; c.position = g.viewFrom[i]; c.LookAt(g.viewTo[i]); g.world.Jump(); g.world.Tick(g.viewFrom[i] - Vector3.up, 0); log.Append($"     {awake} awake, {g.world.now.name} ({g.viewNames[i]}): "); Speed(); }
+            c.SetPositionAndRotation(a, q); g.world.Jump(); g.world.Tick(h.Pos, 0); log.Append($"     {awake} awake, player's view in the square: "); Speed();
         }
     }
     Vector3 Head => g.hero.Pos + Vector3.up * 1.55f;
