@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 /// Add -realtime to run on the real clock, the way a player gets it.
 /// Add -big for 2560x1440 pictures, and -nofeet to switch the foot lock off for a comparison.
 /// Add -bursts for 16 pictures over one whole slam, 16 over the three light swings, and 12 each of the moves in Series.
-/// Game.exe -batchmode -autotest careful|average|careless|block -runs 5 -out folder [-shots]
+/// Game.exe -batchmode -autotest careful|average|careless|block|show -runs 5 -out folder [-shots]
 public class Bot : MonoBehaviour
 {
     static string style, outDir; static int runs, run; static bool shots, live, bursts, big, loose; static readonly StringBuilder log = new StringBuilder(); static bool on, parsed;
@@ -33,7 +33,7 @@ public class Bot : MonoBehaviour
 
     public Pad Think(float dt)
     {
-        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) { Burst(); foreach (var q in Series) Serie(q); } Music(); FlaskCheck(); Drift(); LegCheck(); GuardCheck();
+        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) { Burst(); foreach (var q in Series) Serie(q); } Music(); FlaskCheck(); Drift(); LegCheck(); HoldCheck(); GuardCheck();
         var tip = m.Along("weapon", 1.35f).y; if (m.cur != null && m.cur.name == "slam" && m.t > 1.26f && m.t < 1.45f) minSlam = Mathf.Min(minSlam, tip);
         if (clock > 300 || g.state == Game.State.Won && clock > 0 && End(4) || g.state == Game.State.Lost && End(3)) { Finish(); return p; }
         if (g.state != Game.State.Play) return p;
@@ -48,6 +48,7 @@ public class Bot : MonoBehaviour
             float lead = plan == "roll" ? .12f : .11f; lead += (float)(r.NextDouble() - .5) * (style == "careful" ? .08f : .18f);
             if (inc <= lead) { handled = clock; if (plan == "roll") { p.roll = true; float s = m.cur.name == "sweep" ? -1 : 1; p.move = m.cur.name.StartsWith("charge") || m.cur.name == "slam" ? new Vector2(s, .2f) : m.cur.name == "stomp" ? new Vector2(0, -1) : new Vector2(s * .4f, 1); return p; } held = .45f; }
         }
+        if (style == "show" && !danger && !(held > 0)) return Show(d, dt);
         if (held > 0) { held -= dt; p.block = true; return p; }
         if (style != "careless" && h.health < 45 && h.flasks > 0 && (!m.Attacking || m.Recovering) && d > 2) { p.heal = frame % 20 == 0; p.move = new Vector2(0, -1); return p; }
         if (style == "average" && !m.Loose && clock % 14 > 11) { if (!danger) p.move = new Vector2(.2f, -1); return p; }      // backs off now and then, to draw a charge
@@ -57,6 +58,27 @@ public class Bot : MonoBehaviour
         else if ((open || style == "careless") && h.stamina > (style == "careless" ? 2 : 38) && decide <= 0) { if (m.Recovering && m.cur.name == "slam" && m.t < 1.6f && r.NextDouble() < .7 || m.Recovering && style == "average" && r.NextDouble() < .3) { p.heavy = true; } else p.light = true; decide = style == "careless" ? .3f : .36f + (float)r.NextDouble() * .2f; }
         p.heavyHeld = false; return p;
     }
+    // ---- style "show": goes through strafing with a change of direction, a backstep, the three light swings and a heavy one, over and over
+    float showT; bool strafing; int showAt;
+    Pad Show(float d, float dt)
+    {
+        var p = new Pad(); var h = g.hero; string n = h.cur != null ? h.cur.name : ""; showT += dt; strafing = false; void Next() { showT = 0; showAt = (showAt + 1) % 4; }
+        if (showAt == 0) { strafing = n == ""; p.move = new Vector2(showT < 1.1f ? -1 : 1, d > 4 ? .5f : 0); if (showT > 2.3f) Next(); }
+        else if (showAt == 1) { if (showT < .2f) return p; if (showT < .22f) p.roll = true; if (showT > .8f) Next(); }
+        else if (d > 2.3f && n == "") { p.move = new Vector2(0, 1); showT = 0; }
+        else if (showAt == 2) { p.light = frame % 6 == 0 && n != "light3"; if (n == "light3" && h.t > .9f || showT > 3) Next(); }
+        else { p.heavy = showT < .03f; p.heavyHeld = showT < .75f; if (showT > 2.2f) Next(); }
+        return p;
+    }
+
+    // ---- per move, every frame: how far the left hand is from the handle, and the lowest wrench end, hand and foot over the hero's floor
+    class Hold { public float hand, head = 9, butt = 9, palm = 9, foot = 9; public int n; } static readonly SortedDictionary<string, Hold> holds = new SortedDictionary<string, Hold>();
+    void HoldCheck()
+    {
+        var h = g.hero; if (clock < .7f || h.cur != null && h.t < .15f) return; string k = h.cur != null ? h.cur.name : h.locked ? "strafing" : "moving"; if (!holds.TryGetValue(k, out var o)) holds[k] = o = new Hold(); o.n++; float y = h.Pos.y; Vector3 a = h.Along("weapon", 0), b = h.Along("weapon", .86f), l = h.Bone("hand.L").position, r = h.Bone("hand.R").position;
+        o.hand = Mathf.Max(o.hand, Vector3.Cross(l - a, (b - a).normalized).magnitude); o.head = Mathf.Min(o.head, b.y - y); o.butt = Mathf.Min(o.butt, h.Along("weapon", -.25f).y - y); o.palm = Mathf.Min(o.palm, Mathf.Min(l.y, r.y) - y); o.foot = Mathf.Min(o.foot, Mathf.Min(h.Bone("foot.L").position.y, h.Bone("foot.R").position.y) - y);
+    }
+
     float endT; bool End(float s) => (endT += Time.deltaTime) > s;
 
     void Watch()
@@ -71,15 +93,16 @@ public class Bot : MonoBehaviour
     // ---- movement: 16 pictures over one uncut move, started over whenever it is cut short
     static bool slamDone, swingDone; int slamN, swingN; float slamT, swingT; bool third;
     // ---- twelve pictures each of these moves, from the side (burst_) and from the fight camera (fight_); it sprints to the Mason every second fight
-    class Row { public string name; public float every, t; public int n; }
+    class Row { public string name; public float every, t; public int n, all = 12; }
     static readonly HashSet<string> pictured = new HashSet<string>(); bool sprinting;
-    readonly Row[] Series = { new Row { name = "roll", every = .066f }, new Row { name = "run", every = .06f }, new Row { name = "sprint", every = .05f }, new Row { name = "counter", every = .082f }, new Row { name = "heal", every = .115f }, new Row { name = "walk", every = .11f } }; Vector3 heroWas, masonWas; float heroV, masonV; int vFrame = -1;
+    readonly Row[] Series = { new Row { name = "roll", every = .066f }, new Row { name = "run", every = .06f }, new Row { name = "sprint", every = .05f }, new Row { name = "counter", every = .082f }, new Row { name = "heal", every = .115f }, new Row { name = "walk", every = .11f },
+        new Row { name = "strafe", every = .11f, all = 20 }, new Row { name = "chain", every = .12f, all = 18 }, new Row { name = "heavy", every = .12f, all = 18 }, new Row { name = "backstep", every = .034f }, new Row { name = "block_hit", every = .028f }, new Row { name = "guard_break", every = .08f }, new Row { name = "hit", every = .04f }, new Row { name = "knockdown", every = .135f }, new Row { name = "death", every = .2f } }; Vector3 heroWas, masonWas; float heroV, masonV; int vFrame = -1;
     void Serie(Row q)
     {
         var h = g.hero; var m = g.mason; if (vFrame != frame) { vFrame = frame; float d = Mathf.Max(.001f, Time.deltaTime); heroV = Vector3.Distance(h.Pos, heroWas) / d; masonV = Vector3.Distance(m.Pos, masonWas) / d; heroWas = h.Pos; masonWas = m.Pos; }
-        if (pictured.Contains(q.name)) return; string n = h.cur != null ? h.cur.name : ""; bool on = q.name == "roll" ? n == "roll" : q.name == "heal" || q.name == "counter" ? n == q.name : q.name == "run" ? n == "" && !sprinting && heroV > 3 && heroV < 12 : q.name == "sprint" ? n == "" && sprinting && heroV > 5 : g.state == Game.State.Play && m.cur == null && masonV > .5f && masonV < 5;
-        if (!on) { if (q.n >= (q.name == "walk" ? 8 : 10)) { pictured.Add(q.name); Note(q.name + " pictured, " + q.n); } q.n = 0; return; } if (q.n == 0) q.t = clock;
-        if (clock >= q.t + q.n * q.every) { Actor a = q.name == "walk" ? m : (Actor)h; float s = a is Hero ? 1 : 1.9f; Shoot($"fight_{q.name}_{q.n:00}"); Side(a, s); Shoot($"burst_{q.name}_{q.n:00}"); g.rig.cam.transform.SetPositionAndRotation(camAt, camTurn); if (++q.n == 12) { pictured.Add(q.name); Note(q.name + " pictured"); } }
+        if (pictured.Contains(q.name)) return; string n = h.cur != null ? h.cur.name : ""; bool on = q.name == "roll" ? n == "roll" : q.name == "strafe" ? n == "" && strafing : q.name == "chain" ? n.StartsWith("light") && (q.n > 0 || n == "light1" && h.t < .05f) : q.name == "heavy" ? n.StartsWith("heavy") && (q.n > 0 || n == "heavy_charge" && h.t < .05f) : q.name != "run" && q.name != "sprint" && q.name != "walk" ? n == q.name : q.name == "run" ? n == "" && !sprinting && heroV > 3 && heroV < 12 : q.name == "sprint" ? n == "" && sprinting && heroV > 5 : g.state == Game.State.Play && m.cur == null && masonV > .5f && masonV < 5;
+        if (!on) { if (q.n >= (q.name == "walk" ? 8 : q.name == "chain" ? 15 : q.all * 5 / 6)) { pictured.Add(q.name); Note(q.name + " pictured, " + q.n); } q.n = 0; return; } if (q.n == 0) q.t = clock;
+        if (clock >= q.t + q.n * q.every) { Actor a = q.name == "walk" ? m : (Actor)h; float s = a is Hero ? 1 : 1.9f; Shoot($"fight_{q.name}_{q.n:00}"); Side(a, s); Shoot($"burst_{q.name}_{q.n:00}"); g.rig.cam.transform.SetPositionAndRotation(camAt, camTurn); if (++q.n == q.all) { pictured.Add(q.name); Note(q.name + " pictured"); } }
     }
     Vector3 camAt; Quaternion camTurn;
     void Side(Actor a, float s) { var c = g.rig.cam.transform; camAt = c.position; camTurn = c.rotation; var look = a.Pos + Vector3.up * .85f * s; var r = a.transform.right; if (Vector3.Dot(-a.Pos, r) < 0) r = -r; c.position = a.Pos + (r + a.transform.forward * .35f).normalized * 3.1f * s + Vector3.up * 1.15f * s; c.LookAt(look); }
@@ -128,6 +151,7 @@ public class Bot : MonoBehaviour
 
     // ---- legs, every frame after everything has moved them: share of frames with something odd
     class Legs { public Actor a; public Transform[] t; public Vector3[] ball = new Vector3[2], was = new Vector3[2]; public float[] low = { 9, 9 }, slid = new float[2]; public float size, len; public int frames, crossed, back, buried, hover, stretched; public int jumps; public float topJump, drift, topPop; public int moves, pops, lifted; public Clip clip; public BeforeFeet pre; public Vector3[] off = new Vector3[2]; }
+    static readonly SortedDictionary<string, int> odds = new SortedDictionary<string, int>(); static void Odd(string k) { odds.TryGetValue(k, out int n); odds[k] = n + 1; }
     Legs[] legs; int odd, popLines, trace;
     void LegCheck()
     {
@@ -140,16 +164,16 @@ public class Bot : MonoBehaviour
         {
             for (int i = 0; i < 2; i++) { l.ball[i] = l.t[i * 3 + 2].position + l.t[i * 3 + 2].up * l.len; if (clock < .7f) l.low[i] = Mathf.Min(l.low[i], l.ball[i].y - l.a.Pos.y); }
             if (shots && run == 0 && l.a is Hero && l.a.cur != null && (l.a.cur.name == "light3" || l.a.cur.name == "counter") && trace++ < 160) log.AppendLine($"   trace {l.a.cur.name} {clock:0.00} low {l.low[0] * 100:0.0} {l.low[1] * 100:0.0}, L h {(l.ball[0].y - l.a.Pos.y) * 100:0.0} at {l.ball[0].x * 100:0} {l.ball[0].z * 100:0}, R h {(l.ball[1].y - l.a.Pos.y) * 100:0.0} at {l.ball[1].x * 100:0} {l.ball[1].z * 100:0}");
-            string who = l.a is Hero ? "hero" : "mason"; bool swung = l.a.cur != null && l.a.cur.active.Length == 2;
+            string who = l.a is Hero ? "hero" : "mason", doing = l.a.cur != null ? l.a.cur.name + (l.a.t < .12f ? " start" : "") : "move"; bool swung = l.a.cur != null && l.a.cur.active.Length == 2;
             if (l.a.cur != l.clip) { if (l.clip != null && l.clip.active.Length == 2) { l.drift += l.slid[0] + l.slid[1]; l.moves += 2; } l.clip = l.a.cur; l.slid[0] = l.slid[1] = 0; }
             if (clock > .7f && !l.a.FeetFree)
             {
                 l.frames++; var f = l.a.transform.forward; var right = l.a.transform.right; string bad = null; float h0 = l.ball[0].y - l.a.Pos.y - l.low[0], h1 = l.ball[1].y - l.a.Pos.y - l.low[1];
-                if (Vector3.Dot(l.ball[1] - l.ball[0], right) < -.06f * l.size) { l.crossed++; bad = "crossed"; } if (h0 > .07f * l.size && h1 > .07f * l.size) { l.hover++; bad = "hover"; } if (Mathf.Min(h0, h1) < -.04f * l.size) { l.buried++; bad = "buried"; }
+                if (Vector3.Dot(l.ball[1] - l.ball[0], right) < -.06f * l.size) { l.crossed++; bad = "crossed"; } if (h0 > .07f * l.size && h1 > .07f * l.size) { l.hover++; bad = "hover"; if (l.a is Hero) Odd("both up in " + doing); } if (Mathf.Min(h0, h1) < -.04f * l.size) { l.buried++; bad = "buried"; if (l.a is Hero) Odd("buried in " + doing); }
                 for (int i = 0; i < 2; i++)
                 {
                     Vector3 h = l.t[i * 3].position, k = l.t[i * 3 + 1].position, a = l.t[i * 3 + 2].position; float u = (k - h).magnitude, v = (a - k).magnitude, c = (a - h).magnitude; var line = Vector3.Lerp(h, a, u / (u + v)); if (Vector3.Dot(k - line, f) < -.05f * l.size) { l.back++; bad = "back"; } if (c > (u + v) * .9992f) l.stretched++;
-                    var d = l.ball[i] - l.was[i]; if (d.magnitude > .16f * l.size) { l.jumps++; bad = "jump"; } l.topJump = Mathf.Max(l.topJump, d.magnitude); float y = l.ball[i].y - l.a.Pos.y - l.low[i]; d.y = 0; if (swung && y < .015f * l.size) l.slid[i] += d.magnitude;
+                    var d = l.ball[i] - l.was[i]; if (d.magnitude > .16f * l.size) { l.jumps++; bad = "jump"; if (l.a is Hero) Odd("foot over 16 cm a frame in " + doing); } l.topJump = Mathf.Max(l.topJump, d.magnitude); float y = l.ball[i].y - l.a.Pos.y - l.low[i]; d.y = 0; if (swung && y < .015f * l.size) l.slid[i] += d.magnitude;
                 }
                 // What the foot lock adds to the animation, and how suddenly that changes
                 for (int i = 0; i < 2; i++)
@@ -194,7 +218,7 @@ public class Bot : MonoBehaviour
     {
         if (done) return; done = true; var h = g.hero; var m = g.mason; var hits = new StringBuilder(); for (int i = 0; i < Mason.Names.Length; i++) if (m.landed[i] > 0) hits.Append($"{Mason.Names[i]} {m.landed[i]} ");
         log.AppendLine($"run {run} {style}: {(g.state == Game.State.Won ? "WON" : g.state == Game.State.Lost ? "LOST" : "TIMEOUT")} after {g.time:0.0}s, hero {h.health:0}, mason {m.health:0}, phase {m.phase}, hits taken {h.hitsTaken} ({hits.ToString().Trim()}), perfect blocks {h.parries}, counters {h.counters}, rolls {h.rolls}, landed {h.lightsLanded} light {h.heaviesLanded} heavy, flasks left {h.flasks}, lowest slam head height {minSlam:0.00}, hero y {h.Pos.y:0.00}, mason y {m.Pos.y:0.00}"); foreach (var e in events) log.AppendLine("   " + e); foreach (var d in drift) { float sum = 0, top = 0; foreach (var x in d.Value) { sum += x; top = Mathf.Max(top, x); } log.AppendLine($"   standing foot drift, {d.Key}: average {sum / d.Value.Count:0} cm, most {top:0} cm, {d.Value.Count} feet"); }
-        if (legs != null) log.Append(LegLines()); log.AppendLine($"   next attack after a broken guard: {gaps.Count} times, {gaps.FindAll(x => x < 1).Count} within 1 s; all fights so far {allGaps.Count}, {allGaps.FindAll(x => x < 1).Count} within 1 s, soonest {(allGaps.Count > 0 ? Mathf.Min(allGaps.ToArray()) : 0):0.00} s"); log.AppendLine($"   bottle found {(bool)bottle}, shown {bottleShown} frames, {bottleWrong} of them while not drinking"); if (shots && run == 0) Speed();
+        if (legs != null) log.Append(LegLines()); foreach (var k in odds) log.AppendLine($"   so far {k.Key}: {k.Value}"); foreach (var k in holds) log.AppendLine($"   hold {k.Key}: {k.Value.n} frames, left hand off the handle line {k.Value.hand * 100:0} cm, lowest over the floor in cm: head {k.Value.head * 100:0}, butt {k.Value.butt * 100:0}, palms {k.Value.palm * 100:0}, ankles {k.Value.foot * 100:0}"); log.AppendLine($"   next attack after a broken guard: {gaps.Count} times, {gaps.FindAll(x => x < 1).Count} within 1 s; all fights so far {allGaps.Count}, {allGaps.FindAll(x => x < 1).Count} within 1 s, soonest {(allGaps.Count > 0 ? Mathf.Min(allGaps.ToArray()) : 0):0.00} s"); log.AppendLine($"   bottle found {(bool)bottle}, shown {bottleShown} frames, {bottleWrong} of them while not drinking"); if (shots && run == 0) Speed();
         File.WriteAllText(Path.Combine(outDir, style + ".txt"), log.ToString()); run++; if (run >= runs) { Application.Quit(0); return; } SceneManager.LoadScene(0);
     }
 }
