@@ -45,7 +45,7 @@ public static class Traits
 public class Save
 {
     public const int Version = 2;
-    public int version = Version, place, bolts, falls, pile; public float px, py, pz, seconds; public int[] fitted = new int[Traits.Count]; public string[] done = { };
+    public int version = Version, place, bolts, falls, pile; public bool woman; public float px, py, pz, seconds; public int[] fitted = new int[Traits.Count]; public string[] done = { };
     public static Save Now = new Save(); public static bool OnDisk = true;         // the test bot keeps it in memory
     public static string Folder;      // the test bot sets its own
     static string File => System.IO.Path.Combine(Folder ?? Application.persistentDataPath, "save.json");

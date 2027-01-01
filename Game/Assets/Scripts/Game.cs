@@ -20,7 +20,7 @@ public class Game : MonoBehaviour
     /// Puts everything in place for one of the two ways to play.
     void Enter(Mode m)
     {
-        mode = m; story = m == Mode.Story; Canister.Clear(); opening = -1; coming = 0; lost = Pile.Put(lost, Vector3.zero, 0); hud.Caption("", 0); if (mason.Gone) { mason.Up(); gate.position = gateShut; } hero.foe = rig.foe = mason; hero.locked = false; lab.SetActive(story); if (!story) { Traits.Fitted = new int[Traits.Count]; world.Tick(hero.Pos, 0); hero.Rest(); hero.Place(new Vector3(0, .03f, -8.9f), 0); rig.yaw = 0; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0); Sound.Mood("dread"); return; }
+        mode = m; story = m == Mode.Story; hero.Be(Save.Now.woman); Canister.Clear(); opening = -1; coming = 0; lost = Pile.Put(lost, Vector3.zero, 0); hud.Caption("", 0); if (mason.Gone) { mason.Up(); gate.position = gateShut; } hero.foe = rig.foe = mason; hero.locked = false; lab.SetActive(story); if (!story) { Traits.Fitted = new int[Traits.Count]; world.Tick(hero.Pos, 0); hero.Rest(); hero.Place(new Vector3(0, .03f, -8.9f), 0); rig.yaw = 0; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0); Sound.Mood("dread"); return; }
         Traits.Fitted = Save.Now.fitted; var at = Save.Now.place == 0 ? Of("wake") : Of("clock", Save.Now.place == 2 ? "Tram stop" : "Canteen"); if (Save.Now.Has("Mason")) { mason.Down(); gate.position = gateShut + Vector3.up * 6.1f; } float yaw = at.transform.eulerAngles.y; hero.Place(at.transform.position + Vector3.up * .03f, yaw); hero.Rest(); rig.yaw = yaw + (at.kind == "clock" ? 30 : 0); rig.pitch = 12; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0);
         foreach (var s in spots) { s.read = Save.Now.Has("read " + s.title); s.done = (s.kind == "hatch" || s.kind == "bolt") && Save.Now.Has(s.title); if (s.thing && s.kind != "note") s.thing.SetActive(!s.done); if (s.kind == "radio" && !s.voice) s.voice = Sound.Radio(s.transform); } if (Save.Now.pile > 0) lost = Pile.Put(lost, new Vector3(Save.Now.px, Save.Now.py, Save.Now.pz), Save.Now.pile); Sound.Mood("lab");
     }
@@ -145,11 +145,24 @@ public class Game : MonoBehaviour
     {
         var l = new System.Collections.Generic.List<Menu.Row>(); var n = Save.Now; bool has = Save.Exists; int levels = 0; foreach (int f in n.fitted) levels += f;
         if (has) l.Add(new Menu.Row { label = "Continue", hint = $"{(n.place == 2 ? "Tram stop" : n.place == 1 ? "Canteen" : "Home")}, {(int)n.seconds / 60} min played, level {levels + 1}, {n.bolts} bolts", act = () => { Enter(Mode.Story); Stats.Journey("continue", this); Go(); } });
-        l.Add(new Menu.Row { label = has ? "New game" : "Begin", hint = has ? "From the start, without your levels" : "Under City Hall, 2069", act = () => { if (!has) { Fresh(); return; } menu.Open(new Menu.Page { title = "New game", text = "This starts the story over. Your levels, your bolts and your place in the city are gone.", rows = new[] { new Menu.Row { label = "Keep my game", act = menu.Back }, new Menu.Row { label = "Start over", act = Fresh } } }); } });
+        l.Add(new Menu.Row { label = has ? "New game" : "Begin", hint = has ? "From the start, without your levels" : "Under City Hall, 2069", act = () => { if (!has) { menu.Open(WhoPage()); return; } menu.Open(new Menu.Page { title = "New game", text = "This starts the story over. Your levels, your bolts and your place in the city are gone.", rows = new[] { new Menu.Row { label = "Keep my game", act = menu.Back }, new Menu.Row { label = "Start over", act = () => menu.Open(WhoPage()) } } }); } });
         l.Add(new Menu.Row { label = "Straight to the Mason", hint = "The fight on its own, without levels", act = () => { Enter(Mode.Fight); Go(); } }); l.Add(new Menu.Row { label = "Settings", hint = "Sound, picture, camera and controls", act = () => menu.Open(Settings()) }); l.Add(new Menu.Row { label = "Credits", act = () => menu.Open(Credits()) }); l.Add(new Menu.Row { label = "Quit", hint = "Back to the desktop", act = Application.Quit });
         return new Menu.Page { title = "Boltwatch", rows = l.ToArray(), veil = .12f };
     }
-    void Fresh() { Save.Keep(); Save.Fresh(); Save.Write(); Enter(Mode.Story); opening = 0; Stats.Journey("start", this); Go(); }
+    /// The choice before a new game, with the hero standing at home beside it.
+    const string Who = "Who goes up?"; bool woman; Light mirror;
+    Menu.Page WhoPage()
+    {
+        void See(bool w) { woman = w; hero.Be(w); } Menu.Row One(string n, bool w) => new Menu.Row { label = n, hint = "Only the look and the voice differ. You can change it any time in the settings.", on = () => See(w), act = () => { See(w); Fresh(); } };
+        See(true); return new Menu.Page { title = Who, rows = new[] { One("Woman", true), One("Man", false), new Menu.Row { label = "Back", act = menu.Back } }, veil = .06f };
+    }
+    void Mirror(float dt)
+    {
+        var at = Of("wake").transform; var f = at.forward; if (!mirror) { mirror = new GameObject("mirror light").AddComponent<Light>(); mirror.type = LightType.Point; mirror.color = new Color(1, .86f, .68f); mirror.intensity = 2.6f; mirror.range = 6; }
+        mirror.enabled = true; hero.Place(at.position + Vector3.up * .03f, at.eulerAngles.y - 14); var eye = at.position + f * 3.1f + Vector3.up * 1.25f; mirror.transform.position = at.position + f * 2 + at.right * 1.1f + Vector3.up * 2.1f; rig.Portrait(eye, Quaternion.LookRotation(-f) * Quaternion.Euler(3, -15, 0)); world.Tick(hero.Pos, dt);
+    }
+
+    void Fresh() { Save.Keep(); Save.Fresh(); Save.Now.woman = woman; Save.Write(); Enter(Mode.Story); opening = 0; Stats.Journey("start", this); Go(); }
     void Go() { menu.Hide(); Mouse(false); state = State.Play; since = 0; Pad.Eat(); }
     Menu.Page PausePage()
     {
@@ -159,7 +172,7 @@ public class Game : MonoBehaviour
     }
     static Menu.Row Slide(string label, string hint, System.Func<float> get, System.Action<float> set, float lo, float hi, float step, System.Func<float, string> says) => new Menu.Row { label = label, hint = hint, value = () => says(get()), bar = () => Mathf.InverseLerp(lo, hi, get()), step = d => set(Mathf.Round(get() / step + d) * step), set = k => set(Mathf.Round(Mathf.Lerp(lo, hi, k) / step) * step) };
     static Menu.Row Turn(string label, string hint, System.Func<bool> get, System.Action<bool> set) => new Menu.Row { label = label, hint = hint, value = () => get() ? "On" : "Off", step = d => set(!get()) };
-    Menu.Page Settings() => new Menu.Page { title = "Settings", rows = new[] { new Menu.Row { label = "Sound", act = () => menu.Open(SoundPage()) }, new Menu.Row { label = "Picture", act = () => menu.Open(PicturePage()) }, new Menu.Row { label = "Camera and controls", act = () => menu.Open(CameraPage()) }, new Menu.Row { label = "Show the controls", act = () => menu.Open(Keys()) }, new Menu.Row { label = "Back", act = menu.Back } } };
+    Menu.Page Settings() => new Menu.Page { title = "Settings", rows = new[] { new Menu.Row { label = "Sound", act = () => menu.Open(SoundPage()) }, new Menu.Row { label = "Picture", act = () => menu.Open(PicturePage()) }, new Menu.Row { label = "Camera and controls", act = () => menu.Open(CameraPage()) }, new Menu.Row { label = "Show the controls", act = () => menu.Open(Keys()) }, new Menu.Row { label = "Hero", hint = "Only the look and the voice differ", value = () => Save.Now.woman ? "Woman" : "Man", step = d => { Save.Now.woman = !Save.Now.woman; hero.Be(Save.Now.woman); if (Save.Exists) Save.Write(); } }, new Menu.Row { label = "Back", act = menu.Back } } };
     Menu.Page SoundPage() => new Menu.Page { title = "Sound", rows = new[] { Slide("Volume", "", () => Options.Master, v => Options.Master = v, 0, 1, .05f, Options.Percent), Slide("Music", "", () => Options.Music, v => Options.Music = v, 0, 1, .05f, Options.Percent), Slide("Effects", "", () => Options.Effects, v => Options.Effects = v, 0, 1, .05f, Options.Percent), new Menu.Row { label = "Put back as it was", hint = "The sound settings the game comes with", act = () => Options.Defaults("volume", "music", "effects") }, new Menu.Row { label = "Back", act = menu.Back } } };
     Menu.Page PicturePage()
     {
@@ -171,19 +184,20 @@ public class Game : MonoBehaviour
     }
     Menu.Page CameraPage() => new Menu.Page { title = "Camera and controls", rows = new[] { Slide("Field of view", "", () => Options.Fov, v => Options.Fov = v, 48, 80, 1, v => Mathf.RoundToInt(v) + ""), Slide("Camera distance", "In the game: mouse wheel, or up and down on the D-pad", () => Options.Zoom, v => Options.Zoom = v, Options.Nearest, Options.Farthest, .05f, Options.Percent), Slide("Mouse speed", "", () => Options.MouseSpeed, v => Options.MouseSpeed = v, .2f, 3, .1f, Options.Times), Slide("Stick speed", "", () => Options.StickSpeed, v => Options.StickSpeed = v, .4f, 2, .1f, Options.Times), Turn("Invert up and down", "Push up to look down", () => Options.InvertY, v => Options.InvertY = v), Slide("Camera shake", "", () => Options.Shake, v => Options.Shake = v, 0, 1, .1f, Options.Percent), Turn("Button hints", "Reminders such as \"Lock on\" and \"Drink a tonic\"", () => Options.Hints, v => Options.Hints = v), new Menu.Row { label = "Put back as it was", act = () => Options.Defaults("fov", "zoom", "mouse", "stick", "invert", "shake", "hints") }, new Menu.Row { label = "Back", act = menu.Back } } };
     Menu.Page Keys() => new Menu.Page { title = "Controls", text = Controls(), rows = new[] { new Menu.Row { label = "Back", act = menu.Back } } };
-    Menu.Page Credits() => new Menu.Page { title = "Credits", text = "<color=#8FC9B6>A game by</color>  Miguel\n\n<color=#8FC9B6>Code, models, animation, writing and sound made with</color>\nClaude by Anthropic\n\n<color=#8FC9B6>Some of the hero's movement</color>\nHuman Melee Animations and Human Basic Motions\nby Kevin Iglesias\n\n<color=#8FC9B6>Lettering</color>  Jersey 15 by The Soft Type Project Authors\n<color=#8FC9B6>Code review</color>  Codex by OpenAI\n<color=#8FC9B6>Engine</color>  Unity", rows = new[] { new Menu.Row { label = "Back", act = menu.Back } } };
+    Menu.Page Credits() => new Menu.Page { title = "Credits", text = "<color=#8FC9B6>A game by</color>  Miguel\n\n<color=#8FC9B6>Code, models, animation, writing and sound made with</color>\nClaude by Anthropic\n\n<color=#8FC9B6>Some of the hero's movement</color>\nHuman Melee Animations and Human Basic Motions\nby Kevin Iglesias\n\n<color=#8FC9B6>Lettering</color>  Jersey 15 by The Soft Type Project Authors\n<color=#8FC9B6>Code review and the heroes' first drawings</color>  Codex by OpenAI\n<color=#8FC9B6>Engine</color>  Unity", rows = new[] { new Menu.Row { label = "Back", act = menu.Back } } };
     void Mouse(bool free) { if (bot) { Cursor.lockState = CursorLockMode.None; return; } Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
 
     /// Behind the title: the city, as the hero has never seen it.
     System.Collections.Generic.List<Renderer> aside;
     void Scenery(float dt)
     {
+        if (menu.Title == Who) { Mirror(dt); return; } if (mirror) mirror.enabled = false;
         int i = System.Array.IndexOf(viewNames, "sq_title"); if (i < 0) i = 0; if (!lab.activeSelf) lab.SetActive(true);
         // Nobody sweeps right in front of the lens
         if (aside == null) { aside = new System.Collections.Generic.List<Renderer>(); foreach (var p in robots) if (Vector3.Distance(p.Pos, viewFrom[i]) < 9) foreach (var r in p.GetComponentsInChildren<Renderer>(true)) if (r.enabled) { r.enabled = false; aside.Add(r); } }
         rig.Drift(viewFrom[i], viewTo[i], since); world.Tick(viewFrom[i] - Vector3.up, dt);
     }
-    void Return() { if (aside == null) return; foreach (var r in aside) if (r) r.enabled = true; aside = null; }
+    void Return() { if (mirror) mirror.enabled = false; if (aside == null) return; foreach (var r in aside) if (r) r.enabled = true; aside = null; }
 
     // ---- the first minute: three lines while the player already walks
     float opening = -1; static readonly string[] Opening = { "Boltwatch, 2069. The lab under City Hall.", "Twenty-four years of borrowed light, old books and stories about the sky.", "Tonight someone goes up to look for it." };

@@ -19,8 +19,9 @@ public class Hero : Actor
     public bool Unbolting => act == Act.Unbolt; public bool Drinking => act == Act.Heal && !healed; public bool CounterReady => counterT > 0;
     /// Where its feet are taking it, for anything that has to aim ahead.
     public Vector3 Going => act == Act.Move ? cc.velocity : Vector3.zero; public bool Swinging => act == Act.Attack && freeze <= 0 && cur.Hot(t);
-    /// Which of the two heroes' voices is heard.
-    public static string Voice = "a";
+    /// The two heroes share every movement, the wrench and the tonic. Only the body and the voice differ.
+    public static string Voice = "a"; bool woman; readonly List<Renderer> men = new List<Renderer>(), women = new List<Renderer>();
+    public void Be(bool w) { woman = w; Voice = w ? "b" : "a"; foreach (var r in men) r.enabled = !w; foreach (var r in women) r.enabled = w; }
     /// A swing that meets a canister sends it back.
     public void Batted(Vector3 at) { counters++; freeze = .09f; Charge(15); rig.Shake(.25f); rig.Punch(3); Sound.At("parry", at, .9f, 1.2f); FX.Sparks(at, 16); }
     public void Shove(Vector3 v) { if (!Dead) push = v; }
@@ -37,11 +38,12 @@ public class Hero : Actor
         // Drawn last and marked, so the part of the hero behind the Mason can show through as a quiet outline
         foreach (var r in anim.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
-            if (r.name == "Flask") { flask = r; flask.enabled = false; continue; }
+            if (r.name == "Flask") { flask = r; flask.enabled = false; continue; } var whose = r.name == "Man" ? men : r.name == "Woman" ? women : null; whose?.Add(r);
             foreach (var m in r.materials) { m.renderQueue = 2460; m.SetFloat("_Mark", 7); }
             var c = new GameObject("behind").AddComponent<SkinnedMeshRenderer>(); c.transform.SetParent(r.transform, false); c.sharedMesh = r.sharedMesh; c.bones = r.bones; c.rootBone = r.rootBone; c.updateWhenOffscreen = true; c.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var all = new Material[r.sharedMaterials.Length]; for (int i = 0; i < all.Length; i++) all[i] = FX.Behind; c.sharedMaterials = all;
+            var all = new Material[r.sharedMaterials.Length]; for (int i = 0; i < all.Length; i++) all[i] = FX.Behind; c.sharedMaterials = all; whose?.Add(c);
         }
+        Be(woman);
     }
 
     public void Tick(float dt)

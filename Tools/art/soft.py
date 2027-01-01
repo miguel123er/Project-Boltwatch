@@ -1,7 +1,7 @@
 """Lists what is drawn but not solid. Rays at knee and chest height, from every place the hero can stand, go out to the sides; where a drawn thing stops one well before a collider does, the hero would walk into it.
-Plants, cloth, decals, cables and things too low to matter don't count. Run: python soft.py lab|square"""
+Plants, cloth, decals, cables and things too low to matter don't count. Run: python soft.py lab|square [ground.txt]"""
 import sys, numpy as np
-which = sys.argv[1]; sys.argv = sys.argv[:1]
+which = sys.argv[1]; WALK = sys.argv[2] if len(sys.argv) > 2 else None; sys.argv = sys.argv[:1]
 if which == 'lab':
     import lab as Q; from lab import *
 else:
@@ -42,6 +42,8 @@ for r in Q.info['rooms']:
                         if v[0] is None: continue
                         c = K.ray_cast(e, d, v[3] + .05); m = K.find_nearest(v[0])
                         if c[0] is None and m[3] > .18: q = ROT.T @ np.array(v[0]); found.setdefault(tuple(np.round(q * 2).astype(int)), []).append((q, hgt))
+if WALK:      # only what a hero can really get to (ground.txt from check part 21)
+    at = np.loadtxt(WALK); found = {k: v for k, v in found.items() if (np.hypot(at[:, 0] - v[0][0][0], at[:, 1] - v[0][0][1]) + 2 * np.maximum(0, abs(at[:, 2] + .7 - v[0][0][2]) - 1) < 1.5).any()}
 print('places', n, 'spots drawn but not solid', len(found))
 from collections import defaultdict
 G = defaultdict(list); [G[(k[0] // 2, k[1] // 2)].extend(v) for k, v in found.items()]

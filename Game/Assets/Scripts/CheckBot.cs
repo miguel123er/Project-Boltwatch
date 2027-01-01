@@ -37,8 +37,9 @@ public partial class Bot
     /// Walks down the menu to a row and presses it, the way a player does.
     IEnumerable<Pad> Pick(string label)
     {
-        for (int i = 0; i < 14 && g.menu.Picked != label; i++) { yield return Press(b => b.p.nav = Vector2.down); yield return new Pad(); } bool found = g.menu.Picked == label; if (!found) Is(false, $"\"{label}\" is in the menu", $"{g.menu.Title}, {g.menu.Picked}"); yield return Press(b => b.p.ok = true); yield return new Pad();
+        for (int i = 0; i < 14 && g.menu.Picked != label; i++) { yield return Press(b => b.p.nav = Vector2.down); yield return new Pad(); } bool found = g.menu.Picked == label; if (!found) Is(false, $"\"{label}\" is in the menu", $"{g.menu.Title}, {g.menu.Picked}"); yield return Press(b => b.p.ok = true); yield return new Pad(); if (g.menu.Title == "Who goes up?") { for (int i = 0; i < 20; i++) yield return new Pad(); if (chosen++ == 0) Shoot("who_woman"); yield return Press(b => b.p.nav = Vector2.down); for (int i = 0; i < 20; i++) yield return new Pad(); if (chosen == 1) Shoot("who_man"); if (chosen % 2 == 1) { yield return Press(b => b.p.nav = Vector2.up); yield return new Pad(); } yield return Press(b => b.p.ok = true); yield return new Pad(); }
     }
+    static int chosen;
     /// Through every page of the settings, with a picture of each, and every value moved and put back.
     IEnumerable<Pad> Tour()
     {

@@ -47,6 +47,9 @@ public class Rig : MonoBehaviour
         var side = Vector3.Cross(Vector3.up, (look - eye).normalized); transform.position = eye + side * (Mathf.Sin(time * .07f) * 1.5f) + Vector3.up * (Mathf.Sin(time * .11f) * .18f); transform.LookAt(look + side * (Mathf.Sin(time * .05f) * .8f)); cam.fieldOfView = 52; Eye = transform.position; Ahead = transform.forward; ready = false; Shader.SetGlobalVector("_HeroAt", Vector4.zero);
     }
 
+    /// A still picture of someone.
+    public void Portrait(Vector3 eye, Quaternion look) { transform.SetPositionAndRotation(eye, look); cam.fieldOfView = 40; Eye = eye; Ahead = transform.forward; ready = false; Shader.SetGlobalVector("_HeroAt", Vector4.zero); }
+
     const float Inside = 11.35f;
     /// How far the camera can go from a point before it meets the wall.
     static float Room(Vector3 p, Vector3 dir) { float a = dir.x * dir.x + dir.z * dir.z, b = p.x * dir.x + p.z * dir.z, c = p.x * p.x + p.z * p.z - Inside * Inside; return a < .0001f ? 99 : c > 0 ? .6f : (-b + Mathf.Sqrt(b * b - a * c)) / a; }

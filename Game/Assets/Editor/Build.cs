@@ -41,10 +41,10 @@ public static class Build
         s.ApplyModifiedPropertiesWithoutUndo(); GraphicsSettings.defaultRenderPipeline = rp; for (int i = 0; i < QualitySettings.names.Length; i++) { QualitySettings.SetQualityLevel(i, false); QualitySettings.renderPipeline = rp; }
     }
 
-    static readonly Dictionary<string, Color> Plain = new Dictionary<string, Color> { { "pupil", new Color(.03f, .028f, .026f) }, { "wood", new Color(.20f, .165f, .125f) }, { "eye", new Color(.03f, .10f, .05f) }, { "core", new Color(.16f, .03f, .03f) }, { "lamp", new Color(.62f, .68f, .62f) }, { "lamp_warm", new Color(.70f, .55f, .36f) }, { "lamp_dead", new Color(.17f, .19f, .17f) }, { "col", Color.magenta }, { "eyewhite", new Color(.75f, .74f, .70f) }, { "mouth", new Color(.44f, .29f, .27f) } };
+    static readonly Dictionary<string, Color> Plain = new Dictionary<string, Color> { { "pupil", new Color(.03f, .028f, .026f) }, { "wood", new Color(.20f, .165f, .125f) }, { "eye", new Color(.03f, .10f, .05f) }, { "core", new Color(.16f, .03f, .03f) }, { "lamp", new Color(.62f, .68f, .62f) }, { "lamp_warm", new Color(.70f, .55f, .36f) }, { "lamp_dead", new Color(.17f, .19f, .17f) }, { "col", Color.magenta }, { "eyewhite", new Color(.75f, .74f, .70f) }, { "mouth", new Color(.44f, .29f, .27f) }, { "hero_iris", new Color(.45f, .31f, .19f) }, { "hero_lip", new Color(.60f, .39f, .31f) }, { "hero_lash", new Color(.15f, .11f, .09f) } };
 
     // Character paints that carry baked contact shadow
-    static readonly HashSet<string> Skin = new HashSet<string> { "enamel", "enamel_small", "patina", "steel", "steel_rust", "limestone_plain", "rust", "cloth_coat", "cloth_trousers", "leather", "skin", "hair", "rag", "post_red", "parade_ochre", "drumskin", "paper", "moss" };
+    static readonly HashSet<string> Skin = new HashSet<string> { "enamel", "enamel_small", "patina", "steel", "steel_rust", "limestone_plain", "rust", "cloth_coat", "cloth_trousers", "leather", "skin", "hair", "rag", "post_red", "parade_ochre", "drumskin", "paper", "moss", "hero_coat", "hero_canvas", "hero_leather", "hero_strap", "hero_patch", "hero_metal", "hero_scarf", "hero_skin", "hero_hair" };
 
     static Dictionary<string, Material> Materials()
     {

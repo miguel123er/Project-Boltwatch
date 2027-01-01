@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /// The menus: pages of rows over a darkened picture, for keyboard, mouse and controller.
 public class Menu : MonoBehaviour
 {
-    public class Row { public string label, hint = ""; public Action act; public Func<string> value; public Action<int> step; public Func<float> bar; public Action<float> set; }
+    public class Row { public string label, hint = ""; public Action act, on; public Func<string> value; public Action<int> step; public Func<float> bar; public Action<float> set; }
     public class Page { public string title, text = ""; public Row[] rows; public int pick; public float veil = .38f; }
 
     readonly List<Page> open = new List<Page>(); Action shut; RectTransform root, panel, knob; Image veil, mark; Text title, text, hint, keys, version; readonly List<Line> lines = new List<Line>(); class Line { public RectTransform box; public Text label, value; public Image back, fill; }
@@ -49,7 +49,7 @@ public class Menu : MonoBehaviour
         var dir = Mathf.Abs(nav.y) >= Mathf.Abs(nav.x) ? new Vector2(0, nav.y > .5f ? 1 : nav.y < -.5f ? -1 : 0) : new Vector2(nav.x > .5f ? 1 : nav.x < -.5f ? -1 : 0, 0); if (dir != held) { held = dir; fresh = dir != Vector2.zero; again = .36f; } else if (dir != Vector2.zero && (again -= dt) < 0) { fresh = true; again = dir.x != 0 ? .05f : .11f; }
         if (fresh && dir.y != 0) page.pick = (page.pick + (dir.y > 0 ? n - 1 : 1)) % n;
         int over = -1; if (!pad.usingPad) for (int i = 0; i < n; i++) if (RectTransformUtility.RectangleContainsScreenPoint(lines[i].box, pad.point, null)) over = i;
-        if (over >= 0 && (pad.moved || pad.click) && !dragging) page.pick = over; if (page.pick != was) Sound.Ui("step", .16f, 1.7f); var row = page.rows[page.pick];
+        if (over >= 0 && (pad.moved || pad.click) && !dragging) page.pick = over; if (page.pick != was) { Sound.Ui("step", .16f, 1.7f); page.rows[page.pick].on?.Invoke(); } var row = page.rows[page.pick];
         if (pad.click && over >= 0 && row.set != null && At(lines[over], pad.point) > -.06f) dragging = true; if (!pad.hold) { if (dragging) { Options.Write(); Sound.Ui("clank", .12f, 2); } dragging = false; }
         if (dragging) row.set(Mathf.Clamp01(At(lines[page.pick], pad.point))); else if (fresh && dir.x != 0 && row.step != null) { row.step((int)dir.x); Sound.Ui("clank", .12f, 2); }
         if (shown > .15f) { if (pad.ok || pad.click && over >= 0 && !dragging) { if (row.act != null) { Sound.Ui("clank", .22f, 1.2f); row.act(); return; } if (row.step != null && row.set == null) { row.step(1); Sound.Ui("clank", .12f, 2); } } else if (pad.back) { Back(); return; } }
