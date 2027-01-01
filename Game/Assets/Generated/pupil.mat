@@ -32,6 +32,7 @@ Material:
     - _Baked: 0
     - _Cull: 2
     - _Cutoff: 0
+    - _Mark: 0
     - _Solid: 0
     m_Colors:
     - _Color: {r: 0.03, g: 0.028, b: 0.026, a: 1}

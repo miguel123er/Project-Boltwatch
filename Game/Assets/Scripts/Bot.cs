@@ -7,10 +7,11 @@ using UnityEngine.SceneManagement;
 
 /// Plays the fight by itself for silent tests. Only runs when the game is started with -autotest.
 /// Add -realtime to run on the real clock, the way a player gets it.
+/// Add -bursts for 16 pictures over one whole slam and 16 over the three light swings.
 /// Game.exe -batchmode -autotest careful|average|careless|block -runs 5 -out folder [-shots]
 public class Bot : MonoBehaviour
 {
-    static string style, outDir; static int runs, run; static bool shots, live; static readonly StringBuilder log = new StringBuilder(); static bool on, parsed;
+    static string style, outDir; static int runs, run; static bool shots, live, bursts; static readonly StringBuilder log = new StringBuilder(); static bool on, parsed;
     Game g; float react, decide, clock, shotT, held, handled = -9; string plan = ""; Clip seen; System.Random r; int frame, errors; readonly List<string> events = new List<string>(); RenderTexture rt; HashSet<string> taken = new HashSet<string>(); float minSlam = 9, maxGap;
 
     public static string Style => on ? "bot " + style : null;
@@ -19,7 +20,7 @@ public class Bot : MonoBehaviour
     {
         if (!parsed)
         {
-            parsed = true; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-autotest"); on = i >= 0; if (!on) return; style = a[i + 1]; runs = Arg(a, "-runs", 3); outDir = Text(a, "-out", "."); shots = Array.IndexOf(a, "-shots") >= 0; live = Array.IndexOf(a, "-realtime") >= 0; Directory.CreateDirectory(outDir);
+            parsed = true; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-autotest"); on = i >= 0; if (!on) return; style = a[i + 1]; runs = Arg(a, "-runs", 3); outDir = Text(a, "-out", "."); shots = Array.IndexOf(a, "-shots") >= 0; live = Array.IndexOf(a, "-realtime") >= 0; bursts = Array.IndexOf(a, "-bursts") >= 0; Directory.CreateDirectory(outDir);
             Stats.Folder = outDir; Sound.Mute = true; Application.logMessageReceived += (m, s, t) => { if (t == LogType.Error || t == LogType.Exception) log.AppendLine("ERROR " + m + " " + s); };
         }
         if (!on) return; if (!live) Time.captureDeltaTime = 1f / 60; else Application.targetFrameRate = 60; var b = game.gameObject.AddComponent<Bot>(); b.g = game; b.r = new System.Random(run * 77 + 5); game.mason.Seed(run * 31 + 7); UnityEngine.Random.InitState(run + 1); game.bot = b; b.react = style == "careful" ? .24f : style == "block" ? .15f : .34f;
@@ -31,7 +32,7 @@ public class Bot : MonoBehaviour
 
     public Pad Think(float dt)
     {
-        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch();
+        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) Burst(); Music(); Feet();
         var tip = m.Along("weapon", 1.35f).y; if (m.cur != null && m.cur.name == "slam" && m.t > 1.26f && m.t < 1.45f) minSlam = Mathf.Min(minSlam, tip);
         if (clock > 300 || g.state == Game.State.Won && clock > 0 && End(4) || g.state == Game.State.Lost && End(3)) { Finish(); return p; }
         if (g.state != Game.State.Play) return p;
@@ -66,6 +67,45 @@ public class Bot : MonoBehaviour
         if (g.state == Game.State.Lost && endT > 2.9f) key = "zz_lost"; if (g.state == Game.State.Won && endT > 3.5f) key = "zz_won"; if (key != null && taken.Add(key)) Shoot(key + "_" + run);
     }
 
+    // ---- movement: 16 pictures over one uncut move, started over whenever it is cut short
+    static bool slamDone, swingDone; int slamN, swingN; float slamT, swingT; bool third;
+    void Burst()
+    {
+        var m = g.mason; var h = g.hero;
+        if (!slamDone)
+        {
+            bool on = m.cur != null && m.cur.name == "slam"; if (!on || m.t < slamT) slamN = 0; slamT = on ? m.t : 0;
+            if (on && m.t >= slamN * m.cur.Free / 16) { Shoot($"burst_slam_{slamN:00}"); if (++slamN == 16) { slamDone = true; Note("slam pictured"); } }
+        }
+        if (!swingDone)
+        {
+            string n = h.cur != null ? h.cur.name : ""; if (swingN == 0) { if (n != "light1" || h.t > .03f) return; swingT = clock; third = false; } else if (n == "light3") third = true; else if (third ? n != "" : n != "light1" && n != "light2") { swingN = 0; return; }
+            if (clock >= swingT + swingN * .13f) { Shoot($"burst_swings_{swingN:00}"); if (++swingN == 16) { if (third) { swingDone = true; Note("swings pictured"); } else swingN = 0; } }
+        }
+    }
+
+    // ---- how far a foot that stands on the floor drifts during each move, in centimetres
+    class Foot { public Actor a; public Transform t; public Vector3 was; public float low = 9, slid; public Clip clip; }
+    Foot[] feet; readonly SortedDictionary<string, List<float>> drift = new SortedDictionary<string, List<float>>();
+    void Feet()
+    {
+        if (feet == null) { var l = new List<Foot>(); foreach (var a in new Actor[] { g.hero, g.mason }) foreach (var n in new[] { "foot.L", "foot.R" }) l.Add(new Foot { a = a, t = a.Bone(n), was = a.Bone(n).position }); feet = l.ToArray(); return; }
+        foreach (var f in feet)
+        {
+            var p = f.t.position; if (clock < .7f) f.low = Mathf.Min(f.low, p.y); float flat = f.a is Hero ? .012f : .03f;
+            if (f.a.cur != f.clip) { if (f.clip != null && f.clip.active.Length == 2) { var k = (f.a is Hero ? "hero " : "mason ") + f.clip.name; if (!drift.TryGetValue(k, out var d)) drift[k] = d = new List<float>(); d.Add(f.slid * 100); } f.clip = f.a.cur; f.slid = 0; }
+            if (p.y < f.low + flat && f.was.y < f.low + flat) { var v = p - f.was; v.y = 0; f.slid += v.magnitude; } f.was = p;
+        }
+    }
+
+    // ---- once per fight: are both fight layers loaded and on the same sample?
+    bool heard; float heardAt = -1;
+    void Music()
+    {
+        if (heard || !g.mason.awake) return; if (heardAt < 0) heardAt = Time.realtimeSinceStartup; if (Time.realtimeSinceStartup < heardAt + .6f) return; heard = true; var s = "music:";
+        foreach (var a in g.sound.GetComponentsInChildren<AudioSource>()) if (a.name != "voice") s += $" {a.name} {(a.clip ? a.clip.loadState.ToString() : "MISSING")} playing {a.isPlaying} at {a.timeSamples};"; events.Add(s);
+    }
+
     void Shoot(string n)
     {
         if (!rt) rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32); var c = g.rig.cam; var canvas = g.hud.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = c; canvas.planeDistance = .5f; c.targetTexture = rt; Canvas.ForceUpdateCanvases(); c.Render(); c.targetTexture = null; canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -83,7 +123,7 @@ public class Bot : MonoBehaviour
     void Finish()
     {
         if (done) return; done = true; var h = g.hero; var m = g.mason; var hits = new StringBuilder(); for (int i = 0; i < Mason.Names.Length; i++) if (m.landed[i] > 0) hits.Append($"{Mason.Names[i]} {m.landed[i]} ");
-        log.AppendLine($"run {run} {style}: {(g.state == Game.State.Won ? "WON" : g.state == Game.State.Lost ? "LOST" : "TIMEOUT")} after {g.time:0.0}s, hero {h.health:0}, mason {m.health:0}, phase {m.phase}, hits taken {h.hitsTaken} ({hits.ToString().Trim()}), perfect blocks {h.parries}, counters {h.counters}, rolls {h.rolls}, landed {h.lightsLanded} light {h.heaviesLanded} heavy, flasks left {h.flasks}, lowest slam head height {minSlam:0.00}, hero y {h.Pos.y:0.00}, mason y {m.Pos.y:0.00}"); foreach (var e in events) log.AppendLine("   " + e);
+        log.AppendLine($"run {run} {style}: {(g.state == Game.State.Won ? "WON" : g.state == Game.State.Lost ? "LOST" : "TIMEOUT")} after {g.time:0.0}s, hero {h.health:0}, mason {m.health:0}, phase {m.phase}, hits taken {h.hitsTaken} ({hits.ToString().Trim()}), perfect blocks {h.parries}, counters {h.counters}, rolls {h.rolls}, landed {h.lightsLanded} light {h.heaviesLanded} heavy, flasks left {h.flasks}, lowest slam head height {minSlam:0.00}, hero y {h.Pos.y:0.00}, mason y {m.Pos.y:0.00}"); foreach (var e in events) log.AppendLine("   " + e); foreach (var d in drift) { float sum = 0, top = 0; foreach (var x in d.Value) { sum += x; top = Mathf.Max(top, x); } log.AppendLine($"   standing foot drift, {d.Key}: average {sum / d.Value.Count:0} cm, most {top:0} cm, {d.Value.Count} feet"); }
         if (shots && run == 0) Speed();
         File.WriteAllText(Path.Combine(outDir, style + ".txt"), log.ToString()); run++; if (run >= runs) { Application.Quit(0); return; } SceneManager.LoadScene(0);
     }
