@@ -13,7 +13,7 @@ public partial class Bot
     /// True while the ordinary fight code should press the buttons.
     bool Check(float dt, out Pad p)
     {
-        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : Photos(); scene++; }
+        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : Photos(); scene++; }
         if ((limit += Time.deltaTime) > 400) { Is(false, $"part {part} scene {scene} came to an end", $"state {g.state}, hero at {g.hero.Pos}"); Close(); return false; }
         fighting = false; if (!script.MoveNext()) { Close(); return false; } p = script.Current; return fighting && g.state == Game.State.Play;
     }
@@ -136,6 +136,34 @@ public partial class Bot
         // The clock says why it won't open while a robot is after the hero
         Calm(); var c = Spot1("clock"); Small near = null; foreach (var x in g.robots) if (!near || Vector3.Distance(x.Pos, c.transform.position) < Vector3.Distance(near.Pos, c.transform.position)) near = x; foreach (float d in new[] { 1.0f, .7f, 1.3f }) if (Put(c.transform.position, d)) break; near.Wake(); bool busy = false; for (float t = 0; t < 15 && !busy; t += Time.deltaTime) { g.hero.health = g.hero.maxHealth; yield return new Pad(); busy = Shown("Not while a robot"); } foreach (var x in Wait(.2f)) yield return x; Shoot("clock_busy"); Is(busy, "the clock says why it stays shut", $"robot {Vector3.Distance(near.Pos, g.hero.Pos):0.0} m away, near {(g.Near ? g.Near.kind : "nothing")}");
     }
+
+    /// Part 9: stands the hero with the back, then the side, against walls, then lets him push into them, and turns the camera a full circle at three heights. No wall may come between his head and the camera.
+    IEnumerator<Pad> Walls()
+    {
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; foreach (var x in g.robots) x.gameObject.SetActive(false); float wide = g.hero.GetComponent<CharacterController>().radius;
+        foreach (var (name, from, dir) in new[] { ("shop_58", new Vector3(21, 3.35f, 58.3f), Vector3.right), ("shop_56", new Vector3(21, 3.35f, 56.5f), Vector3.right), ("gallery", new Vector3(0, -5.35f, -43), Vector3.right), ("gallery_w", new Vector3(0, -5.35f, -47), Vector3.left), ("corridor", new Vector3(-7.5f, -5.35f, -53.95f), Vector3.forward), ("home", new Vector3(-14.4f, -5.35f, -54.5f), Vector3.back), ("home_w", new Vector3(-14.4f, -5.35f, -54.5f), Vector3.left) })
+        {
+            if (!Physics.Raycast(from + Vector3.up, dir, out var wall, 12, 1 << 6)) { Is(false, $"a wall at {name}"); continue; } var n = wall.normal; n.y = 0; n.Normalize(); var at = wall.point + n * (wide + .01f); at.y = from.y;
+            foreach (var how in new[] { "back", "side", "push" })
+            {
+                int looks = 0, shut = 0, clip = 0; float leap = 0, leapYaw = 0, leapPitch = 0, leapFrom = 0, leapTo = 0, near = 99, nearYaw = 0, nearPitch = 0; string first = ""; int leaps = 0; float face = Mathf.Atan2(n.x, n.z) * Mathf.Rad2Deg + (how == "side" ? 90 : 0);
+                foreach (float pitch in new[] { 10f, -20, 40 })
+                {
+                    g.hero.Place(at, face); g.rig.yaw = face; g.rig.pitch = pitch; g.rig.Snap(); for (int i = 0; i < 40; i++) yield return Lean(how, n, 0); var eye = Rig.Eye; float away = Vector3.Distance(eye, Head);
+                    for (int i = 0; i < 120; i++)
+                    {
+                        yield return Lean(how, n, 3); g.rig.pitch = pitch; looks++; var e = Rig.Eye; float d = Vector3.Distance(e, Head), j = Vector3.Distance(e, eye); if (j > .5f) leaps++; if (j > leap) { leap = j; leapYaw = g.rig.yaw; leapPitch = pitch; leapFrom = away; leapTo = d; } if (d < near) { near = d; nearYaw = g.rig.yaw; nearPitch = pitch; }
+                        if (Physics.CheckSphere(e, g.rig.cam.nearClipPlane, 1 << 6)) clip++; if (Physics.Linecast(Head, e, out var hit, 1 << 6)) { shut++; if (first == "") { first = $"{hit.collider.name} at yaw {g.rig.yaw % 360:0}, pitch {pitch}, camera {e}"; Shoot($"wall_{name}_{how}_behind"); } } eye = e; away = d;
+                    }
+                }
+                Is(shut == 0, $"{name} {how}: no wall between head and camera", $"{shut} of {looks} looks, hero at {g.hero.Pos}{(first == "" ? "" : ", first " + first)}"); Is(leap <= .5f, $"{name} {how}: no jump", $"largest {leap:0.00} m in a frame at yaw {leapYaw % 360:0}, pitch {leapPitch}, from {leapFrom:0.00} to {leapTo:0.00} m away, {leaps} over 0.5 m"); log.AppendLine($"     nearest {near:0.00} m from the head, at yaw {nearYaw % 360:0}, pitch {nearPitch}; {clip} looks with a wall inside the near plane's reach");
+                g.hero.Place(at, face); g.rig.yaw = nearYaw; g.rig.pitch = nearPitch; for (int i = 0; i < 40; i++) yield return Lean(how, n, 0); Shoot($"wall_{name}_{how}_near");
+            }
+        }
+    }
+    Vector3 Head => g.hero.Pos + Vector3.up * 1.55f;
+    /// Stands still, or walks into the wall, while the camera turns.
+    Pad Lean(string how, Vector3 n, float turn) { var p = new Pad { look = new Vector2(turn, 0) }; if (how == "push") { var l = Quaternion.Inverse(Quaternion.Euler(0, g.rig.yaw, 0)) * -n; p.move = new Vector2(l.x, l.z); } return p; }
 
     bool Shown(string t) { foreach (var x in g.hud.GetComponentsInChildren<UnityEngine.UI.Text>()) if (x.text.Contains(t) && x.isActiveAndEnabled && x.color.a > .2f) return true; return false; }
     /// Started with -save and a folder that can't be written.
