@@ -13,6 +13,7 @@ V, F, C, D = [], [], [], []
 for o in list(bpy.data.objects):
     if o.type != 'MESH' or o.name.startswith(('Lid', 'Decals', 'Growth', 'Water', 'PROP_')): continue
     M = o.matrix_world
+    if o.name.startswith('COL_cam'): continue      # only stops the camera
     if o.name.startswith('COL_'): b = len(C); C.extend([M @ v.co for v in o.data.vertices]); D.extend([[i + b for i in p.vertices] for p in o.data.polygons]); continue
     mats = [m.name if m else '' for m in o.data.materials]; b = len(V); V.extend([M @ v.co for v in o.data.vertices]); F.extend([[i + b for i in p.vertices] for p in o.data.polygons if not mats[p.material_index].startswith(SOFT)])
 T_, K = BVHTree.FromPolygons(V, F), BVHTree.FromPolygons(C, D); up = Vector((0, 0, 1)); found = {}

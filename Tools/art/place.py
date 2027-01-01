@@ -8,7 +8,7 @@ else:
 import props as PP
 reset(); [material(n, emit=e) for n, e in (('lamp', (.75, .95, .88)), ('lamp_warm', (1, .70, .36)))]; Q.build(); hull = []
 for o in bpy.data.objects:
-    if not o.name.startswith('COL_'): continue
+    if not o.name.startswith('COL_') or o.name.startswith('COL_cam'): continue
     M = o.matrix_world; P = np.array([list(M @ v.co) for v in o.data.vertices]) @ ROT; N = []
     c = P.mean(0)
     for f in o.data.polygons:

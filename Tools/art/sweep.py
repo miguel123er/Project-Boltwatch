@@ -64,7 +64,7 @@ while len(front):
         z, g = floor(q, STEP + .3); rise = z - q[:, 2]; g &= rise < STEP; q[:, 2] = z; q = q[g]
         if len(q): nxt.append(q[free(q)])
     front = np.concatenate(nxt) if nxt else np.empty((0, 3))
-ground = np.concatenate(ground); print(len(ground), 'places to stand')
+ground = np.concatenate(ground); print(len(ground), 'places to stand'); np.savetxt('/tmp/ground.txt', ground, '%.2f')
 def room_of(p): d = np.maximum(0, np.maximum(LO[None] - p[:, None], p[:, None] - HI[None])); return (d ** 2).sum(2).argmin(1)
 take = {}; r = room_of(ground + up)
 for p, i in zip(ground, r): w = 3 if name[i] in AIRY else 1.6; take.setdefault((i, round(p[0] / w), round(p[1] / w), round(p[2] / 1.5)), p)
