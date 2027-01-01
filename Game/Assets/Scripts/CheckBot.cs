@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+/// The test bot's check of everything around the fights: falling and coming back, saving, Continue, New game, bolts, the jolt, the clock and winning.
+/// Game.exe -batchmode -autotest check -part 1 -out folder, then parts 2, 3 and 4 with the same folder. Part 5 only takes pictures. The save goes into that folder, never to the player's own.
+public partial class Bot
+{
+    public static bool Checks => on && style == "check"; static int part = 1, scene; IEnumerator<Pad> script; bool fighting; float limit; static int bad;
+    string SaveText => File.Exists(Path.Combine(outDir, "save.json")) ? File.ReadAllText(Path.Combine(outDir, "save.json")) : "";
+
+    /// True while the ordinary fight code should press the buttons.
+    bool Check(float dt, out Pad p)
+    {
+        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : Photos(); scene++; }
+        if ((limit += Time.deltaTime) > 400) { Is(false, $"part {part} scene {scene} came to an end", $"state {g.state}, hero at {g.hero.Pos}"); Close(); return false; }
+        fighting = false; if (!script.MoveNext()) { Close(); return false; } p = script.Current; return fighting && g.state == Game.State.Play;
+    }
+    void Close() { if (done) return; done = true; log.AppendLine($"part {part}: {bad} failed"); File.WriteAllText(Path.Combine(outDir, $"check_{part}.txt"), log.ToString()); Application.Quit(0); }
+    void Is(bool ok, string what, string but = "") { if (!ok) bad++; log.AppendLine($"{(ok ? "ok  " : "FAIL")} {what}{(but == "" ? "" : ": " + but)}"); }
+    static IEnumerable<Pad> Wait(float s) { for (float t = 0; t < s; t += Time.deltaTime) yield return new Pad(); }
+    static Pad Press(Action<PadBox> a) { var b = new PadBox(); a(b); return b.p; } class PadBox { public Pad p; }
+
+    /// Puts the hero on a free bit of floor near something, looking at it.
+    bool Put(Vector3 at, float dist)
+    {
+        for (int i = 0; i < 24; i++)
+        {
+            var d = Quaternion.Euler(0, i * 15 + 180, 0) * Vector3.forward; var p = at + d * dist; if (!Physics.Raycast(new Vector3(p.x, at.y + 1.2f, p.z), Vector3.down, out var hit, 3, 1 << 6) || Mathf.Abs(hit.point.y - at.y) > 1.3f && at.y < -2) continue;
+            p.y = hit.point.y + .04f; if (at.y < -2 && p.y > -5.1f || Physics.CheckCapsule(p + Vector3.up * .45f, p + Vector3.up * 1.4f, .36f, 1 << 6)) continue; g.hero.Place(p, Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg); g.rig.yaw = Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg; g.rig.pitch = 10; g.rig.Snap(); return true;
+        }
+        return false;
+    }
+    Spot Spot1(string kind, string title = null) { foreach (var s in g.spots) if (s.kind == kind && (title == null || s.title == title)) return s; return null; }
+    int Asleep { get { int n = 0; foreach (var x in g.polishers) if (!x.awake && !x.Ending && x.health >= x.maxHealth && x.isActiveAndEnabled) n++; return n; } }
+    void Calm() { foreach (var x in g.polishers) x.Return(); }
+
+    /// Takes a city bolt the way a player does.
+    IEnumerable<Pad> Take(Spot s)
+    {
+        int had = Save.Now.bolts; Calm(); bool put = false; foreach (float d in new[] { .5f, .9f, 1.2f, 1.5f }) if (!put) put = Put(s.transform.position, d); foreach (var x in Wait(.3f)) yield return x; Shoot("bolt_" + s.title); bool seen = s.thing.activeInHierarchy, near = g.Near == s; yield return Press(b => b.p.use = true); foreach (var x in Wait(.3f)) yield return x;
+        Is(put && seen && near && s.done && Save.Now.bolts == had + 1 && !s.thing.activeSelf && SaveText.Contains(s.title), $"{s.title} can be seen, reached, taken and is saved", $"stood {put}, visible {seen}, offered {near}, bolts {had} to {Save.Now.bolts}");
+    }
+    IEnumerable<Pad> Clock()
+    {
+        var c = Spot1("clock"); foreach (var x in Wait(.2f)) yield return x; foreach (float d in new[] { 1.0f, .7f, 1.3f }) if (Put(c.transform.position, d)) break; foreach (var x in Wait(.3f)) yield return x; for (int i = 0; i < 40 && g.Near != c; i++) yield return new Pad(); yield return Press(b => b.p.use = true); foreach (var x in Wait(.5f)) yield return x;
+        Is(g.state == Game.State.Clock, "the punch clock opens", $"state {g.state}, near {(g.Near ? g.Near.kind : "nothing")}");
+    }
+
+    IEnumerator<Pad> First()
+    {
+        var h = g.hero; var m = g.mason; if (scene == 1)
+        {
+            foreach (var x in Wait(1)) yield return x; Is(g.state == Game.State.Title && g.TitleText().Contains("Begin") && SaveText == "", "title without a save offers Begin", g.TitleText().Split('\n')[0]); yield return Press(b => b.p.roll = true); foreach (var x in Wait(1.5f)) yield return x;
+            Is(g.state == Game.State.Play && SaveText != "" && h.Pos.z < -50 && h.health == 100, "Begin starts in the cradle room", $"{g.state} at {h.Pos}"); int voices = Spot1("radio").GetComponents<AudioSource>().Length; Is(voices == 1, "one radio plays", voices + " sources");
+            // Fall to a polisher by standing still
+            Put(g.polishers[0].Pos, 1.8f); while (g.state == Game.State.Play) yield return new Pad(); Is(g.state == Game.State.Lost && Save.Now.falls == 1, "a polisher can kill the hero, one fall counted", $"{g.state}, falls {Save.Now.falls}"); foreach (var x in Wait(2.2f)) yield return x; Shoot("fell_lab"); foreach (var x in Wait(.5f)) yield return x; yield return Press(b => b.p.any = true); while (true) yield return new Pad();
+        }
+        if (scene == 2)
+        {
+            foreach (var x in Wait(.5f)) yield return x; Is(g.state == Game.State.Play && !h.Dead && h.health == 100 && h.flasks == 3 && h.Pos.x < -11 && Asleep == 4 && Save.Now.falls == 1, "back in the cradle room after the fall", $"{g.state}, health {h.health}, at {h.Pos}, {Asleep} polishers at work, falls {Save.Now.falls}");
+            var hatch = Spot1("hatch"); h.Place(hatch.transform.position - hatch.transform.forward * .3f + Vector3.up * .04f, hatch.transform.eulerAngles.y); g.rig.yaw = hatch.transform.eulerAngles.y; foreach (var x in Wait(.3f)) yield return x; Is(g.Near == hatch, "the hatch is offered"); yield return Press(b => b.p.use = true); foreach (var x in Wait(5)) yield return x; Is(hatch.done && !h.Busy && SaveText.Contains(hatch.title), "the hatch opens and the hero is free again", $"done {hatch.done}, busy {h.Busy}");
+            foreach (var s in g.spots) if (s.kind == "bolt") foreach (var x in Take(s)) yield return x;
+            foreach (var s in g.spots) if (s.kind == "note") { Calm(); foreach (float d in new[] { .8f, 1.2f, 1.6f }) if (Put(new Vector3(s.transform.position.x, -5.4f, s.transform.position.z), d)) { for (int i = 0; i < 15; i++) yield return new Pad(); if (g.Near == s) break; } Is(g.Near == s, $"note \"{s.title}\" can be reached", $"from {h.Pos}"); yield return Press(b => b.p.use = true); foreach (var x in Wait(.3f)) yield return x; Shoot("read_" + s.title.Replace(" ", "_")); yield return Press(b => b.p.use = true); }
+            // One broken, one pulled, one hurt: all four have to be back after clocking in
+            Calm(); g.polishers[0].Struck(999, 0, h.Pos, false, "plate"); g.polishers[1].Unbolt(); g.polishers[2].Struck(20, 0, h.Pos, false, "plate"); foreach (var x in Wait(3)) yield return x; h.health = 40; h.flasks = 0; g.polishers[2].Return(); g.polishers[3].Return(); int before = Asleep; int had = Save.Now.bolts; foreach (var x in Clock()) yield return x;
+            Is(before == 2 && Asleep == 4, "clocking in brings all four polishers back", $"{before} before, {Asleep} after"); Is(h.health == 100 && h.flasks == 3 && Save.Now.place == 1, "clocking in heals, refills and saves the place", $"health {h.health}, tonics {h.flasks}, place {Save.Now.place}");
+            for (int i = 0; i < Traits.Count; i++)
+            {
+                yield return Press(b => b.p.more = true); foreach (var x in Wait(.1f)) yield return x; Shoot("card_" + Traits.Names[i]); bool inn = Save.Now.fitted[i] == 1 && Save.Now.bolts == had - 1 && Traits.Total == 1 && h.maxHealth == 104 && h.health == 104; string got = $"fitted {string.Join(" ", Save.Now.fitted)}, free {Save.Now.bolts}, health {h.health}, stamina {h.stamina}, damage x{Traits.Damage}, sprint {Traits.Sprint}";
+                yield return Press(b => b.p.less = true); foreach (var x in Wait(.1f)) yield return x; Is(inn && Save.Now.fitted[i] == 0 && Save.Now.bolts == had && h.maxHealth == 100 && h.health == 100, $"a bolt goes into {Traits.Names[i]} and out again", got); yield return Press(b => b.p.less = true); Is(Save.Now.bolts == had, "no bolt out of an empty hole"); if (i < 3) yield return Press(b => b.p.down = true);
+            }
+            yield return Press(b => b.p.more = true); yield return Press(b => b.p.use = true); foreach (var x in Wait(.5f)) yield return x; Is(g.state == Game.State.Play && Traits.Fitted[3] == 1, "the card closes with one bolt in Intellect", $"{g.state}");
+            // The jolt
+            var q = g.polishers[2]; Put(q.Pos, 1.9f); h.coil = 0; h.locked = true; foreach (var x in Wait(.1f)) yield return x; float was = q.health; yield return Press(b => b.p.jolt = true); foreach (var x in Wait(.2f)) yield return x; Is(q.health == was, "no jolt with an empty coil"); for (int i = 0; i < 90 && h.coil <= 0; i++) yield return Press(b => b.p.light = i % 30 == 0); Is(h.coil > 0, "landed hits charge the coil", $"coil {h.coil}");
+            Calm(); foreach (var x in Wait(1)) yield return x; Put(q.Pos, 1.9f); h.coil = 100; h.Rest(); was = q.health; yield return Press(b => b.p.jolt = true); for (int i = 0; i < 12; i++) yield return new Pad(); Shoot("jolt"); foreach (var x in Wait(.3f)) yield return x; Is(h.coil < 30 && q.health < was && q.awake, "the jolt hits a polisher and empties the coil", $"coil {h.coil}, polisher {was} to {q.health}"); foreach (var x in Wait(1.5f)) yield return x; Is(!h.Busy || h.cur != null && h.cur.name != "parry", "the hero is free after the jolt", h.cur != null ? h.cur.name : "");
+            // Fall to the Mason by standing in front of it
+            h.Rest(); h.Place(new Vector3(0, .05f, -7), 0); g.rig.yaw = 0; g.rig.Snap(); while (g.state == Game.State.Play) yield return Press(b => b.p.move = m.awake ? Vector2.zero : Vector2.up); Is(g.state == Game.State.Lost && Save.Now.falls == 2, "the Mason can kill the hero in the story", $"{g.state}, falls {Save.Now.falls}"); foreach (var x in Wait(2.5f)) yield return x; yield return Press(b => b.p.any = true); while (true) yield return new Pad();
+        }
+        if (scene == 3)
+        {
+            var c = Spot1("clock"); foreach (var x in Wait(.5f)) yield return x; Is(g.state == Game.State.Play && Vector3.Distance(h.Pos, c.transform.position) < 2 && h.health == 104 && !m.awake && Asleep == 4 && Save.Now.bolts == 1 && Traits.Fitted[3] == 1, "back at the clock after the Mason, bolts kept", $"{g.state} at {h.Pos}, health {h.health}, {Asleep} polishers, free {Save.Now.bolts}, fitted {string.Join(" ", Traits.Fitted)}"); Shoot("back_at_clock"); bool hidden = true; foreach (var s in g.spots) if ((s.kind == "bolt" || s.kind == "hatch") && s.thing.activeSelf) hidden = false; Is(hidden, "taken bolts and the open hatch stay that way");
+            // Win for real, but without being allowed to fall
+            h.Place(new Vector3(0, .05f, -7), 0); g.rig.yaw = 0; g.rig.Snap(); while (g.state == Game.State.Play) { h.health = h.maxHealth; h.flasks = 3; fighting = true; yield return new Pad(); } Is(g.state == Game.State.Won && Save.Now.bolts == 3 && SaveText.Contains("Mason"), "winning gives two bolts and is saved", $"{g.state}, free {Save.Now.bolts}"); foreach (var x in Wait(4)) yield return x; Shoot("won_story"); foreach (var x in Wait(14)) yield return x; g.Again(false); while (true) yield return new Pad();
+        }
+        foreach (var x in Wait(1)) yield return x; Is(g.state == Game.State.Play && !m.awake && m.health == m.maxHealth && Save.Now.bolts == 3 && Traits.Fitted[3] == 1 && g.time < 2, "Fight again after winning starts at the clock with everything kept", $"{g.state}, free {Save.Now.bolts}, tries {Game.tries}"); foreach (var x in Clock()) yield return x; yield return Press(b => b.p.more = true); foreach (var x in Wait(.2f)) yield return x; Is(Save.Now.fitted[0] == 1 && Save.Now.bolts == 2, "a won bolt can be fitted", $"fitted {string.Join(" ", Save.Now.fitted)}"); log.AppendLine("save: " + SaveText.Replace("\n", " "));
+    }
+
+    IEnumerator<Pad> Continue()
+    {
+        string before = SaveText; foreach (var x in Wait(1)) yield return x; Is(g.state == Game.State.Title && g.TitleText().Contains("Continue") && g.TitleText().Contains("New game"), "title with a save offers Continue and New game", g.TitleText().Split('\n')[0]); Shoot("title_continue"); yield return Press(b => b.p.roll = true); foreach (var x in Wait(.5f)) yield return x; var c = Spot1("clock");
+        Is(g.state == Game.State.Play && Vector3.Distance(g.hero.Pos, c.transform.position) < 2 && Traits.Fitted[0] == 1 && Traits.Fitted[3] == 1 && Save.Now.bolts == 2 && g.hero.health == 108 && SaveText == before, "Continue after quitting: clock, bolts and stats as left", $"{g.state} at {g.hero.Pos}, fitted {string.Join(" ", Traits.Fitted)}, free {Save.Now.bolts}, health {g.hero.health}"); int voices = Spot1("radio").GetComponents<AudioSource>().Length; Is(voices == 1, "one radio plays", voices + " sources");
+    }
+    IEnumerator<Pad> Alone()
+    {
+        if (scene == 2)
+        {
+            foreach (var x in Wait(1)) yield return x; Is(g.state == Game.State.Title && g.TitleText().Contains("Continue"), "Title screen from the pause menu", $"{g.state}"); yield return Press(b => b.p.roll = true); foreach (var x in Wait(.5f)) yield return x; Is(g.state == Game.State.Play && g.lab.activeInHierarchy && Vector3.Distance(g.hero.Pos, Spot1("clock").transform.position) < 2 && Traits.Total == 2, "from there the story goes on with its bolts", $"{g.state} at {g.hero.Pos}, bolts {Traits.Total}"); yield break;
+        }
+        string before = SaveText; foreach (var x in Wait(1)) yield return x; yield return Press(b => b.p.alone = true); foreach (var x in Wait(1)) yield return x; var h = g.hero; Is(g.state == Game.State.Play && Traits.Total == 0 && h.maxHealth == 100 && h.health == 100 && !Traits.Jolt && h.Pos.z > -10 && !g.lab.activeInHierarchy, "Straight to the Mason: no bolts, no lab", $"{g.state} at {h.Pos}, bolts {Traits.Total}, health {h.health}"); Shoot("alone");
+        while (g.state == Game.State.Play) { h.health = h.maxHealth; h.flasks = 3; fighting = true; yield return new Pad(); } foreach (var x in Wait(1)) yield return x; Is(g.state == Game.State.Won && SaveText == before, "winning alone leaves the story's save untouched", $"{g.state}"); g.hud.Veil(.72f); g.hud.Card("Paused", g.PauseText(), 1); Shoot("menu_pause"); g.ToTitle(); while (true) yield return new Pad();
+    }
+    IEnumerator<Pad> Anew()
+    {
+        foreach (var x in Wait(1)) yield return x; yield return Press(b => b.p.fresh = true); foreach (var x in Wait(2)) yield return x; bool there = true; foreach (var s in g.spots) if ((s.kind == "bolt" || s.kind == "hatch") && (!s.thing.activeSelf || s.done)) there = false;
+        Is(g.state == Game.State.Play && g.hero.Pos.x < -11 && Save.Now.place == 0 && Save.Now.bolts == 0 && Traits.Total == 0 && g.hero.maxHealth == 100, "New game starts from nothing", $"{g.state} at {g.hero.Pos}, bolts {Save.Now.bolts}, fitted {string.Join(" ", Traits.Fitted)}, health {g.hero.maxHealth}"); Is(there, "New game puts the hatch and the bolts back");
+    }
+
+    /// Started with an unreadable save in the folder.
+    IEnumerator<Pad> Broken()
+    {
+        foreach (var x in Wait(1)) yield return x; int kept = Directory.GetFiles(outDir, "save.json.unread-*").Length; Is(g.state == Game.State.Title && g.TitleText().Contains("Begin") && kept == 1, "a save that can't be read is put aside, the title offers Begin", $"{kept} kept"); yield return Press(b => b.p.roll = true); foreach (var x in Wait(1)) yield return x; Is(g.state == Game.State.Play && SaveText.Contains("version"), "and a new one is written");
+    }
+
+    /// Pictures for looking at, 1920x1080.
+    IEnumerator<Pad> Photos()
+    {
+        var h = g.hero; foreach (var x in Wait(1)) yield return x; yield return Press(b => b.p.roll = true); foreach (var x in Wait(3)) yield return x; Shoot("start_view");
+        int n = 0; var p = g.polishers[1]; foreach (var q in g.polishers) q.gameObject.SetActive(q == p);
+        foreach (var at in new[] { new Vector3(-.9f, -5.36f, -47.6f), new Vector3(.4f, -5.36f, -46.4f), new Vector3(-2.6f, -5.36f, -47.2f) })
+        {
+            p.Return(); var to = p.Pos - at; float yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg; h.Rest(); h.Place(at, yaw); g.rig.yaw = yaw; g.rig.pitch = 6; g.rig.Snap(); foreach (var x in Wait(.2f)) yield return x; p.Wake(); yield return Press(b => b.p.lockOn = !h.locked);
+            for (int i = 0; i < 9; i++) { foreach (var x in Wait(.3f)) yield return x; foreach (float turn in new[] { -62f, 38, 62 }) Aside($"gallery_{n}_{i}_{turn + 100:000}", h.Pos, p.Pos, turn); } if (h.locked) yield return Press(b => b.p.lockOn = true); n++;
+        }
+        foreach (var q in g.polishers) q.gameObject.SetActive(true);
+        Calm(); var c = Spot1("clock").transform.position; n = 0; foreach (float yaw in new[] { 0f, 25, -20, 40, 150, 200 }) { h.Place(new Vector3(c.x - .9f, -5.36f, c.z - 1.1f), 25); g.rig.yaw = yaw; g.rig.pitch = 8; g.rig.Snap(); foreach (var x in Wait(1.2f)) yield return x; Bare($"canteen_{n++}"); }
+        // A sprint down the gallery, seen from behind
+        h.Place(new Vector3(0, -5.36f, -56.5f), 0); foreach (var q in g.polishers) q.gameObject.SetActive(false); g.rig.yaw = 0; g.rig.pitch = 10; g.rig.Snap(); for (int i = 0; i < 150; i++) { if (i > 50 && i % 14 == 0) Bare($"sprint_{i:000}"); yield return Press(b => { b.p.move = Vector2.up; b.p.sprint = true; }); }
+    }
+    /// From the side, so the hero doesn't hide the robot.
+    void Aside(string n, Vector3 a, Vector3 b, float turn) { var c = g.rig.cam.transform; var at = c.position; var q = c.rotation; var mid = (a + b) / 2; var d = b - a; d.y = 0; c.position = mid - Quaternion.Euler(0, turn, 0) * d.normalized * 3.9f + Vector3.up * 1.35f; c.LookAt(mid + Vector3.up * 1.25f); Bare(n); c.SetPositionAndRotation(at, q); }
+    void Bare(string n) { var c = g.hud.GetComponent<Canvas>(); c.enabled = false; Shoot(n); c.enabled = true; }
+}

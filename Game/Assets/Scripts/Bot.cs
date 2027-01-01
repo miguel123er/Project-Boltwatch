@@ -22,7 +22,7 @@ public partial class Bot : MonoBehaviour
         if (!parsed)
         {
             parsed = true; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-autotest"); on = i >= 0; if (!on) return; style = a[i + 1]; runs = Arg(a, "-runs", 3); outDir = Text(a, "-out", "."); shots = Array.IndexOf(a, "-shots") >= 0; live = Array.IndexOf(a, "-realtime") >= 0; bursts = Array.IndexOf(a, "-bursts") >= 0; big = Array.IndexOf(a, "-big") >= 0; loose = Array.IndexOf(a, "-nofeet") >= 0; Directory.CreateDirectory(outDir);
-            Stats.Folder = outDir; Sound.Mute = true; Application.logMessageReceived += (m, s, t) => { if (t == LogType.Error || t == LogType.Exception) log.AppendLine("ERROR " + m + " " + s); };
+            Stats.Folder = Save.Folder = outDir; part = Arg(a, "-part", 1); Sound.Mute = true; Application.logMessageReceived += (m, s, t) => { if (t == LogType.Error || t == LogType.Exception) log.AppendLine("ERROR " + m + " " + s); };
         }
         if (!on) return; if (!live) Time.captureDeltaTime = 1f / 60; else Application.targetFrameRate = 60; var b = game.gameObject.AddComponent<Bot>(); b.g = game; b.r = new System.Random(run * 77 + 5); game.mason.Seed(run * 31 + 7); UnityEngine.Random.InitState(run + 1); game.bot = b; b.react = style == "careful" ? .24f : style == "block" ? .15f : .34f;
     }
@@ -33,6 +33,7 @@ public partial class Bot : MonoBehaviour
 
     public Pad Think(float dt)
     {
+        if (Checks && !(Check(dt, out var told))) return told;
         QualitySettings.vSyncCount = 0; if (Lab && !g.mason.awake) { clock += dt; frame++; if (clock > 600) { log.AppendLine("ERROR lab run took too long"); Finish(); return new Pad(); } if (g.state == Game.State.Lost && End(3)) { Finish(); return new Pad(); } return Walk(dt); }
         clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) { Burst(); foreach (var q in Series) Serie(q); } Music(); FlaskCheck(); Drift(); LegCheck(); HoldCheck(); ScarfCheck(); GuardCheck();
         var tip = m.Along("weapon", 1.35f).y; if (m.cur != null && m.cur.name == "slam" && m.t > 1.26f && m.t < 1.45f) minSlam = Mathf.Min(minSlam, tip);
@@ -212,7 +213,7 @@ public partial class Bot : MonoBehaviour
 
     void Shoot(string n)
     {
-        int W = big ? 2560 : 1280, H = big ? 1440 : 720;         if (!rt) rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32); var c = g.rig.cam; var canvas = g.hud.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = c; canvas.planeDistance = .5f; c.targetTexture = rt; Canvas.ForceUpdateCanvases(); c.Render(); c.targetTexture = null; canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        int W = big ? 2560 : Checks ? 1920 : 1280, H = big ? 1440 : Checks ? 1080 : 720;         if (!rt) rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32); var c = g.rig.cam; var canvas = g.hud.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = c; canvas.planeDistance = .5f; c.targetTexture = rt; Canvas.ForceUpdateCanvases(); c.Render(); c.targetTexture = null; canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         var old = RenderTexture.active; RenderTexture.active = rt; var t = new Texture2D(W, H, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, W, H), 0, 0); t.Apply(); RenderTexture.active = old; File.WriteAllBytes(Path.Combine(outDir, n + ".png"), t.EncodeToPNG()); Destroy(t);
     }
 

@@ -33,6 +33,7 @@ Material:
     - _Cull: 2
     - _Cutoff: 0
     - _Mark: 0
+    - _Near: 1
     - _Solid: 0
     m_Colors:
     - _Color: {r: 0.75, g: 0.74, b: 0.7, a: 1}

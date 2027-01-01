@@ -17,6 +17,9 @@
 - City bolts can be fitted to Strength, Endurance, Dexterity or Intellect, and moved again at any punch clock. Every bolt also adds a little health.
 - The first bolt in Intellect gives you the jolt: landed hits charge a coil on the wrench, and a full coil shocks everything around you (C, or the left trigger).
 
+**Menus**
+- The pause menu has a way back to the title screen, so you can switch between the story and the Mason alone without restarting the game.
+
 **The Mason**
 - Unchanged. "Straight to the Mason" in the title menu starts his fight alone, without bolts, exactly as in 0.4.
 
