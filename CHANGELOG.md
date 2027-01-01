@@ -2,6 +2,7 @@
 
 ## Next build (not built yet)
 
+- The Mason fights exactly as it did in 0.3.1 again: the eased pressure of 0.3.2 is taken back.
 - The tonic reminder goes away as soon as you start drinking.
 - When the hero falls, both knees go down first, and the hands, legs and wrench stay above the floor.
 

@@ -95,9 +95,7 @@ public class Mason : Actor
 
     public override bool FeetFree => mind == Mind.Dying || mind == Mind.Dead;
     public void Wake() { if (mind != Mind.Work) return; awake = true; mind = Mind.Notice; Do("notice", .25f); Happened?.Invoke("awake"); }
-    /// After it has broken a guard it takes a breath, so there is always a way back into the fight.
-    bool breather; const float Breath = 1.15f;
-    void Stalk(float w) { mind = Mind.Stalk; glowTo = 1; wait = breather ? Mathf.Max(w, Breath) : w; breather = false; chain = 0; hold = 0; circle = Roll() < .5f ? -1 : 1; loco = Vector2.zero; cur = null; rate = 1; anim.CrossFadeInFixedTime("Walk", .25f); if (phase == 2 && health <= 1) CheckStrain(); }
+    void Stalk(float w) { mind = Mind.Stalk; glowTo = 1; wait = w; chain = 0; hold = 0; circle = Roll() < .5f ? -1 : 1; loco = Vector2.zero; cur = null; rate = 1; anim.CrossFadeInFixedTime("Walk", .25f); if (phase == 2 && health <= 1) CheckStrain(); }
 
     Vector3 Prowl(Vector3 to, float dist, float ang, float dt)
     {
@@ -109,7 +107,7 @@ public class Mason : Actor
         }
         wait -= dt; float pace = (phase == 2 ? 1.6f : 1.4f) + (dist > 5 ? .25f : 0); Turn(to, 125 * pace * dt);
         // A tonic is an invitation
-        if (!sawTonic && tonicT > .10f) { sawTonic = true; if (Roll() < (phase == 2 ? .70f : .50f) && Mathf.Abs(ang) < 70) { Begin(dist > 3.4f ? "charge" : dist < 2.9f ? "jab" : "sweep"); return Vector3.zero; } }
+        if (!sawTonic && tonicT > .10f) { sawTonic = true; if (Roll() < (phase == 2 ? .95f : .75f) && Mathf.Abs(ang) < 70) { Begin(dist > 3.4f ? "charge" : dist < 2.9f ? "jab" : "sweep"); return Vector3.zero; } }
         Vector3 dir = dist > 2.9f ? to.normalized : dist < 1.8f ? -to.normalized * .6f : Vector3.Cross(Vector3.up, to.normalized) * circle * .6f;
         var v = Mathf.Abs(ang) > 70 ? Vector3.zero : dir * 1.55f * pace; var l = transform.InverseTransformDirection(v); loco = Vector2.Lerp(loco, new Vector2(l.x, l.z), 1 - Mathf.Exp(-5 * dt));
         // Stepping in place while it turns, so the feet never skate
@@ -136,7 +134,7 @@ public class Mason : Actor
     }
 
     /// Strings attacks together while the hero stays in reach. Each one still has its own full warning.
-    bool Chain(string pick) { if (breather || chain >= 2) return false; int c = chain + 1; Begin(pick, .24f); chain = c; return true; }
+    bool Chain(string pick) { if (chain >= (phase == 2 ? 3 : 2)) return false; int c = chain + 1; Begin(pick, .24f); chain = c; return true; }
     string Follow(float dist, float ang)
     {
         if (hero.Dead || dist > 4.3f || Mathf.Abs(ang) > 85 || Roll() > (phase == 2 ? .78f : .5f)) return null; float r = Roll();
@@ -167,12 +165,12 @@ public class Mason : Actor
             float r = slam ? 1.55f : 2.5f; if (!struck && Flat(hero.Pos - at).magnitude < r) Deliver(slam ? 46 : 33, slam ? 58 : 0, slam, !slam, at); if (slam) { jam = Stack.Near(at, 1.25f); if (jam) { jam.Break(transform.forward); strain += 22; strainRest = 4; } }
         }
         if (mind != Mind.Attack) return;
-        if (cur.name == "sweep" && !hero.Dead && t > 1.28f && dist < 4.4f && !backhandRolled) { backhandRolled = true; if (!breather && Roll() < (phase == 2 ? .65f : .42f)) { struck = false; glowTo = 3.2f; Stats.Attack("backhand"); Do("backhand", .10f, rate); Sound.At("servo", Pos, .7f, 1.15f); return; } }
+        if (cur.name == "sweep" && !hero.Dead && t > 1.28f && dist < 4.4f && !backhandRolled) { backhandRolled = true; if (Roll() < (phase == 2 ? .85f : .5f)) { struck = false; glowTo = 3.2f; Stats.Attack("backhand"); Do("backhand", .10f, rate); Sound.At("servo", Pos, .7f, 1.15f); return; } }
         if (blow && Crossed(cur.active[1] + .05f)) Stats.Over();
         if (t < .1f) backhandRolled = false;
         if (jam && cur.name == "slam" && t > 1.38f) { jam = null; mind = Mind.Stuck; Do("stuck", .08f); glowTo = .5f; FX.Steam(this); Happened?.Invoke("stuck"); CheckStrain(); return; }
         if (Crossed(ChainAt(cur.name))) { var next = Follow(dist, Vector3.SignedAngle(transform.forward, to, Vector3.up)); if (next != null && Chain(next)) return; }
-        if (t >= cur.Free) Stalk(phase == 2 ? .30f + Roll() * .35f : .25f + Roll() * .45f);
+        if (t >= cur.Free) Stalk(phase == 2 ? .05f + Roll() * .25f : .15f + Roll() * .40f);
     }
     bool backhandRolled; static readonly float[] Heaves = { .62f, 1.22f }; static float ChainAt(string n) => n == "slam" ? 2.05f : n == "sweep" ? 1.5f : n == "backhand" ? 1.05f : n == "jab" ? .95f : 1.3f;
 
@@ -195,7 +193,7 @@ public class Mason : Actor
 
     void Deliver(float dmg, float weight, bool blockable, bool knock, Vector3 from)
     {
-        float was = hero.health; var r = hero.TakeHit(dmg * (phase == 2 ? 1.12f : 1), from, weight, blockable, knock); Stats.Outcome(r, was - hero.health); if (r == Hero.Result.Missed || r == Hero.Result.Dodged) return; struck = true; if (r == Hero.Result.Broken) breather = true;
+        float was = hero.health; var r = hero.TakeHit(dmg * (phase == 2 ? 1.12f : 1), from, weight, blockable, knock); Stats.Outcome(r, was - hero.health); if (r == Hero.Result.Missed || r == Hero.Result.Dodged) return; struck = true;
         int i = System.Array.IndexOf(Names, cur.name); if (r == Hero.Result.Hit && i >= 0) landed[i]++;
         freeze = .06f;
         if (r == Hero.Result.Parried) { strain += 30; strainRest = 4; freeze = .14f; CheckStrain(); if (mind == Mind.Attack && cur.name != "slam") { mind = Mind.Attack; Do("flinch", .05f, .7f); struck = true; } }
