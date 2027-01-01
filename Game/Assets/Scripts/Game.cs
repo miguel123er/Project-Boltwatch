@@ -13,15 +13,16 @@ public class Game : MonoBehaviour
     {
         Shader.SetGlobalColor("_AmbSky", ambSky); Shader.SetGlobalColor("_AmbSide", ambSide); Shader.SetGlobalColor("_AmbGround", ambGround);
         Time.maximumDeltaTime = .05f; Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; hero.foe = mason; hero.rig = rig; hero.view = rig.transform; mason.hero = hero; mason.rig = rig; rig.hero = hero; rig.foe = mason; gateShut = gate.position;
-        Bot.Setup(this); Stats.Begin(this); sound.Init(speaker.position); mason.Happened += On; state = seenTitle || bot ? State.Play : State.Title; seenTitle = true; Sound.Mood(.34f, 1, 0); Cursor.lockState = bot ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = false;
+        Bot.Setup(this); Stats.Begin(this); sound.Init(speaker.position); mason.Happened += On; state = seenTitle || bot ? State.Play : State.Title; seenTitle = true; Cursor.lockState = bot ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = false;
     }
 
     void On(string e)
     {
         if (bot) bot.Note(e); Stats.Note(e);
-        if (e == "awake") { Sound.Mood(0, .35f, .55f); hero.locked = true; }
-        if (e == "final") Sound.Mood(0, .35f, 0);
-        if (e == "dead") { state = State.Won; since = 0; Stats.End("won"); Sound.Mood(.26f, 1, 0); Sound.At("gate", gate.position, .9f); }
+        if (e == "awake") { Sound.Mood("fight"); hero.locked = true; }
+        if (e == "loose") Sound.Duck(true); if (e == "recovered" || e == "unbolt") Sound.Duck(false); if (e == "phase2") Sound.Mood("fury");
+        if (e == "final") Sound.Mood("quiet");
+        if (e == "dead") { state = State.Won; since = 0; Stats.End("won"); Sound.At("release", hero.Pos, .8f); Sound.At("gate", gate.position, .9f); }
     }
 
     void Update()
@@ -44,7 +45,7 @@ public class Game : MonoBehaviour
         else if (state == State.Play)
         {
             if (!mason.Gone && mason.awake && !hero.Dead) time += dt; hud.Veil(Mathf.Clamp01(1 - since * 1.4f) * (tries > 1 ? 1 : .55f)); hud.Card("", "", 0);
-            if (hero.Dead) { state = State.Lost; since = 0; Stats.End("lost"); Sound.Mood(0, .35f, 0); Sound.At("lost", hero.Pos, .7f); if (bot) bot.Note("lost"); }
+            if (hero.Dead) { state = State.Lost; since = 0; Stats.End("lost"); Sound.Mood("quiet"); Sound.At("lost", hero.Pos, .7f); if (bot) bot.Note("lost"); }
         }
         else if (state == State.Lost) { pad.move = Vector2.zero; float a = Mathf.Clamp01((since - 1.6f) / 1.2f); hud.Veil(a * .8f); hud.Card("You fell", $"{Tips[(tries - 1) % Tips.Length]}\n\n{K("Space", "A")}  Try again", a); if (since > 1.8f && (pad.any || pad.roll)) { Again(true); return; } }
         else if (state == State.Won)

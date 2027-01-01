@@ -4,7 +4,8 @@ using UnityEngine;
 /// Plays named sounds from Resources/Audio through a small pool, plus the hall's own voice.
 public class Sound : MonoBehaviour
 {
-    static Sound me; readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>(); AudioSource[] pool; int next; AudioSource jazz, air, fight; float jazzTo = .5f, fightTo; float jazzPitch = 1;
+    static Sound me; readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>(); AudioSource[] pool; int next;
+    AudioSource air, hum, dread, first, second; float dreadTo, firstTo, secondTo, fade = .5f, duck = 1, duckTo = 1;
     public static float Master { get => PlayerPrefs.GetFloat("volume", .8f); set { PlayerPrefs.SetFloat("volume", Mathf.Clamp01(value)); AudioListener.volume = Mute ? 0 : Mathf.Clamp01(value); } }
     public static bool Mute;
 
@@ -12,16 +13,29 @@ public class Sound : MonoBehaviour
     {
         me = this; foreach (var c in Resources.LoadAll<AudioClip>("Audio")) clips[c.name] = c; AudioListener.volume = Mute ? 0 : Master;
         pool = new AudioSource[20]; for (int i = 0; i < pool.Length; i++) { pool[i] = Source("voice", 1); pool[i].minDistance = 3; pool[i].maxDistance = 40; pool[i].dopplerLevel = 0; }
-        jazz = Loop("jazz", .85f, 0); jazz.transform.position = speaker; jazz.minDistance = 4; jazz.maxDistance = 45; air = Loop("air", 0, .35f); fight = Loop("pulse", 0, 0);
+        air = Loop("air", 0, .35f); hum = Loop("static", 1, .30f); hum.transform.position = speaker; hum.minDistance = 2; hum.maxDistance = 22; dread = Loop("dread", 0, 0);
+        first = Loop("fight_a", 0, 0, false); second = Loop("fight_b", 0, 0, false); Mood("dread");
     }
     AudioSource Source(string n, float space) { var g = new GameObject(n); g.transform.SetParent(transform, false); var s = g.AddComponent<AudioSource>(); s.playOnAwake = false; s.spatialBlend = space; return s; }
-    AudioSource Loop(string n, float space, float vol) { var s = Source(n, space); if (clips.TryGetValue(n, out var c)) { s.clip = c; s.loop = true; s.volume = vol; s.Play(); } return s; }
+    AudioSource Loop(string n, float space, float vol, bool play = true) { var s = Source(n, space); if (clips.TryGetValue(n, out var c)) { s.clip = c; s.loop = true; s.volume = vol; if (play) s.Play(); } return s; }
 
     public static void At(string n, Vector3 p, float vol = 1, float pitch = 1, float delay = 0)
     {
         if (!me || !me.clips.TryGetValue(n, out var c)) { if (me) Debug.LogWarning("Missing sound " + n); return; }
         var s = me.pool[me.next = (me.next + 1) % me.pool.Length]; s.transform.position = p; s.clip = c; s.volume = vol; s.pitch = pitch; if (delay > 0) s.PlayDelayed(delay); else s.Play();
     }
-    public static void Mood(float jazzVol, float pitch, float pulse) { if (!me) return; me.jazzTo = jazzVol; me.jazzPitch = pitch; me.fightTo = pulse; }
-    void Update() { float d = Time.unscaledDeltaTime; if (!jazz) return; jazz.volume = Mathf.MoveTowards(jazz.volume, jazzTo, d * .5f); jazz.pitch = Mathf.MoveTowards(jazz.pitch, jazzPitch, d * .9f); fight.volume = Mathf.MoveTowards(fight.volume, fightTo, d * .25f); }
+    /// dread: before the fight. fight: first stage. fury: second stage, on top of the first. quiet: nothing but the room.
+    public static void Mood(string m)
+    {
+        if (!me) return; bool fight = m == "fight" || m == "fury"; me.dreadTo = m == "dread" ? .55f : 0; me.firstTo = fight ? .60f : 0; me.secondTo = m == "fury" ? .68f : 0; me.fade = m == "quiet" ? .45f : fight ? .9f : .18f; me.duckTo = 1;
+        if (fight && !me.first.isPlaying) { double at = AudioSettings.dspTime + .08; me.first.PlayScheduled(at); me.second.PlayScheduled(at); }     // the two layers start on the same sample and stay together
+    }
+    /// Holds the music back for a moment, for the bolt.
+    public static void Duck(bool on) { if (me) me.duckTo = on ? .35f : 1; }
+    void Update()
+    {
+        if (!dread) return; float d = Mathf.Min(Time.unscaledDeltaTime, .05f); duck = Mathf.MoveTowards(duck, duckTo, d * 1.6f); a = Mathf.MoveTowards(a, firstTo, d * fade); b = Mathf.MoveTowards(b, secondTo, d * fade);
+        first.volume = a * duck; second.volume = b * duck; dread.volume = Mathf.MoveTowards(dread.volume, dreadTo, d * .3f); if (firstTo == 0 && a == 0 && first.isPlaying) { first.Stop(); second.Stop(); }
+    }
+    float a, b;
 }

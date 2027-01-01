@@ -10,6 +10,7 @@ public class Mason : Actor
     [HideInInspector] public Hero hero; [HideInInspector] public Rig rig; [HideInInspector] public bool awake;
     public System.Action<string> Happened;
 
+    bool raged;
     enum Mind { Work, Notice, Stalk, Attack, Charge, Stuck, Stagger, Kneel, Opened, Dying, Dead }
     Mind mind; float wait, kneelT, strainRest, circle, chargeT, hugT, stepT, chargeHit; bool struck, finalPull, fromHalf, sawTonic; int chain; float hold, awayT, tonicT, lean, leanV, sparkT; Vector3 leanDir; Stack jam; Vector3 lastTip, lastGrip; Vector2 loco;
     Material eyes, core; float glow = 1, glowTo = 1; TrailRenderer trail; System.Random dice = new System.Random();
@@ -78,7 +79,7 @@ public class Mason : Actor
             case Mind.Opened:
                 if (cur.name == "unbolted" && Crossed(cur.pop)) PlateOff();
                 if (cur.name == "unbolted" && t >= cur.length) { Do("enrage", .15f); }
-                if (cur.name == "enrage") { Turn(to, 90 * dt); if (Crossed(.95f)) { Sound.At("horn", Pos, 1, phase == 2 ? .8f : 1); FX.Steam(this); glowTo = 2.6f; rig.Shake(.3f); if (dist < 3.6f) hero.Shove(to.normalized * 9); } if (t >= cur.length) Stalk(.15f); }
+                if (cur.name == "enrage") { Turn(to, 90 * dt); if (Crossed(.95f)) { Sound.At("horn", Pos, 1, phase == 2 ? .8f : 1); if (phase == 2 && !raged) { raged = true; Happened?.Invoke("phase2"); } FX.Steam(this); glowTo = 2.6f; rig.Shake(.3f); if (dist < 3.6f) hero.Shove(to.normalized * 9); } if (t >= cur.length) Stalk(.15f); }
                 break;
             case Mind.Dying:
                 if (Crossed(cur.pop)) { Sound.At("pop", Pos, 1); Sound.At("powerdown", Pos, 1); glowTo = 0; FX.Burst(Bone("chest").position + transform.forward * .7f + Vector3.up * .4f); rig.Shake(.5f); health = 0; }

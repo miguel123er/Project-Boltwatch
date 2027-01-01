@@ -19,6 +19,11 @@
 - Darker, with fallen facing stone, a collapsed column, cracks, rust, ivy, ferns and torn cables that spark.
 - Its hammer wedges in the stone stacks, and a charge into one ends there. Each stack breaks once.
 
+**Music**
+- New tense music: a low, uneasy bed before the fight, a driving rhythm of plucked bass, drums and struck iron in the fight, and a second layer of brass and strings in the Mason's second stage.
+- The music holds back while the Mason is buckled, and the room goes quiet when it ends. The loudspeaker on the wall only hums now.
+- The jazz ballad is kept for a later safe place.
+
 **Also**
 - Fight stats for balancing: each fight adds one line to `Play stats/fights.jsonl` beside the game. It stays on the PC and is never sent anywhere.
 - Fixed: the stamina and strain bars always looked full, the Mason could fight on with an empty health bar, and there was no menu after winning.
