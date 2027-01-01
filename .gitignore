@@ -14,3 +14,8 @@ TestOutput/
 .vscode/
 .idea/
 __pycache__/
+
+# Bought or downloaded packs stay on the PC and never go into this public repository
+/Packs/
+/Game/Assets/Packs/
+/Game/Assets/Packs.meta
