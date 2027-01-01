@@ -13,7 +13,7 @@ public partial class Bot
     /// True while the ordinary fight code should press the buttons.
     bool Check(float dt, out Pad p)
     {
-        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : part == 10 ? Trap() : part == 11 ? Jolts() : part == 12 ? Drums() : part == 13 ? Notes(g.hero) : part == 14 ? Frames() : part == 15 ? Posts() : part == 16 ? Words() : Photos(); scene++; }
+        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : part == 10 ? Trap() : part == 11 ? Jolts() : part == 12 ? Drums() : part == 13 ? Notes(g.hero) : part == 14 ? Frames() : part == 15 ? Posts() : part == 16 ? Words() : part == 17 ? Pulls() : Photos(); scene++; }
         if ((limit += Time.deltaTime) > (part == 10 ? 1200 : 400)) { Is(false, $"part {part} scene {scene} came to an end", $"state {g.state}, hero at {g.hero.Pos}"); Close(); return false; }
         fighting = false; if (!script.MoveNext()) { Close(); return false; } p = script.Current; return fighting && g.state == Game.State.Play;
     }
@@ -236,6 +236,18 @@ public partial class Bot
             log.AppendLine($"     pull {h.t:0.00} s: hero {Vector3.Distance(h.Pos, q.Pos):0.00} m away; wrench head from the bolt: {Vector3.Dot(head, f) * 100:0} cm in front, {Vector3.Dot(head, r) * 100:0} cm to its right, {head.y * 100:0} cm above"); From($"pulled_{i}", q.Pos + r * 3.2f + f * .8f + Vector3.up * 1.4f, q.Pos + f * .5f + Vector3.up * .8f); if (i < 5) { From($"hub_{i}_side", hub + r * 1.5f + f * .25f + Vector3.up * .15f, hub + f * .2f); From($"hub_{i}_above", hub + Vector3.up * 1.6f + f * .5f + r * .02f, hub + f * .2f); }
         } foreach (var x in Wait(1)) yield return x; From("pulled_lies", q.Pos + q.transform.right * 2.6f + q.transform.forward * 1.6f + Vector3.up * 1.9f, q.Pos + Vector3.up * .3f); Is(q.Pulled && q.Gone, "pulled, and it stays down");
         h.Rest(); q.Return(); Near(1.9f); q.Wake(false); foreach (var x in Wait(1)) yield return x; q.Struck(9999, 0, q.Pos + Vector3.up, true, "test"); foreach (var x in Wait(.7f)) yield return x; From("falls", q.Pos + q.transform.right * 3 + Vector3.up * 1.4f, q.Pos + Vector3.up * .7f); foreach (var x in Wait(2)) yield return x; From("fallen", q.Pos + q.transform.right * 2.6f + q.transform.forward * 1.6f + Vector3.up * 1.9f, q.Pos + Vector3.up * .3f); Is(q.Gone, "broken, and it stays down");
+    }
+    /// How near the wrench gets to the bolt of each kind of robot while it is pulled.
+    IEnumerator<Pad> Pulls()
+    {
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(14)) yield return x; var h = g.hero; var kinds = new HashSet<string>();
+        for (int k = g.robots.Length - 1; k >= 0; k--)
+        {
+            var q = g.robots[k]; if (q.Pos.z < 45 || q.Pos.y > 3.6f || !kinds.Add(q.Called)) continue; foreach (var x in g.robots) x.gameObject.SetActive(x == q); var (up, front) = q is Drummer ? (.30f, .52f) : (.345f, .39f);
+            q.Return(); h.Rest(); Stand(q.Pos + q.transform.forward * 1.9f, q.Pos, 12); q.Wake(false); foreach (var x in Wait(1.2f)) { h.health = h.maxHealth; yield return x; } Stand(q.Pos + q.transform.forward * 1.9f, q.Pos, 12); q.Struck(1, 900, q.Pos + Vector3.up, true, "test"); foreach (var x in Wait(1.3f)) yield return x; Stand(q.Pos + q.transform.forward * 1.7f, q.Pos, 12); yield return new Pad(); Is(h.CanUnbolt, $"the {q.Called}'s bolt can be pulled"); yield return Press(b => b.p.use = true);
+            for (int i = 0; i < 4; i++) { foreach (var x in Wait(.25f)) yield return x; var f = q.transform.forward; var r = q.transform.right; var chest = q.Bone("chest"); var hub = chest.position + chest.up * up + Vector3.ProjectOnPlane(f, chest.up).normalized * front; var head = h.Along("weapon", .80f) - hub; log.AppendLine($"     {q.Called} {h.t:0.00} s: wrench head from the bolt: {Vector3.Dot(head, f) * 100:0} cm in front, {Vector3.Dot(head, r) * 100:0} cm towards the robot's {(Vector3.Dot(head, r) < 0 ? "left" : "right")}, {head.y * 100:0} cm above"); From($"{q.Called}_{i}_side", hub + r * 1.5f + f * .25f + Vector3.up * .15f, hub + f * .2f); From($"{q.Called}_{i}_above", hub + Vector3.up * 1.6f + f * .5f + r * .02f, hub + f * .2f); }
+            foreach (var x in Wait(3)) yield return x; Is(q.Pulled && q.Gone, $"the {q.Called} stays down");
+        }
     }
     const float Hub = .40f;
     /// The ring with its key beside the longest subtitle, for both kinds of controls, and a hint in the middle of a fight.
