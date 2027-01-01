@@ -3,6 +3,7 @@
 ## Next build (not built yet)
 
 - The tonic reminder goes away as soon as you start drinking.
+- When the hero falls, both knees go down first, and the hands, legs and wrench stay above the floor.
 
 ## First fight 0.3.2 (January 1, 2027)
 
