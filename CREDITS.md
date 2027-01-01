@@ -9,7 +9,7 @@ All code, models, textures and sound are new for this game. The animation is new
 | What | Used for | By | Licence |
 |---|---|---|---|
 | Jersey 15 | Interface font | The Soft Type Project Authors | SIL Open Font License 1.1 (`Game/Assets/Fonts/Jersey15-OFL.txt`) |
-| Human Melee Animations 2.1 and Human Basic Motions 2.6 | Some of the hero's movement (being fitted, not in a build yet) | Kevin Iglesias (kevdev) | The maker's own licence for itch.io purchases (keviniglesias.com): use inside games allowed, sharing the files not allowed. Bought by Miguel; the files and the fitted versions are not in this repository |
+| Human Melee Animations 2.1 and Human Basic Motions 2.6 | Some of the hero's movement (since build 0.4) | Kevin Iglesias (kevdev) | The maker's own licence for itch.io purchases (keviniglesias.com): use inside games allowed, sharing the files not allowed. Bought by Miguel; the files and the fitted versions are not in this repository |
 
 Nothing has been taken from Delvebot or Delvebot Survival.
 

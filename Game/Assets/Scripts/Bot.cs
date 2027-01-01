@@ -33,7 +33,7 @@ public class Bot : MonoBehaviour
 
     public Pad Think(float dt)
     {
-        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) { Burst(); foreach (var q in Series) Serie(q); } Music(); FlaskCheck(); Drift(); LegCheck(); HoldCheck(); GuardCheck();
+        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) { Burst(); foreach (var q in Series) Serie(q); } Music(); FlaskCheck(); Drift(); LegCheck(); HoldCheck(); ScarfCheck(); GuardCheck();
         var tip = m.Along("weapon", 1.35f).y; if (m.cur != null && m.cur.name == "slam" && m.t > 1.26f && m.t < 1.45f) minSlam = Mathf.Min(minSlam, tip);
         if (clock > 300 || g.state == Game.State.Won && clock > 0 && End(4) || g.state == Game.State.Lost && End(3)) { Finish(); return p; }
         if (g.state != Game.State.Play) return p;
@@ -73,6 +73,15 @@ public class Bot : MonoBehaviour
 
     // ---- per move, every frame: how far the left hand is from the handle, and the lowest wrench end, hand and foot over the hero's floor
     class Hold { public float hand, head = 9, butt = 9, palm = 9, foot = 9; public int n; } static readonly SortedDictionary<string, Hold> holds = new SortedDictionary<string, Hold>();
+    // How high the scarf ends climb beside the head, measured along the head itself: its joint is 0, the eyes 12, the top of the hair about 25 cm
+    static readonly SortedDictionary<string, float[]> scarf = new SortedDictionary<string, float[]>(); Transform[] ends;
+    void ScarfCheck()
+    {
+        var h = g.hero; if (clock < .5f) return; if (ends == null) { ends = new Transform[4]; for (int i = 0; i < 4; i++) ends[i] = h.Bone("tail" + (i + 1)); }
+        string k = h.cur != null ? h.cur.name : h.locked ? "strafing" : "running and sprinting"; if (!scarf.TryGetValue(k, out var o)) scarf[k] = o = new[] { -9f, -9f, 9f, 0f }; var hd = h.Bone("head"); Vector3 mid = hd.position + hd.up * .11f; bool over = false;
+        for (int i = 1; i <= 4; i++) { Vector3 p = i < 4 ? ends[i].position : ends[3].position + ends[3].up * .08f; float up = Vector3.Dot(p - hd.position, hd.up); o[0] = Mathf.Max(o[0], up); o[1] = Mathf.Max(o[1], p.y - hd.position.y); o[2] = Mathf.Min(o[2], Vector3.Distance(p, mid)); over |= up > .10f; }
+        if (over) o[3]++;
+    }
     void HoldCheck()
     {
         var h = g.hero; if (clock < .7f || h.cur != null && h.t < .15f) return; string k = h.cur != null ? h.cur.name : h.locked ? "strafing" : "moving"; if (!holds.TryGetValue(k, out var o)) holds[k] = o = new Hold(); o.n++; float y = h.Pos.y; Vector3 a = h.Along("weapon", 0), b = h.Along("weapon", .86f), l = h.Bone("hand.L").position, r = h.Bone("hand.R").position;
@@ -218,7 +227,7 @@ public class Bot : MonoBehaviour
     {
         if (done) return; done = true; var h = g.hero; var m = g.mason; var hits = new StringBuilder(); for (int i = 0; i < Mason.Names.Length; i++) if (m.landed[i] > 0) hits.Append($"{Mason.Names[i]} {m.landed[i]} ");
         log.AppendLine($"run {run} {style}: {(g.state == Game.State.Won ? "WON" : g.state == Game.State.Lost ? "LOST" : "TIMEOUT")} after {g.time:0.0}s, hero {h.health:0}, mason {m.health:0}, phase {m.phase}, hits taken {h.hitsTaken} ({hits.ToString().Trim()}), perfect blocks {h.parries}, counters {h.counters}, rolls {h.rolls}, landed {h.lightsLanded} light {h.heaviesLanded} heavy, flasks left {h.flasks}, lowest slam head height {minSlam:0.00}, hero y {h.Pos.y:0.00}, mason y {m.Pos.y:0.00}"); foreach (var e in events) log.AppendLine("   " + e); foreach (var d in drift) { float sum = 0, top = 0; foreach (var x in d.Value) { sum += x; top = Mathf.Max(top, x); } log.AppendLine($"   standing foot drift, {d.Key}: average {sum / d.Value.Count:0} cm, most {top:0} cm, {d.Value.Count} feet"); }
-        if (legs != null) log.Append(LegLines()); foreach (var k in odds) log.AppendLine($"   so far {k.Key}: {k.Value}"); foreach (var k in holds) log.AppendLine($"   hold {k.Key}: {k.Value.n} frames, left hand off the handle line {k.Value.hand * 100:0} cm, lowest over the floor in cm: head {k.Value.head * 100:0}, butt {k.Value.butt * 100:0}, palms {k.Value.palm * 100:0}, ankles {k.Value.foot * 100:0}"); log.AppendLine($"   next attack after a broken guard: {gaps.Count} times, {gaps.FindAll(x => x < 1).Count} within 1 s; all fights so far {allGaps.Count}, {allGaps.FindAll(x => x < 1).Count} within 1 s, soonest {(allGaps.Count > 0 ? Mathf.Min(allGaps.ToArray()) : 0):0.00} s"); log.AppendLine($"   bottle found {(bool)bottle}, shown {bottleShown} frames, {bottleWrong} of them while not drinking"); if (shots && run == 0) Speed();
+        if (legs != null) log.Append(LegLines()); foreach (var k in odds) log.AppendLine($"   so far {k.Key}: {k.Value}"); foreach (var k in holds) log.AppendLine($"   hold {k.Key}: {k.Value.n} frames, left hand off the handle line {k.Value.hand * 100:0} cm, lowest over the floor in cm: head {k.Value.head * 100:0}, butt {k.Value.butt * 100:0}, palms {k.Value.palm * 100:0}, ankles {k.Value.foot * 100:0}"); foreach (var k in scarf) log.AppendLine($"   scarf {k.Key}: highest {k.Value[0] * 100:0} cm along the head (eyes 12, hair 25), {k.Value[1] * 100:0} cm in world height, nearest to the middle of the head {k.Value[2] * 100:0} cm, {k.Value[3]:0} frames at eye height"); log.AppendLine($"   next attack after a broken guard: {gaps.Count} times, {gaps.FindAll(x => x < 1).Count} within 1 s; all fights so far {allGaps.Count}, {allGaps.FindAll(x => x < 1).Count} within 1 s, soonest {(allGaps.Count > 0 ? Mathf.Min(allGaps.ToArray()) : 0):0.00} s"); log.AppendLine($"   bottle found {(bool)bottle}, shown {bottleShown} frames, {bottleWrong} of them while not drinking"); if (shots && run == 0) Speed();
         File.WriteAllText(Path.Combine(outDir, style + ".txt"), log.ToString()); run++; if (run >= runs) { Application.Quit(0); return; } SceneManager.LoadScene(0);
     }
 }

@@ -1,10 +1,11 @@
 # Changelog
 
-## Next build (not built yet)
+## First fight 0.4 (January 1, 2027)
 
 - The hero moves with bought, professionally made animation: stance, walk, run, sprint, strafes in every direction, first and third light swing, heavy swing, roll, dodge, hit, broken guard, knockdown and fall. Timing, reach and damage are unchanged.
 - Our own moves (second light swing, counter, block, drinking, pulling a part loose) start and end in the new, lower stance.
 - The Mason fights exactly as it did in 0.3.1 again: the eased pressure of 0.3.2 is taken back.
+- The dodge backwards is a real hop, and the scarf no longer flips over the face in a roll.
 - The tonic reminder goes away as soon as you start drinking.
 
 ## First fight 0.3.2 (January 1, 2027)
