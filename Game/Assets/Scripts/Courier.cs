@@ -3,7 +3,7 @@ using UnityEngine;
 /// City Hall's post: a letter box on a ball that shoots mail canisters down the corridor. Keeps its distance, runs empty after four shots, and its canisters can be sent back.
 public class Courier : Small
 {
-    public GameObject canister; int load = 4; Vector3 ballAt, last; Quaternion roll = Quaternion.identity; const float Ball = .27f;
+    public GameObject canister; int load = 4; static float nextShot; Vector3 ballAt, last; Quaternion roll = Quaternion.identity; const float Ball = .27f;
     public override string Called => "courier";
     public override bool Recovering => mind == Mind.Attack && (cur.name == "reload" || (cur.name == "shove" ? t > cur.active[1] + .05f : t > cur.heaves[cur.heaves.Length - 1] + .1f)) || mind == Mind.Flinch || mind == Mind.Back;
     public override float Incoming => mind == Mind.Attack && cur.name == "shove" && t < cur.active[1] ? Mathf.Max(0, cur.active[0] - t) : -1;
@@ -15,6 +15,8 @@ public class Courier : Small
     protected override (string bone, float a, float b, float r)[] Body => body;
 
     protected override void Awake() { base.Awake(); ballAt = Bone("foot.L").InverseTransformPoint(transform.position + Vector3.up * Ball); last = Pos; }
+    /// Couriers never shoot together, never into somebody else's attack, and half as often while another robot has the hero busy.
+    bool MayShoot => Quiet && (Time.time >= nextShot || nextShot > Time.time + 9);
     void Start() => motor = Sound.Hum("brush", transform, .2f);
     public override void Return() { base.Return(); load = 4; last = Pos; }
 
@@ -32,7 +34,7 @@ public class Courier : Small
         var v = Apart(dist < 5.5f ? -to.normalized * 1.9f + side * .8f : dist > 10.5f || !clear ? to.normalized * 2.0f + side * .9f : side * .9f);
         if (load == 0 && wait <= 0) { Begin("reload", 1.2f); Release(); return Vector3.zero; }
         if (wait > 0 || !Mine || Mathf.Abs(ang) > 14) return Lean(v, dt);
-        if (dist < 2.3f) Begin("shove", 1.5f); else if (clear && dist < 15) { Begin(load >= 3 && Random.value < .42f ? "volley" : "shot", 1.3f); Sound.At("steam", Pos, .35f, 1.7f); }
+        if (dist < 2.3f) Begin("shove", 1.5f); else if (clear && dist < 15 && MayShoot) { nextShot = Time.time + (Busy ? 5.5f : 2.6f); Begin(load >= 3 && !Busy && Random.value < .42f ? "volley" : "shot", 1.3f); Sound.At("steam", Pos, .35f, 1.7f); }
         return Lean(v, dt);
     }
     protected override float MoveScale() => mind != Mind.Attack ? 1 : Mathf.Clamp((Flat(hero.Pos - Pos).magnitude - .95f) / .8f, .1f, 1.4f);

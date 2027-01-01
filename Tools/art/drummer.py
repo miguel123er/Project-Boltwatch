@@ -70,8 +70,8 @@ def beat(t, a, s):                                         # the march it plays 
 def still(t): r = tap(t, .5, .07); return dict(S, pu=.006 * sin(W * 2 * t), cp=3 + sin(W * t), hy=4 * sin(W * t), rp=-34 + 3 * sin(W * t), lp=-34 + 3 * sin(W * t + 1), wp=36 + 4 * sin(W * t + .5))
 UP = dict(ry=38, rp=70, rd=.78, wy=24, wp=98, ly=-38, lp=70, ld=.78)
 
-K = dict(pu=.03, pp=-9, cp=-15, cr=2, hp=22, hy=8, ry=66, rp=-52, rd=.72, wy=20, wp=-80, ly=-66, lp=-56, ld=.72)
-DOWN = dict(pu=-.40, pp=46, cp=82, cr=10, hp=70, hy=20, cy=8, ry=40, rp=-34, rd=.80, wp=4, wy=50, ly=-44, lp=-28, ld=.82)
+K = dict(pu=-.055, pp=-12, cp=-27, cr=8, hp=50, hy=14, ry=78, rp=-62, rd=.86, wy=10, wp=-62, ly=-78, lp=-66, ld=.86, Lr=.15, Rr=.15, Lf=.12, Rf=.02, Ly=-34, Ry=34)
+DOWN = dict(pu=-.40, pp=46, cp=82, cr=10, hp=70, hy=20, cy=8, ry=40, rp=-34, rd=.80, wp=14, wy=50, ly=-44, lp=-10, ld=.82)
 CLIPS = [
     loop('idle', 2.0, still), Clip('walk', 1.0, fn=gait(rig, .72, .24, 0, .020, .030, 2, 5, .58, beat, False, 4, 16), loop=True, speed=.72 / .58), Clip('walk_back', 1.0, fn=gait(rig, .62, .18, 180, .018, .030, 2, 4, .58, beat), loop=True, speed=.62 / .58), Clip('walk_left', 1.0, fn=gait(rig, .46, .16, -90, .018, .028, 2, 3, .58, beat), loop=True, speed=.46 / .58), Clip('walk_right', 1.0, fn=gait(rig, .46, .16, 90, .018, .028, 2, 3, .58, beat), loop=True, speed=.46 / .58),
     # the parade never ended: marks time on the spot and beats the march
@@ -83,10 +83,10 @@ CLIPS = [
     Clip('swing', 1.55, [(.34, 'io', dict(cy=40, py=22, cp=0, ry=104, rp=4, rd=.80, wy=150, wp=14, hy=-34, ly=-20, lp=-30, pu=-.04)), (.56, 'io', dict(cy=48, py=27, ry=112, wy=166, hy=-42)), (.74, 'snap', dict(cy=-36, py=-20, cp=10, ry=-22, rp=-16, rd=.86, wy=-52, wp=-6, hy=28, ly=-70, lp=-30)), (.96, 'io', dict(cy=-42, ry=-30, wy=-66)), (1.55, 'io', dict(S, pu=0))], active=[.58, .74], move=[.46, .76, .80], free=1.28),
     Clip('back', 1.35, [(0, 'lin', dict(cy=-42, py=-20, cp=10, ry=-30, rp=-16, rd=.86, wy=-66, wp=-6, hy=28, ly=-70, lp=-30, pu=-.04)), (.26, 'io', dict(cy=-50, py=-26, ry=-44, rp=2, wy=-104, wp=10, hy=38, rd=.74)), (.46, 'io', dict(cy=-53, wy=-112)), (.63, 'snap', dict(cy=34, py=18, cp=6, ry=88, rp=-8, rd=.88, wy=96, wp=0, hy=-22, ly=-26)), (.84, 'io', dict(cy=38, ry=94, wy=108)), (1.35, 'io', dict(S, pu=0))], active=[.48, .63], move=[.34, .64, .70], free=1.10),
     Clip('flinch', .62, [(.07, 'snap', dict(cp=-13, pp=-8, cr=8, hp=-18, hy=12, cy=-12, rp=-6, ry=60, lp=-6, pf=-.04)), (.22, 'io', dict(cp=6, cr=-4, hp=10)), (.62, 'io', dict(S, pf=0))], free=.46),
-    Clip('stagger', .85, [(.10, 'snap', dict(cp=22, pp=10, cr=-8, hp=22, rp=-46, wp=-40, pu=-.10)), (.34, 'out', dict(cp=-10, pp=-6, pu=.01, hp=-16, cr=8, ry=70, rp=-30, wp=-50, ly=-70, lp=-34)), (.48, 'snap', dict(K, cp=-18)), (.85, 'io', dict(K))]),
-    loop('kneel', 1.6, lambda t: dict(S, **{**K, 'pu': .03 - .010 * abs(sin(W * t)), 'cp': -15 + 1.5 * sin(W * t), 'cr': 2 + 4 * sin(W * t + .7), 'pr': 2 * sin(W * t), 'hp': 22 + 5 * sin(W * 2 * t), 'hy': 8 * cos(W * t), 'rp': -52 + 2 * sin(W * t)})),
-    Clip('recover', .8, [(0, 'lin', dict(K)), (.28, 'in', dict(pu=-.10, cp=12, pp=6, hp=0, hy=0)), (.45, 'out', dict(pu=.0, cp=-2, pp=0, rp=-20, wp=20)), (.8, 'io', dict(S, pu=0))], free=.62),
-    Clip('unbolted', 2.5, [(0, 'lin', dict(K)), (.55, 'io', dict(cr=9, cp=-12, hp=8)), (.82, 'io', dict(cr=-8, cp=-18)), (1.10, 'io', dict(cr=10, cp=-12)), (1.20, 'hold', dict(cr=10)), (1.27, 'snap', dict(cp=-28, pp=-14, hp=-30, pu=.03, rp=-10, lp=-4, ry=90, ly=-90, pf=-.06)), (1.50, 'io', dict(cp=-16, hp=-6, pu=-.10)), (1.88, 'in', dict(DOWN, pf=.04)), (2.02, 'out', dict(cp=76, hp=60, pu=-.37)), (2.2, 'io', dict(cp=82, hp=70, pu=-.40)), (2.5, 'io', dict(hp=71))], pop=1.20, impact=1.87),
+    Clip('stagger', .85, [(.10, 'snap', dict(cp=22, pp=10, cr=-8, hp=22, rp=-46, wp=-40, pu=-.10)), (.34, 'out', dict(cp=-10, pp=-6, pu=.01, hp=-16, cr=8, ry=70, rp=-30, wp=-50, ly=-70, lp=-34)), (.48, 'snap', dict(K, cp=-31, pu=-.12)), (.85, 'io', dict(K))]),
+    loop('kneel', 1.6, lambda t: dict(S, **{**K, 'pu': -.055 - .012 * abs(sin(W * t)), 'cp': -27 + 1.5 * sin(W * t), 'cr': 8 + 5 * sin(W * t + .7), 'pr': 2 * sin(W * t), 'hp': 50 + 5 * sin(W * 2 * t), 'hy': 14 * cos(W * t), 'rp': -62 + 2 * sin(W * t)})),
+    Clip('recover', .8, [(0, 'lin', dict(K)), (.28, 'in', dict(pu=-.10, cp=12, pp=6, hp=0, hy=0)), (.45, 'out', dict(pu=.0, cp=-2, pp=0, rp=-20, wp=20)), (.8, 'io', dict(S, pu=0, cr=0))], free=.62),
+    Clip('unbolted', 2.5, [(0, 'lin', dict(K)), (.55, 'io', dict(cr=14, cp=-24, hp=36)), (.82, 'io', dict(cr=-3, cp=-30)), (1.10, 'io', dict(cr=14, cp=-24)), (1.20, 'hold', dict(cr=14)), (1.27, 'snap', dict(cp=-34, pp=-16, hp=-24, pu=-.06, rp=-10, lp=-4, ry=90, ly=-90, pf=-.06)), (1.50, 'io', dict(cp=-16, hp=-6, pu=-.10)), (1.88, 'in', dict(DOWN, pf=.04)), (2.02, 'out', dict(cp=76, hp=60, pu=-.37)), (2.2, 'io', dict(cp=82, hp=70, pu=-.40)), (2.5, 'io', dict(hp=71))], pop=1.20, impact=1.87),
     Clip('fall', 1.7, [(.10, 'snap', dict(cp=-24, pp=-12, cr=12, hp=-26, cy=-18, rp=4, ry=84, lp=4, ly=-84)), (.40, 'io', dict(cp=-6, cr=-14, cy=16, py=10, hy=-16, hp=6, pu=-.10)), (.66, 'io', dict(cp=8, cr=10, cy=10, py=4, hy=12, pu=-.14)), (1.02, 'in', dict(DOWN, py=14, cy=20, hy=26)), (1.15, 'out', dict(cp=76, hp=60, pu=-.37)), (1.32, 'io', dict(cp=82, hp=70, pu=-.40)), (1.7, 'io', dict(hp=71))], pop=.14, impact=1.0),
 ]
 
@@ -103,4 +103,4 @@ if __name__ == '__main__':
         preview(sys.argv[1], pics, size=int(sys.argv[3]) if len(sys.argv) > 3 else 300, cols=min(6, len(pics)), target=(0, 0, 1.15), dist=4.9, samples=8)
     else:
         contact([mesh], .30); bake(arm, rig, P, CLIPS, .9); A = os.path.join(TEX, '..'); export(os.path.join(A, 'Characters', 'Drummer.fbx')); write_events(os.path.join(A, 'Characters', 'DrummerClips.json'), CLIPS)
-        q = show(next(c for c in CLIPS if c.name == 'kneel'), .4); R, o, l = rig.solve(q)['chest']; print('bolt front when buckled', (o + R @ np.array([0, .30, 0]) + R @ np.array([0, 0, -1]) * -(R0 + .12)).round(2))
+        q = show(next(c for c in CLIPS if c.name == 'kneel'), .4); R, o, l = rig.solve(q)['chest']; print('bolt front when buckled', (o + R @ np.array([0, .30, 0]) + R @ np.array([0, 0, -1]) * (R0 + .12)).round(2))

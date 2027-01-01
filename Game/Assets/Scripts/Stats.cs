@@ -38,6 +38,8 @@ public static class Stats
     }
 
     static string room; static float since; static int drawn; static float slowest;
+    /// A new try: nobody left a room, the scene just began again.
+    public static void Fresh() => room = null;
     /// One line each time the hero leaves a room: how long they were in it, and how smoothly it ran.
     public static void Room(string name, float frame, Game game)
     {

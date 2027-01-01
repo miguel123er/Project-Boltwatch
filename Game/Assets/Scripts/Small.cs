@@ -97,6 +97,10 @@ public abstract class Small : Foe
         foreach (var f in All) if (f != this && !f.Gone && f is Small) { var gap = Flat(Pos - f.Pos); if (gap.magnitude < 1.7f) v += gap.normalized * 1.6f * (1.7f - gap.magnitude); }
         if (Physics.Raycast(Pos + Vector3.up * .6f, v.normalized, .9f, 1 << 6)) circle = -circle; return v;
     }
+    /// Somebody else has the hero busy at close range.
+    protected bool Busy { get { foreach (var f in All) if (f != this && f is Small p && !(f is Courier) && p.awake && !p.Ending && !p.Loose && Flat(p.Pos - hero.Pos).sqrMagnitude < 16) return true; return false; } }
+    /// Nobody at all is attacking right now.
+    protected bool Quiet { get { turns.RemoveAll(x => !x || x.Ending || !x.isActiveAndEnabled); return turns.Count == 0; } }
     protected bool Mine { get { turns.RemoveAll(x => !x || x.Ending || !x.isActiveAndEnabled); return turns.Contains(this) || turns.Count < Slots && turnRest <= 0; } }
     protected Vector3 Lean(Vector3 v, float dt) { var l = transform.InverseTransformDirection(v); glide = Vector2.Lerp(glide, new Vector2(l.x, l.z), 1 - Mathf.Exp(-4.5f * dt)); anim.SetFloat("X", glide.x); anim.SetFloat("Z", glide.y); return transform.TransformDirection(new Vector3(glide.x, 0, glide.y)); }
 

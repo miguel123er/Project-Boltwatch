@@ -5,7 +5,7 @@ public class Drummer : Small
 {
     const float Speed = 9, Far = 7.5f; float wave = -1, lastBeat; bool spent = true; Vector3 middle, lastTip, lastGrip; int swings; TrailRenderer trail; LineRenderer ring; AnimationCurve even;
     public override string Called => "drummer";
-    public override float Grip => 1.66f;
+    public override float Grip => 1.58f;
     public override bool Recovering => mind == Mind.Attack && t > (cur.name == "boom" ? cur.impact + .15f : cur.active[1] + .05f) || mind == Mind.Flinch || mind == Mind.Back;
     public override float Incoming
     {
@@ -19,7 +19,7 @@ public class Drummer : Small
     public bool Rolling => wave >= 0 && !spent || mind == Mind.Attack && cur.name == "boom" && t < cur.impact;
     // Nothing light stops the big beat once both arms are up
     protected override bool Early => cur.name == "boom" ? t < 1.0f : t < cur.active[0] - .25f;
-    protected override (float far, float wide, float close) Sight => (11, 80, 3); protected override float Steps => 1.2f; protected override float Soft => 2.0f;
+    protected override (float far, float wide, float close) Sight => (9, 80, 3); protected override float Steps => 1.2f; protected override float Soft => 2.0f;
 
     static readonly (string bone, float a, float b, float r)[] body = { ("chest", .18f, .42f, .44f), ("head", .0f, .40f, .20f), ("pelvis", -.10f, .16f, .24f), ("upperarm.R", 0, .38f, .13f), ("forearm.R", 0, .38f, .11f), ("upperarm.L", 0, .38f, .13f), ("thigh.L", 0, .33f, .12f), ("thigh.R", 0, .33f, .12f) };
     protected override (string bone, float a, float b, float r)[] Body => body;

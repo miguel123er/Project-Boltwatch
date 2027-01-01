@@ -12,7 +12,7 @@ public class Game : MonoBehaviour
     void Awake()
     {
         Time.maximumDeltaTime = .05f; hero.foe = mason; hero.rig = rig; hero.view = rig.transform; mason.hero = hero; mason.rig = rig; rig.hero = hero; rig.foe = mason; gateShut = gate.position; doorShut = entrance.position; foreach (var p in robots) { p.hero = hero; p.rig = rig; p.Happened += e => Small(p, e); }
-        Bot.Setup(this); Save.OnDisk = !bot || Bot.Checks; Options.Test = bot; Options.Apply(look); menu.Init(hud.font); Stats.Begin(this); sound.Init(speaker.position); mason.Happened += On; hero.Jolted += () => { if (story) Stats.Journey("jolt", this); }; state = seenTitle && again || bot && !Bot.Checks ? State.Play : State.Title; seenTitle = true;
+        Bot.Setup(this); Save.OnDisk = !bot || Bot.Checks; Options.Test = bot; Options.Apply(look); menu.Init(hud.font); Stats.Begin(this); Stats.Fresh(); sound.Init(speaker.position); mason.Happened += On; hero.Jolted += () => { if (story) Stats.Journey("jolt", this); }; state = seenTitle && again || bot && !Bot.Checks ? State.Play : State.Title; seenTitle = true;
     }
 
     void Start() { if (bot && !Bot.Checks) { Save.Fresh(); if (Bot.Square) { Save.Now.Add("Mason"); Save.Now.place = 1; } } else Save.Load(); Enter(bot && !Bot.Checks ? Bot.Lab || Bot.Square ? Mode.Story : Mode.Fight : mode); if (state == State.Title) { Sound.Mood("title"); menu.Show(TitlePage(), null); } Mouse(menu.Shown); }
@@ -108,7 +108,7 @@ public class Game : MonoBehaviour
         Target(); if (story && state == State.Play) { Around(pad, dt); Tell(dt); }
         if (pad.lockOn) hero.locked = !hero.locked && CanLock; hero.pad = state == State.Lost || state == State.Clock ? new Pad() : pad; hero.Tick(dt); if (!story || hero.Pos.z > -38) mason.Tick(dt); if (story) foreach (var p in robots) if (p.isActiveAndEnabled) p.Tick(dt); if (state == State.Title) Scenery(dt); else { rig.Tick(pad, dt); world.Tick(hero.Pos, dt); } if (story) { World.Ground(hero, robots); hero.Wet = world.now.name == "Hall" && hero.Pos.y < -.12f; hud.Small(rig.cam, robots, state == State.Play); } else { hero.Wet = hero.Pos.y < -.12f; }
         entrance.position = Vector3.MoveTowards(entrance.position, doorShut + Vector3.up * (door ? 3.5f : 0), dt * (door ? 1.5f : 5)); hud.Note(reading ? reading.title : "", reading ? reading.text : "", dt); if (state == State.Play) { Stats.Tick(pad, dt, Time.unscaledDeltaTime); if (story) Stats.Room(world.now.name, Time.unscaledDeltaTime, this); }
-        hud.Tick(hero, mason, mason.awake && !mason.Gone, state == State.Play, Line(dt), dt);
+        hud.Tick(hero, mason, mason.awake && !mason.Gone, state == State.Play, Line(dt), dt, toastT > 0 && Threat && !mason.awake);
     }
 
     /// What lies around the hero: things to use, the door to the hall, notes left open.
