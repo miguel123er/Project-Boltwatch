@@ -1,0 +1,128 @@
+"""Paints every pixel-art texture for the game. Run: python textures.py <output folder>
+128 px tiles. World surfaces use 32 px per metre, characters 64 px per metre."""
+import sys, os
+import numpy as np
+from PIL import Image
+
+N = 128
+OUT = sys.argv[1]
+os.makedirs(OUT, exist_ok=True)
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
+
+
+def hexes(s):
+    return np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in s.split()], float)
+
+
+def noise(seed, cells, size=N):
+    """Tileable smooth value noise, 0..1."""
+    r = np.random.default_rng(seed).random((cells, cells))
+    t = np.arange(size) * cells / size
+    i = t.astype(int); f = t - i; f = f * f * (3 - 2 * f); j = (i + 1) % cells
+    a = r[np.ix_(i, i)] * (1 - f)[None] + r[np.ix_(i, j)] * f[None]
+    b = r[np.ix_(j, i)] * (1 - f)[None] + r[np.ix_(j, j)] * f[None]
+    return a * (1 - f)[:, None] + b * f[:, None]
+
+
+def fbm(seed, cells=4, octaves=4, size=N):
+    v = sum(noise(seed + o, cells * 2 ** o, size) * 0.5 ** o for o in range(octaves))
+    return (v - v.min()) / (v.max() - v.min())
+
+
+def ramp(v, colours, dither=0.55):
+    """Quantise 0..1 into a colour ramp with ordered dithering."""
+    c = hexes(colours); n = len(c); s = v.shape[0]
+    d = np.tile(BAYER, (s // 4, s // 4)) - 0.5
+    k = np.clip(np.floor(v * n + d * dither), 0, n - 1).astype(int)
+    return c[k]
+
+
+def blend(a, b, mask):
+    return np.where(mask[..., None], b, a)
+
+
+def save(name, img):
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(os.path.join(OUT, name + '.png'))
+
+
+LIME = '6f6c5e 8a8673 a39e88 b8b29b c9c3ac d6d1bd'
+LIME_D = '4b4b44 5e5d52 727062 858271 959180'
+MOSS = '2c3a2b 3a4c33 4a603c 5c7347'
+PATINA = '2f4f4b 3d655e 4c7b70 5f9183 77a596'
+STEEL = '23272a 2f3538 3c4446 4b5454 5c6664'
+RUST = '33231f 43302a 553d33 664a3d'
+
+
+def moss_over(img, seed, amount, cells=3):
+    m = fbm(seed, cells, 4)
+    return blend(img, ramp(fbm(seed + 9, 8, 3), MOSS), m > 1 - amount)
+
+
+def blocks(seed, bw, bh, colours, joint, offset=True):
+    """Cut stone: each block has its own tone, a lit top edge and a shaded bottom edge."""
+    rng = np.random.default_rng(seed); y, x = np.mgrid[0:N, 0:N]
+    row = y // bh; sx = (x + (row % 2) * (bw // 2 if offset else 0)) % N
+    col = sx // bw; tone = rng.random((N // bh, N // bw))[row, col]
+    v = 0.42 + 0.3 * (tone - 0.5) + 0.42 * (fbm(seed + 1, 6, 4) - 0.5)
+    iy, ix = y % bh, sx % bw
+    v += 0.16 * ((iy == 1) | (ix == 1)) - 0.16 * ((iy == bh - 1) | (ix == bw - 1))
+    img = ramp(v, colours)
+    chip = fbm(seed + 5, 16, 2) > 0.86
+    edge = (iy < 1) | (ix < 1) | (chip & ((iy < 3) | (ix < 3)))
+    return blend(img, np.broadcast_to(hexes(joint)[0], img.shape), edge)
+
+
+def metal(seed, colours, rust=0.0, streak=0.25):
+    v = 0.5 + 0.55 * (fbm(seed, 4, 4) - 0.5)
+    v += streak * (np.broadcast_to(noise(seed + 3, 32)[:1].T.T, (N, N)) - 0.5)
+    img = ramp(v, colours, 0.5)
+    if rust:
+        img = blend(img, ramp(fbm(seed + 7, 8, 3), RUST), fbm(seed + 11, 3, 4) > 1 - rust)
+    return img
+
+
+save('limestone_wall', moss_over(blocks(1, 32, 16, LIME, '57554a'), 31, 0.16))
+save('limestone_plain', ramp(0.5 + 0.5 * (fbm(2, 5, 5) - 0.5), LIME))
+save('limestone_trim', blocks(3, 64, 32, LIME, '5e5b4e', False))
+save('flagstone', moss_over(blocks(4, 32, 32, LIME_D, '33352f'), 44, 0.20))
+save('flagstone_new', blocks(5, 32, 32, 'a39e88 b8b29b c9c3ac d6d1bd', '6f6c5e', False))
+save('moss', ramp(fbm(6, 8, 4), MOSS))
+save('patina', metal(7, PATINA))
+save('steel', metal(8, STEEL))
+save('steel_rust', metal(9, STEEL, 0.38))
+save('rust', ramp(fbm(10, 6, 4), RUST))
+save('cloth_coat', ramp(0.5 + 0.35 * (fbm(12, 5, 3) - 0.5) + 0.10 * ((np.indices((N, N)).sum(0) % 4 < 1)), '1f2a33 283642 334452 405363', 0.3))
+save('cloth_trousers', ramp(0.5 + 0.4 * (fbm(13, 5, 3) - 0.5), '37322b 453f35 544c40 62594b', 0.4))
+save('leather', ramp(0.5 + 0.5 * (fbm(14, 6, 4) - 0.5), '241a16 33251e 433128 523d32', 0.4))
+save('skin', ramp(0.55 + 0.25 * (fbm(15, 4, 3) - 0.5), '8a5f49 9d6e55 ae7e63 bb8c70', 0.3))
+save('hair', ramp(0.5 + 0.5 * (noise(16, 32)[:1].repeat(N, 0) - 0.5) + 0.2 * (fbm(17, 4, 3) - 0.5), '17130f 221b16 2e251d 3a2f25', 0.3))
+save('rag', ramp(0.5 + 0.5 * (fbm(18, 5, 4) - 0.5), '6b2f2c 7c3a34 8d473e', 0.4))
+
+# Robot enamel: cream 1950s paint with worn patches down to grey primer and broad muted rust.
+v = 0.55 + 0.5 * (fbm(20, 3, 4) - 0.5)
+img = ramp(v, '8f8b78 a5a08a b7b29b c6c1aa d2cdb8', 0.5)
+w = fbm(23, 4, 4)
+img = blend(img, ramp(fbm(25, 8, 3), '4b4f4c 5a5e59 696c65'), w > 0.74)
+img = blend(img, ramp(fbm(27, 8, 3), RUST), w > 0.83)
+save('enamel', img)
+
+
+def emblem():
+    """City emblem: a construction bolt inside a shield. Transparent outside."""
+    s = 64; im = np.zeros((s, s, 4)); y, x = np.mgrid[0:s, 0:s]; cx = (s - 1) / 2; dx = np.abs(x - cx)
+    def shield(g):
+        half = np.where(y < 34, 27.0 - g, (27.0 - g) * np.sqrt(np.clip(1 - ((y - 34) / (27.0 - g)) ** 2, 0, 1)))
+        return (y >= 2 + g) & (y < 61 - g) & (dx <= half)
+    def put(mask, colour):
+        im[mask] = [*hexes(colour)[0], 255]
+    put(shield(0), '2f4f4b'); put(shield(2), '77a596'); put(shield(4), '3d655e')
+    hexhead = (y >= 12) & (y < 24) & (dx < 13 - np.abs(y - 17.5) * 0.35)
+    shaft = (y >= 24) & (y < 50) & (dx < 5.5)
+    thread = (y >= 32) & (y < 50) & (dx < 7.0) & (((y + (x // 5)) % 4) < 2)
+    put(hexhead | shaft | thread, 'c9c3ac')
+    put((hexhead | shaft) & (x > cx + 2.5), '8a8673')
+    put((y >= 22) & (y < 24) & (dx < 11.5), '6f6c5e')
+    Image.fromarray(im.astype(np.uint8)).save(os.path.join(OUT, 'emblem.png'))
+
+
+emblem()
