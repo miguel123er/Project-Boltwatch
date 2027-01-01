@@ -13,7 +13,7 @@ public partial class Bot
     /// True while the ordinary fight code should press the buttons.
     bool Check(float dt, out Pad p)
     {
-        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : part == 10 ? Trap() : Photos(); scene++; }
+        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : part == 10 ? Trap() : part == 11 ? Jolts() : Photos(); scene++; }
         if ((limit += Time.deltaTime) > (part == 10 ? 1200 : 400)) { Is(false, $"part {part} scene {scene} came to an end", $"state {g.state}, hero at {g.hero.Pos}"); Close(); return false; }
         fighting = false; if (!script.MoveNext()) { Close(); return false; } p = script.Current; return fighting && g.state == Game.State.Play;
     }
@@ -181,6 +181,22 @@ public partial class Bot
                 int ways = 0; var stop = g.hero.Pos; for (int a = 0; a < 360; a += 15) { g.hero.Place(stop + Vector3.up * .03f, a); g.rig.yaw = a; g.rig.Snap(); yield return new Pad(); for (float t = 0; t < 1; t += Time.deltaTime) yield return new Pad { move = Vector2.up }; var gone = g.hero.Pos - stop; gone.y = 0; if (gone.magnitude > 1) ways++; }
                 Is(ways >= 6 && (lane == "slant" || name.StartsWith("corner")), $"{what}: stopped, {ways} of 24 directions lead away", how);
             }
+        }
+    }
+    /// The jolt again and again: how many hits and robots it takes until the coil is full, and whether it fires every time.
+    IEnumerator<Pad> Jolts()
+    {
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; var q = g.robots[2]; for (int i = 0; i < g.robots.Length; i++) if (i != 2) g.robots[i].gameObject.SetActive(false);
+        new[] { 2, 0, 1, 2 }.CopyTo(Traits.Fitted, 0); h.Rest(); h.coil = 100; h.locked = true;
+        for (int round = 1; round <= 4; round++)
+        {
+            q.Return(); foreach (var x in Wait(.3f)) yield return x; Put(q.Pos, 1.9f); foreach (var x in Wait(.2f)) yield return x; float was = q.health, full = h.coil; yield return Press(b => b.p.jolt = true); foreach (var x in Wait(.4f)) yield return x; Is(full >= 100 && q.health < was, $"jolt {round} fires", $"coil {full} before, {h.coil} after, polisher {was} to {q.health}"); foreach (var x in Wait(1)) yield return x;
+            h.coil = 0; q.Return(); int hits = 0, robots = 0; float last = 0, clock = 0; while (h.coil < 100 && clock < 90)
+            {
+                clock += Time.deltaTime; h.health = h.maxHealth; h.stamina = Traits.Stamina; if (h.coil > last) hits++; last = h.coil; if (q.Ending) { robots++; foreach (var x in Wait(.5f)) yield return x; q.Return(); foreach (var x in Wait(.2f)) yield return x; Put(q.Pos, 1.9f); continue; }
+                var to = q.Pos - h.Pos; to.y = 0; var l = Quaternion.Inverse(Quaternion.Euler(0, g.rig.yaw, 0)) * to.normalized; int now = (int)(clock * 60); yield return Press(b => { b.p.light = now % 20 == 0; if (to.magnitude > 1.8f) b.p.move = new Vector2(l.x, l.z); });
+            }
+            Is(h.coil >= 100, $"the coil fills again after jolt {round}", $"{hits} landed light hits and counters, {robots} polishers beaten on the way, {clock:0} s, coil {h.coil}");
         }
     }
     Vector3 Head => g.hero.Pos + Vector3.up * 1.55f;
