@@ -130,3 +130,39 @@ a = low + high + gap; fade = np.linspace(0, 1, 2 * SR); a[:2 * SR] = a[:2 * SR] 
 for k in range(2):
     d = 6.5; t = T(d); roll = sum(g * np.exp(-np.maximum(t - at, 0) / dec) * np.minimum(np.maximum(t - at, 0) / .12, 1) for at, g, dec in ((0, 1, .8), (rng.uniform(.5, .9), .7, 1.1), (rng.uniform(1.4, 2.0), .9, .9), (rng.uniform(2.6, 3.2), .45, 1.3)))
     save(f'thunder{k}', filt(noise(d), 28, 150 + 60 * k) * roll + .25 * filt(noise(d), 150, 420) * roll ** 2, .8)
+
+# ---- 0.8: things that break, bolts, the jolt and the hero's own voice. Its own dice, so nothing above changes
+rng = np.random.default_rng(2069)
+def many(n, d, spread, make):
+    """n small sounds, most of them early."""
+    return mix(*[(float(rng.beta(1, 3.2) * spread), float(rng.uniform(.25, 1)), make()) for _ in range(n)], (0, 0, np.zeros(int(d * SR))))
+shard = lambda lo=2600, hi=6800, dec=.05: metal(float(rng.uniform(lo, hi)), .22, (1, 1.47, 2.09, 2.56), float(dec * rng.uniform(.5, 1.5)), .7)
+for k in range(3): save(f'glass{k}', hall(mix((0, 1.5, burst(.07, 2200, 11000, .0005, .010)), (0, .8, thump(420, 160, .08, .015)), (.004, .55, many(16, .8, .16, shard)), (.10, .30, many(13, .9, .55, lambda: shard(3400, 8200, .035)))), .22, .7), .8)
+for k in range(2): save(f'clay{k}', hall(mix((0, 1.6, burst(.08, 500, 3600, .0005, .014)), (0, 1.5, thump(300, 130, .12, .025)), (.004, .6, many(11, .6, .14, lambda: metal(float(rng.uniform(900, 2400)), .12, (1, 1.62, 2.4), .018, .6))), (.08, .4, many(9, .7, .40, lambda: burst(.04, 900, 4200, .0005, .008)))), .2, .6), .8)
+for k in range(2): save(f'tin{k}', hall(mix((0, 1, metal(480 + 90 * k, .5, (1, 1.34, 2.11, 2.9, 3.7), .09, .85)), (0, 1.2, burst(.05, 1200, 6000, .0005, .010)), (0, .8, thump(260, 140, .1, .02))), .2, .6), .7)
+for k in range(2):
+    t = T(.42); wet = filt(noise(.42), 260, 1900) * env(t, .004, .05) * (1 + .7 * np.sin(2 * np.pi * (31 + 9 * k) * t)); save(f'splat{k}', mix((0, 1.2, wet), (0, 1.6, thump(210, 75, .16, .035)), (.03, .5, many(7, .4, .22, lambda: burst(.05, 500, 2600, .003, .010)))), .75)
+for k in range(2): save(f'crate{k}', hall(mix((0, 2.6, thump(165, 68, .3, .06)), (0, 1.7, burst(.10, 350, 3200, .0005, .020)), (.01, .9, many(8, .7, .16, lambda: mix((0, 1, metal(float(rng.uniform(320, 780)), .14, (1, 1.9, 3.1), .022, .6)), (0, .8, burst(.05, 600, 3800, .0005, .009))))), (.14, .55, many(8, .9, .5, lambda: metal(float(rng.uniform(380, 900)), .10, (1, 2.1, 3.3), .016, .55)))), .24, .7), .9)
+save('tick_glass', shard(3600, 5200, .05), .5); save('tick_clay', mix((0, 1, metal(1500, .12, (1, 1.62, 2.4), .016, .6)), (0, .5, burst(.04, 1200, 4200, .0005, .006))), .5); save('tick_tin', mix((0, 1, metal(560, .3, (1, 1.34, 2.11, 2.9), .06, .8)), (0, .6, burst(.03, 1200, 5000, .0005, .006))), .6); save('tick_wood', mix((0, 1, metal(520, .12, (1, 2.1, 3.3), .018, .6)), (0, .6, burst(.04, 500, 2600, .0005, .008))), .6)
+save('tick_bolt', metal(1900, .18, BAR, .035, .6), .5); save('bolt', mix((0, .8, metal(1420, .30, BAR, .06, .55)), (.018, .5, metal(2130, .26, BAR, .05, .5)), (0, .3, burst(.02, 2500, 7000, .0005, .004))), .5)
+save('bolts', hall(mix((0, .8, thump(200, 110, .1, .02)), (0, .8, many(26, .9, .5, lambda: metal(float(rng.uniform(1100, 2600)), .20, BAR, .035, .6)))), .2, .6), .7)
+save('buy', hall(mix((0, 1.0, click(900)), (.06, 1.0, click(980)), (.12, 1.1, click(1060)), (.19, 2.4, thump(210, 80, .25, .05)), (.19, 1.2, burst(.05, 1000, 5200, .0005, .008)), (.22, .55, metal(784, .9, BAR, .22, .5)), (.30, .55, metal(1175, 1.0, BAR, .26, .5))), .28), .85)
+save('knock_stone', hall(mix((0, 1, metal(1080, .5, BAR, .09)), (0, 1.5, burst(.07, 900, 5200, .0005, .012)), (0, 2.2, thump(170, 78, .18, .04)), (.02, .4, burst(.25, 700, 2600, .002, .05))), .25), .85)
+save('knock_metal', hall(mix((0, 1, metal(286, 1.3, PLATE, .30)), (0, .8, metal(905, .7, BAR, .14)), (0, 1.2, burst(.05, 1500, 7000, .0005, .009)), (0, 1.2, thump(180, 90, .15, .035))), .3), .85)
+save('knock_wood', hall(mix((0, 1, metal(300, .22, (1, 2.1, 3.3, 4.6), .035, .7)), (0, 1.3, burst(.06, 400, 2800, .0005, .012)), (0, 2.4, thump(190, 86, .18, .04)), (.02, .35, metal(240, .3, (1, 1.5), .06, .7))), .18), .85)
+# The jolt: the coil winds up for half a second, then everything goes at once
+t = T(.62); up = t / .62; f = 70 + 520 * up ** 2.2; ph = 2 * np.pi * np.cumsum(f) / SR; crackle = (np.repeat(rng.random(125) < .25 + .6 * np.linspace(0, 1, 125), int(.005 * SR))[:len(t)]); crackle = np.pad(crackle, (0, len(t) - len(crackle))).astype(float)
+save('jolt_up', filt((np.sign(np.sin(ph)) * .35 + np.sin(ph * 2) * .5 + np.sin(ph * 5.02) * .25) * up ** 1.3 + noise(.62) * crackle * .55 * up, 90, 7500) * np.minimum((.62 - t) / .03, 1), .7)
+t = T(1.5); g = np.repeat(rng.random(150) < np.linspace(.95, .05, 150), int(.01 * SR)); g = np.pad(g, (0, max(0, len(t) - len(g))))[:len(t)].astype(float); hum_ = sum(np.sign(np.sin(2 * np.pi * 50 * k * t)) / k for k in (1, 2, 3, 5)); arcs = filt((hum_ * .6 + noise(1.5) * 1.1) * g, 500, 9500) * env(t, .002, .30)
+save('jolt', hall(mix((0, 5.5, thump(120, 30, 1.0, .24)), (0, 3.0, burst(.12, 1200, 11000, .0003, .020)), (0, 1.5, arcs), (.01, 2.0, burst(.7, 90, 800, .002, .13)), (.03, .7, metal(196, 1.2, PLATE, .3))), .38, 1.6), .97)
+# The roll: cloth and tools, a shoulder on the stones, a boot coming down
+save('tumble', mix((0, .9, filt(noise(.20), 500, 3200) * env(T(.20), .05, .05)), (.10, 2.2, thump(125, 58, .2, .05)), (.10, .9, burst(.10, 200, 1300, .003, .03)), (.16, .8, filt(noise(.24), 350, 2200) * env(T(.24), .05, .06)), (.20, .35, metal(740, .15, BAR, .03)), (.27, .22, metal(930, .12, BAR, .025)), (.34, 1.9, thump(150, 72, .15, .035)), (.34, .9, burst(.08, 300, 1800, .001, .018))), .8)
+def voice(d, f0, f1, tract, breath, rough, peak):
+    """A short effort from the throat: folds that open and shut, shaped by mouth and nose, with air around it."""
+    t = T(d); k = t / d; f = (f0 + (f1 - f0) * k) * (1 + .18 * np.exp(-((k - peak) / .16) ** 2)); f *= 1 + rough * filt(noise(d), None, 60) * 8; ph = np.cumsum(f) / SR; x = (ph % 1); fold = np.where(x < .58, np.sin(np.pi / 2 * x / .58) ** 1.6, np.exp(-(x - .58) / .035)); fold = np.diff(fold, prepend=0); fold /= np.abs(fold).max() + 1e-9
+    shape = np.minimum(k / peak, 1) ** 1.4 * np.minimum((1 - k) / (1 - peak), 1) ** 1.7; air = noise(d) * .05 * breath; src = fold * (.35 + .65 * shape) * (1 + .5 * rough * 20 * filt(noise(d), None, 90)) + air; y = np.zeros(len(t))
+    for c, w, a in tract: y += a * filt(src, max(60, c - w), c + w, 2)
+    return (y + .35 * filt(noise(d), 900, 5200) * .02 * breath) * shape
+male, female = ((590, 90, 1.0), (1090, 120, .9), (2380, 200, .8), (3300, 300, .5)), ((740, 110, 1.0), (1420, 150, .8), (2850, 240, .7), (3900, 350, .45))
+for who, tract, f in (('a', male, 122), ('b', female, 226)):
+    for k, (d, r0, r1, br, pk) in enumerate(((.24, 1.10, .80, 1.3, .30), (.20, 1.24, .92, 1.0, .26), (.29, 1.0, .74, 1.8, .36))): v = voice(d, f * r0, f * r1, tract, br, .004, pk); v = v / np.abs(v).max(); save(f'grunt_{who}{k}', mix((0, 1, v), (d * .55, .16 + .05 * k, filt(noise(.20), 700, 4200) * env(T(.20), .03, .05))), .6)

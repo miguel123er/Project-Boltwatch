@@ -40,8 +40,8 @@ for r in Q.info['rooms']:
                     for a in range(0, 360, 12):
                         d = Vector((math.sin(math.radians(a)), math.cos(math.radians(a)), 0)); v = T_.ray_cast(e, d, 1.4)
                         if v[0] is None: continue
-                        c = K.ray_cast(e, d, v[3] + .30)
-                        if c[0] is None: q = ROT.T @ np.array(v[0]); found.setdefault(tuple(np.round(q * 2).astype(int)), []).append((q, hgt))
+                        c = K.ray_cast(e, d, v[3] + .05); m = K.find_nearest(v[0])
+                        if c[0] is None and m[3] > .18: q = ROT.T @ np.array(v[0]); found.setdefault(tuple(np.round(q * 2).astype(int)), []).append((q, hgt))
 print('places', n, 'spots drawn but not solid', len(found))
 from collections import defaultdict
 G = defaultdict(list); [G[(k[0] // 2, k[1] // 2)].extend(v) for k, v in found.items()]
