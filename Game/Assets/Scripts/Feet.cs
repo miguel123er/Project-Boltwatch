@@ -48,7 +48,7 @@ public class Feet : MonoBehaviour
     void Place(Leg l, Vector3 target, float yaw)
     {
         var turned = Quaternion.AngleAxis(yaw, Vector3.up) * l.foot.rotation; var ankle = target - turned * Vector3.up * ball; Vector3 h = l.thigh.position, k = l.shin.position, a = l.foot.position;
-        float u = (h - k).magnitude, v = (a - k).magnitude, c = Mathf.Clamp((ankle - h).magnitude, Mathf.Abs(u - v) + .01f, (u + v) * .9995f); var axis = Vector3.Cross(h - k, a - k); if (axis.sqrMagnitude < 1e-8f) axis = -who.transform.right;
+        float u = (h - k).magnitude, v = (a - k).magnitude, c = Mathf.Max((ankle - h).magnitude, Mathf.Abs(u - v) + .01f), full = (u + v); if (c > full * .97f) c = full * (.97f + .026f * (1 - Mathf.Exp(-(c / full - .97f) / .026f))); var axis = Vector3.Cross(h - k, a - k); if (axis.sqrMagnitude < 1e-8f) axis = -who.transform.right;
         float was = Vector3.Angle(h - k, a - k), now = Mathf.Acos(Mathf.Clamp((u * u + v * v - c * c) / (2 * u * v), -1, 1)) * Mathf.Rad2Deg; l.shin.rotation = Quaternion.AngleAxis(now - was, axis) * l.shin.rotation;
         l.thigh.rotation = Quaternion.FromToRotation(l.foot.position - h, ankle - h) * l.thigh.rotation; l.foot.rotation = turned;
     }

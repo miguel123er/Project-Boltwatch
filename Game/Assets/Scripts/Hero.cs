@@ -30,6 +30,7 @@ public class Hero : Actor
         // Drawn last and marked, so the part of the hero behind the Mason can show through as a quiet outline
         foreach (var r in anim.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
+            if (r.name == "Flask") { flask = r; flask.enabled = false; continue; }
             foreach (var m in r.materials) { m.renderQueue = 2460; m.SetFloat("_Mark", 7); }
             var c = new GameObject("behind").AddComponent<SkinnedMeshRenderer>(); c.transform.SetParent(r.transform, false); c.sharedMesh = r.sharedMesh; c.bones = r.bones; c.rootBone = r.rootBone; c.updateWhenOffscreen = true; c.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var all = new Material[r.sharedMaterials.Length]; for (int i = 0; i < all.Length; i++) all[i] = FX.Behind; c.sharedMaterials = all;
@@ -153,9 +154,11 @@ public class Hero : Actor
         stepPhase += dt * Mathf.Lerp(1.9f, 3.7f, s / 6); if (stepPhase >= 1) { stepPhase -= 1; bool wet = Pos.y < -.12f; Sound.At(wet ? "splash" : "step", Pos, .16f + s * .03f, Random.Range(.92f, 1.08f)); if (wet) FX.Puff(Pos + Vector3.up * .25f, FX.Foam, 5, .6f); }
     }
 
+    SkinnedMeshRenderer flask;
     /// Runs after animation, when the wrench is where the player sees it.
     void LateUpdate()
     {
+        if (flask) flask.enabled = act == Act.Heal && cur != null && t > .20f && t < 1.16f;
         Vector3 a = Along("weapon", .30f), b = Along("weapon", .86f);
         if (act == Act.Attack && !landed && freeze <= 0 && cur.Hot(t))
             for (int i = 0; i <= 3 && !landed; i++)

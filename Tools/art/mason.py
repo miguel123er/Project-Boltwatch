@@ -4,7 +4,7 @@ from rig import *
 import motion
 
 D = dict(hip=1.28, pelvis=0.22, spine=0.30, chest=0.95, neck=0.10, head=0.42, neckf=0.22, shoulder=0.86, hipw=0.40, upper=0.78, fore=0.72, palm=0.20,
-         thigh=0.58, shin=0.56, ankle=0.20, foot=0.45, grip2=0.55, weapon=1.35)
+         thigh=0.58, shin=0.56, ankle=0.20, foot=0.45, ball=.27, heel=.24, grip2=0.55, weapon=1.35)
 STANCE = dict(pu=-0.10, pp=4, cp=10, cy=8, hp=4, Lr=-.10, Lf=.22, Ly=-10, Rr=.12, Rf=-.25, Ry=16,
               ry=42, rp=-48, rd=1.25, wy=10, wp=24, ly=-48, lp=-52, ld=1.25)
 rig = Rig(D, STANCE)
@@ -108,7 +108,7 @@ S = {'STANCE': 1}
 CLIPS = [
     Clip('idle', 2.4, fn=breathe, loop=True),
     Clip('work', 2.4, fn=work, loop=True, hits=[1.49]),
-    Clip('walk', 1.20, fn=gait(rig, 1.15, .20, 0, .035, .07, 3, 7, .62), loop=True, speed=1.15 / .62 / 1.20),
+    Clip('walk', 1.20, fn=gait(rig, 1.15, .20, 0, .045, .085, 4, 9, .62, None, False, 13, 20), loop=True, speed=1.15 / .62 / 1.20),
     Clip('walk_back', 1.30, fn=gait(rig, .95, .18, 180, .03, .07, 3, 5, .62), loop=True, speed=.95 / .62 / 1.30),
     Clip('walk_left', 1.20, fn=gait(rig, .75, .16, -90, .03, .05, 3, 4, .62), loop=True, speed=.75 / .62 / 1.20),
     Clip('walk_right', 1.20, fn=gait(rig, .75, .16, 90, .03, .05, 3, 4, .62), loop=True, speed=.75 / .62 / 1.20),
@@ -133,7 +133,7 @@ CLIPS = [
                         (1.30, 'io', dict(cp=18, pu=-.22)), (1.9, 'io', dict(S))], active=[.90, 1.02], impact=.94, move=[0, 0, 0], free=1.7),
     # Charge: lowers its head, scrapes, then barges through
     Clip('charge_start', .95, [(.45, 'io', dict(cp=32, pp=14, pu=-.28, hp=-14, ry=70, rp=-35, wy=120, wp=5, ly=-20, lp=-20, ld=1.0, Rf=-.6)), (.70, 'io', dict(Rf=-.35, Ru=.08)), (.95, 'io', dict(Rf=-.65, Ru=0, cp=36))]),
-    Clip('charge', .62, fn=gait(rig, 1.9, .28, 0, .05, .06, 0, 9, .46, lambda t, a, s: dict(cp=38, pp=16, hp=-16, pu=-.24 + .05 * cos(2 * a), ry=72, rp=-34, wy=125, wp=5 + 6 * cos(2 * a), ly=-16, lp=-16, ld=.95)), loop=True, speed=1.9 / .46 / .62),
+    Clip('charge', .62, fn=gait(rig, 1.9, .28, 0, .05, .06, 0, 11, .46, lambda t, a, s: dict(cp=38, pp=16, hp=-16, pu=-.24 + .05 * cos(2 * a), ry=72, rp=-34, wy=125, wp=5 + 6 * cos(2 * a), ly=-16, lp=-16, ld=.95), True, 4, 26), loop=True, speed=1.9 / .46 / .62),
     Clip('charge_end', 1.35, [(0, 'lin', dict(cp=38, pp=16, hp=-16, pu=-.24, ry=72, rp=-34, wy=125, wp=5, ly=-16, lp=-16, ld=.95)), (.25, 'out', dict(cp=-10, pp=-8, pu=-.34, Lf=.75, Rf=.35, hp=6)), (.7, 'io', dict(cp=6, pu=-.24)), (1.35, 'io', dict(S))], free=1.1),
     # Bait: the rammer wedged in broken stone, and a charge that ends in a stack
     Clip('stuck', 3.0, [(0, 'lin', dict(cp=47, cy=0, pp=24, pu=-.37, pf=.25, ry=2, rp=-42, rd=1.45, wy=0, wp=-23, hp=18, lg=1, Lf=.75, Rf=-.45)), (.45, 'io', dict(cp=38, pu=-.30, cr=5, hp=2, rp=-36, wp=-20)), (.62, 'in', dict(cp=48, pu=-.38, cr=0, hp=20, rp=-43, wp=-23)), (1.05, 'io', dict(cp=36, pu=-.28, cr=-6, hp=-2, rp=-34, wp=-19)), (1.22, 'in', dict(cp=48, pu=-.38, cr=0, hp=20, rp=-43, wp=-23)),
@@ -162,6 +162,6 @@ if __name__ == '__main__':
         for n in names:
             b = n.split('@'); c = next(c for c in CLIPS if c.name == b[0])
             shots.append((n, lambda c=c, t=float(b[1]): set_pose(arm, rig, P, show(c, t)), (float(b[2]), 10) if len(b) > 2 else None))
-        preview(sys.argv[1], shots, size=int(sys.argv[3]) if len(sys.argv) > 3 else 300, target=(0, 0, 1.6), dist=8.5)
+        preview(sys.argv[1], shots, size=int(sys.argv[3]) if len(sys.argv) > 3 else 300, cols=min(8, len(names)), target=(0, 0, 1.6), dist=8.5)
     else:
         contact([o for o in bpy.data.objects if o.type == 'MESH' and o.name in ('Mason', 'ChestPlate')]); bake(arm, rig, P, CLIPS, 1.9); A = os.path.join(TEX, '..'); export(os.path.join(A, 'Characters', 'Mason.fbx')); write_events(os.path.join(A, 'Characters', 'MasonClips.json'), CLIPS)

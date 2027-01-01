@@ -1,5 +1,16 @@
 # Changelog
 
+## First fight 0.3.1 (January 1, 2027)
+
+The same fight as 0.3 with better movement. Health, damage and timing are unchanged.
+
+- The run, sprint and walk are redone: the body leans in, heels strike, toes push off and knees drive through.
+- The roll stays on the floor from shoulder to feet, and the wrench stays clear of it.
+- Drinking a tonic is a real move now, with a bottle in hand.
+- The hero shifts weight from foot to foot while standing.
+- The Mason walks with more weight, and its feet no longer sink into the paving.
+- Legs ease into a stretch instead of snapping straight.
+
 ## First fight 0.3 (January 1, 2027)
 
 **The Mason**

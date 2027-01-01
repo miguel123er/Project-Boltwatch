@@ -27,7 +27,8 @@ def frame(y, x):
 
 
 def limb(a, target, l1, l2, pole):
-    d = target - a; n = np.linalg.norm(d); reach = min(max(n, abs(l1 - l2) + 0.02), (l1 + l2) * 0.998)
+    d = target - a; n = np.linalg.norm(d); L = l1 + l2; reach = max(n, abs(l1 - l2) + 0.02)
+    if reach > L * .965: reach = L * (.965 + .030 * (1 - math.exp(-(reach / L - .965) / .030)))      # eases into a straight limb, never snaps
     d = unit(d); end = a + d * reach
     k = (l1 * l1 - l2 * l2 + reach * reach) / (2 * reach); h = math.sqrt(max(l1 * l1 - k * k, 0))
     side = unit(pole - d * (pole @ d)); mid = a + d * k + side * h
@@ -89,7 +90,9 @@ class Rig:
         out['weapon'] = (wf, ends['R'], d['weapon'])
         for s, k in (('L', -1), ('R', 1)):
             H = P + Bp[:, 0] * d['hipw'] * k
-            T = np.array([d['hipw'] * k * 1.1 + q[s + 'r'], q[s + 'f'], d['ankle'] + q[s + 'u']])
+            # A tilted foot stands on its ball or its heel, never in the floor
+            fp = rad(q[s + 'p']); sole = d['ankle'] * cos(fp) + (d['ball'] if fp > 0 else d['heel']) * abs(sin(fp))
+            T = np.array([d['hipw'] * k * 1.1 + q[s + 'r'], q[s + 'f'], max(d['ankle'] + q[s + 'u'], sole) if not q['tp'] else d['ankle'] + q[s + 'u']])
             Bf = body(q[s + 'y'] , q[s + 'p'], 0)
             pole = body(q[s + 'y'] * .6 + q['py'] * .4, 0, 0) @ np.array([0.12 * k, 1, 0.0])
             mid, end, n = limb(H, T, d['thigh'], d['shin'], pole)
@@ -132,19 +135,28 @@ class Clip:
         return q
 
 
-def gait(rig, stride, lift, speed_dir, bob, sway, lean, twist, duty=0.6, extra=None, swingarm=0.0):
+def gait(rig, stride, lift, speed_dir, bob, sway, lean, twist, duty=0.6, extra=None, run=False, strike=12, push=24):
     """Walk or run cycle whose planted foot moves back at a constant speed, so feet don't slide."""
     dr, df = sin(rad(speed_dir)), cos(rad(speed_dir))
     def foot(ph):
         ph %= 1.0
         if ph < duty: s = 0.5 - ph / duty; return s, 0.0, 0.0
         k = (ph - duty) / (1 - duty); e = k * k * (3 - 2 * k); return -0.5 + e, sin(math.pi * k), k
+    def bell(x, at, w): return math.exp(-((x - at) / w) ** 2)
+    def roll(ph):
+        """How far the foot tips through one step: heel first, flat, then off the toes, and through the air to the next heel."""
+        ph %= 1.0
+        if ph < duty: k = ph / duty; return -strike * (1 - min(k / .22, 1)) ** 2 + push * max(0, (k - .62) / .38) ** 1.7
+        k = (ph - duty) / (1 - duty); kick = 46 if run else 14; return push * (1 - min(k / .30, 1)) ** 1.5 + kick * bell(k, .26, .20) * min(k / .12, 1) - strike * EASE['io'](max(0, (k - .55) / .45))
+    def ball(p):
+        a = rad(max(p, 0)); return rig.d['ball'] * (1 - cos(a)) + rig.d['ankle'] * sin(a)
     def fn(t):
         q = {}; st = rig.stance
         for s, o in (('L', 0.0), ('R', 0.5)):
-            x, h, k = foot(t + o)
+            x, h, k = foot(t + o); tip = roll(t + o) * (df if abs(df) > .5 else .35)
+            if run: x -= .10; h = sin(math.pi * k ** .72) if k else 0
             q[s + 'r'] = st[s + 'r'] * 0.5 + dr * x * stride; q[s + 'f'] = st[s + 'f'] * 0.25 + df * x * stride; q[s + 'u'] = lift * h
-            q[s + 'p'] = (lift * 130 * (sin(math.pi * 2 * k) if k else 0) + (18 * x if h == 0 else 0) * (1 if lift < .2 else 1.3)) * df
+            q[s + 'p'] = tip if df > -.5 else -tip * .6; q[s + 'f'] += ball(q[s + 'p']) * (1 if not k else max(0, 1 - k / .3))
             q[s + 'y'] = st[s + 'y'] * 0.5
         a = 2 * math.pi * t
         q['pu'] = st['pu'] + bob * cos(2 * a + 0.9); q['px'] = st['px'] - sway * cos(a - 0.9); q['pr'] = 2.5 * cos(a - .6)

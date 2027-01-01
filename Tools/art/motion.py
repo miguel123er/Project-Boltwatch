@@ -45,6 +45,7 @@ def perform(rig, clip, fps, weight=1.0):
         if k not in FEET and k not in ('tp', 'tu', 'lg'): q[k] = raw[k] + (q[k] - raw[k]) * a * b
     for k, amp, f, ph in LIFE: q[k] = q[k] + amp * np.sin(2 * pi * f / sqrt(weight) * T + ph) * a * b
     if not (np.ptp(raw['tp']) > 1 or np.ptp(raw['tu']) > .02): footwork(rig, clip, q, raw, T, dt, weight)
+    elif clip.events.get('tumble'): tumble(rig, q, keys, n, dt)
     out = [{k: float(q[k][i]) for k in keys} for i in range(n + 1)]
     # The weapon never dips further into the floor than its keys ask for: it stops, and the bounce goes upwards
     def tip(p): R, o, l = rig.solve(p)['weapon']; return o[2] + R[2, 1] * l * clip.events.get('reach', 1.0)
@@ -54,6 +55,22 @@ def perform(rig, clip, fps, weight=1.0):
             if tip(p) >= floor - .004: break
             p['wp'] += 1.0 if cos(np.radians(p['wp'])) > 0 else -1.0; p['rp'] += .25
     return out
+
+
+def tumble(rig, q, keys, n, dt):
+    """Keeps a rolling body in touch with the floor: whatever is lowest rests on it, and the weapon is held clear."""
+    R = {'pelvis': .13, 'spine': .13, 'chest': .14, 'head': .10, 'thigh': .07, 'shin': .065, 'foot': .05, 'upperarm': .07, 'forearm': .06, 'hand': .05}; fix = np.zeros(n + 1); tilt = np.zeros(n + 1)
+    for i in range(n + 1):
+        p = {k: float(q[k][i]) for k in keys}; on = min(1, max(0, min(p['tp'] - 15, 352 - p['tp']) / 20))
+        if on <= 0: continue
+        s = rig.solve(p); low = min(min(o[2], (o + B[:, 1] * l * (.45 if b == 'head' else 1))[2]) - R[b.split('.')[0]] for b, (B, o, l) in s.items() if b.split('.')[0] in R); fix[i] = -low * on
+        for d in range(0, 90, 3):
+            hit = False
+            for sign in (1, -1):
+                W, g, l = rig.solve({**p, 'tu': p['tu'] + fix[i], 'wp': p['wp'] + d * sign})['weapon']
+                if min((g + W[:, 1] * .86)[2], (g - W[:, 1] * .38)[2]) > .05: tilt[i] = d * sign; hit = True; break
+            if hit: break
+    q['tu'] = q['tu'] + smooth(fix, .022 / dt); q['wp'] = q['wp'] + smooth(tilt, .03 / dt)
 
 
 def footwork(rig, clip, q, raw, T, dt, weight):
