@@ -273,7 +273,7 @@ sign('sign_tram', 'Harbor Works', 128, 24, 22, '1f2624 28312e 313c38'); sign('si
 
 def glass():
     """Old shop and window glass: near black, with pale sky lying across it in steps, dust at the edges and a few cracks."""
-    y, x = np.mgrid[0:N, 0:N]; d = (x + y * .6) % 64; v = .18 + .30 * ((d > 18) & (d < 30)) + .20 * ((d > 36) & (d < 40)) + .30 * (fbm(450, 4, 4) - .5) + .18 * (fbm(451, 10, 2) > .74); img = ramp(v, '0f1415 182022 263335 3a4c4e 536667', .7); save('glass', img)
+    y, x = np.mgrid[0:N, 0:N]; d = (x + y * .6) % 64; v = .18 + .30 * ((d > 18) & (d < 30)) + .20 * ((d > 36) & (d < 40)) + .30 * (fbm(450, 4, 4) - .5) + .18 * (fbm(451, 10, 2) > .74); img = ramp(v, '151c1e 24302f 3a4d4d 587072 7a9292', .7); save('glass', img)
 
 
 glass()
