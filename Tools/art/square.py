@@ -46,7 +46,7 @@ def front(p, q, z0, floors, inside, mat='plaster_sand', bay=2.6, shop=(), h0=3.9
     for i in range(nb):
         c = O + T_ * (i + .5) * w
         for f in range(floors - 1):
-            z_ = z0 + h0 + f * h + h * .50; ww, wh = w * .48, h * .58; glass = 'lamp_warm' if (i, f) in lit else 'pupil'; part((ww, .10, wh), c + N_ * .02 + Ua * z_, glass, yaw, bev=.01, density=32); last = f == floors - 2
+            z_ = z0 + h0 + f * h + h * .50; ww, wh = w * .48, h * .58; glass = 'lamp_warm' if (i, f) in lit else 'glass'; part((ww, .10, wh), c + N_ * .02 + Ua * z_, glass, yaw, bev=.01, density=32); last = f == floors - 2
             for sx in (-1, 1): part((.10, .16, wh + .1), c + T_ * sx * (ww / 2 + .03) + N_ * .05 + Ua * z_, 'limestone_plain', yaw, bev=.03, density=32)
             part((.05, .08, wh), c + N_ * .07 + Ua * z_, 'steel_rust', yaw, bev=.01, density=32); part((ww, .08, .05), c + N_ * .07 + Ua * (z_ + wh * .12), 'steel_rust', yaw, bev=.01, density=32)
             part((ww + .34, .30, .12), c + N_ * .10 + Ua * (z_ - wh / 2 - .05), 'limestone_trim', yaw, bev=.04, density=32)
@@ -54,10 +54,10 @@ def front(p, q, z0, floors, inside, mat='plaster_sand', bay=2.6, shop=(), h0=3.9
                 for sx in (-1, 1): part((ww * .62, .20, .14), c + T_ * sx * ww * .24 + N_ * .08 + Ua * (z_ + wh / 2 + .16), 'limestone_trim', yaw, roll=-sx * 32, bev=.04, density=32)
             else: part((ww + .30, .26, .12), c + N_ * .09 + Ua * (z_ + wh / 2 + .06), 'limestone_trim', yaw, bev=.05, density=32)
         if i in shop:            # a shop window with a striped awning, half of them torn down
-            part((w * .74, .10, h0 * .52), c + N_ * .04 + Ua * (z0 + h0 * .42), 'pupil', yaw, bev=.02, density=32); [part((.08, .14, h0 * .54), c + T_ * sx * w * .25 + N_ * .06 + Ua * (z0 + h0 * .42), 'patina', yaw, bev=.02, density=32) for sx in (-1.5, 0, 1.5)]; part((w * .80, .22, .26), c + N_ * .08 + Ua * (z0 + .50), 'patina', yaw, bev=.05, density=32)
+            part((w * .74, .10, h0 * .52), c + N_ * .04 + Ua * (z0 + h0 * .42), 'glass', yaw, bev=.02, density=32); [part((.08, .14, h0 * .54), c + T_ * sx * w * .25 + N_ * .06 + Ua * (z0 + h0 * .42), 'patina', yaw, bev=.02, density=32) for sx in (-1.5, 0, 1.5)]; part((w * .80, .22, .26), c + N_ * .08 + Ua * (z0 + .50), 'patina', yaw, bev=.05, density=32)
             if rng.random() < .75: part((w * .84, 1.25, .05), c + N_ * .66 + Ua * (z0 + h0 * .73), 'awning', yaw, pitch=-24 if rng.random() < .7 else -40, bev=.015, density=32); part((w * .84, .05, .22), c + N_ * 1.24 + Ua * (z0 + h0 * .73 - .36), 'awning', yaw, bev=.01, density=32)
         elif i in doors: part((w * .46, .12, h0 * .66), c + N_ * .04 + Ua * (z0 + h0 * .33), 'patina', yaw, bev=.02, density=32); part((w * .60, .30, .2), c + N_ * .10 + Ua * (z0 + h0 * .70), 'limestone_trim', yaw, bev=.05, density=32)
-        else: part((w * .50, .10, h0 * .44), c + N_ * .02 + Ua * (z0 + h0 * .50), 'pupil', yaw, bev=.02, density=32); part((w * .58, .22, .14), c + N_ * .08 + Ua * (z0 + h0 * .27), 'limestone_trim', yaw, bev=.04, density=32); part((w * .58, .22, .16), c + N_ * .08 + Ua * (z0 + h0 * .75), 'limestone_trim', yaw, bev=.05, density=32)
+        else: part((w * .50, .10, h0 * .44), c + N_ * .02 + Ua * (z0 + h0 * .50), 'glass', yaw, bev=.02, density=32); part((w * .58, .22, .14), c + N_ * .08 + Ua * (z0 + h0 * .27), 'limestone_trim', yaw, bev=.04, density=32); part((w * .58, .22, .16), c + N_ * .08 + Ua * (z0 + h0 * .75), 'limestone_trim', yaw, bev=.05, density=32)
         if rng.random() < .55: card(f'ivy{rng.integers(2)}', c + T_ * rng.uniform(-1, 1) + N_ * .36 + Ua * (top - rng.uniform(0, 2.5)), T_, -Ua, 2.3, rng.uniform(2.5, 5), N_ * .15)
     return T_, N_, yaw
 
@@ -195,18 +195,32 @@ def arcade():
     vault((20.45, AY0), (20.45, AY1), 2.6, S + 3.15, 1.35, (), mat='plaster_sand', gone=lambda u, v: not (.30 < v < .36 and .3 < u < .75 + .1 * math.sin(v * 400)))
     front((AX0 - .25, AY0), (AX0 - .25, AY1), S + 2.1, 4, (0, 55), 'plaster_rose', b / 2 + .0, h0=3.9, h=3.0) if False else upper((AX0 - .25, AY0), (AX0 - .25, AY1), S + 6.0, 2, (0, 55), 'plaster_rose', n * 2)
     for i in range(n):           # shop fronts
-        y = AY0 + (i + .5) * b; kind = ('photo', None, 'toys', None, 'cakes', None, None)[i]; part((.10, b * .62, 1.7), (AX1 - .04, y, S + 1.55), 'pupil', bev=.02, density=32); part((.24, b * .70, .55), (AX1 - .10, y, S + .42), ('patina', 'rag', 'plaster_sea')[i % 3], bev=.05, density=32); part((.20, b * .70, .14), (AX1 - .08, y, S + 2.48), 'patina', bev=.04, density=32)
+        y = AY0 + (i + .5) * b; kind = ('photo', None, 'toys', None, 'cakes', None, None)[i]; part((.10, b * .62, 1.7), (AX1 - .04, y, S + 1.55), 'glass', bev=.02, density=32); display(kind, y, b * .62); part((.24, b * .70, .55), (AX1 - .10, y, S + .42), ('patina', 'rag', 'plaster_sea')[i % 3], bev=.05, density=32); part((.20, b * .70, .14), (AX1 - .08, y, S + 2.48), 'patina', bev=.04, density=32)
         for s in (-.5, 0, .5): part((.12, .07, 1.8), (AX1 - .08, y + s * b * .62, S + 1.55), 'patina', bev=.02, density=32)
         if kind: signboard('sign_' + kind, (AX1 - .18, y, S + 2.84), 270, {'photo': 2.2, 'toys': 1.2, 'cakes': 1.2}[kind], .44)
         if i < n - 1 or True: fence((AX0, AY0 + i * b + .35), (AX0, AY0 + (i + 1) * b - .35), S, 2.3)
     for y, lit in ((AY0 + b * .5, 1), (AY0 + b * 2.5, 0), (AY0 + b * 4.5, 1), (AY0 + b * 6.5, 0)): pendant((20.5, y, S + 4.4), .9, 1.6, 7, bool(lit))
     for y, a in ((47.2, 8), (53.4, -14), (61.5, 20)): bench((22.3, y, S), 90 + a * .2) if a < 20 else crate((22.2, y, S), a, .8, .6)
+    for y in (AY0 + b * 1.5, AY0 + b * 3.5, AY0 + b * 5.5): lamp((19.2, y, S + 2.5), PALE, .9, 6)
     # the photographer's tripod with the camera still pointing at the square
     p = np.array([19.4, 50.6, S]); [keep(rod('leg', p + Ua * 1.25, p + aim(a, 0) * .42, .022, 'leather', seg=6)) for a in (20, 140, 260)]; part((.26, .30, .24), p + Ua * 1.38, 'leather', 90, bev=.04); keep(lathe('lens', [(.07, 0), (.08, .12), (.09, .14)], p + Ua * 1.38 - Xa * .14, -Xa, 'patina', 14)); col((.4, .4, 1.5), p + Ua * .75)
     city_bolt('CityBolt_square', G3(22.2, 66.7, .56)); crate(G3(22.3, 66.7), 6, .75, .55); spots_('bolt', G3(22.2, 66.7), 90, name='CityBolt_square')
     for y in (45.3, 52.9, 60, 65): card(f'ivy{rng.integers(2)}', (AX0 - .55, y, S + 6.4), Fa, -Ua, 2.2, rng.uniform(2, 3.2), -Xa * .1)
     worn(AX0 + .6, AX1 - .6, AY0 + 1, AY1 - 1, S, 18, size=(.9, 1.8)); weeds(AX0 + .4, AX0 + .8, AY0, AY1, S, 12, (.35, .75)); weeds(AX1 - .5, AX1 - .3, AY0, AY1, S, 5, (.3, .5)); wall_marks((AX1, AY0), (AX1, AY1), (-1, 0, 0), S + .6, S + 3, 5)
     finish('Arcade', (AX0 - 1, AY0, 2), (AX1 + 1, AY1, 30))
+
+
+def display(kind, y, w):
+    """What is left in a shop window, on the sill."""
+    for i in range(5):
+        if rng.random() < .25: continue
+        p = np.array([AX1 - .17, y + w * (i - 2) * .18, S + .70])
+        if kind == 'toys':          # small tin sailors and a ball
+            if i % 2: keep(ball('b', p + Ua * .11, .11, ('rag', 'patina')[i // 2 % 2], seg=14))
+            else: keep(lathe('tin', [(.07, 0), (.09, .02), (.08, .16), (.05, .19), (.065, .24), (.06, .32), (.08, .34), (.02, .40)], p, Ua, ('plaster_rose', 'plaster_sea', 'plaster_sand')[i // 2], 12))
+        elif kind == 'photo': part((.03, .22, .30), p + Ua * .16, 'leather', pitch=0, roll=8, bev=.01); part((.012, .16, .23), p + Ua * .16 - Xa * .022, 'rag' if i % 3 == 0 else 'eyewhite', roll=8, bev=0)
+        elif kind == 'cakes': keep(lathe('cup', [(.07, 0), (.02, .03), (.02, .12), (.10, .24), (.085, .25), (.02, .20)], p, Ua, 'eyewhite', 14)); keep(ball('ice', p + Ua * .27, .08, ('plaster_rose', 'plaster_sea')[i % 2], seg=12))
+        else: keep(lathe('jar', [(.06, 0), (.09, .03), (.09, .2), (.05, .26), (.05, .3)], p, Ua, ('patina', 'rust', 'leather')[i % 3], 12))
 
 
 def rib_arch(p, q, r, t, mat='limestone_trim'):
@@ -352,7 +366,7 @@ def float_(at, yaw):
 def skyline():
     g = np.random.default_rng(9)
     def tower(x, y, w, d, h, m, cap=True): stone((w, d, h), (x, y, S + h / 2 - 2), m, bev=.2); stone((w + .6, d + .6, .6), (x, y, S + h - 2), bev=.15); [part((.9, .2, 1.5), (x - w / 2 + 1.4 + i * 2.4, y - d / 2 if y > 60 else y, S + 5 + j * 3.2), 'pupil', bev=.02, density=32) for i in range(int((w - 1) / 2.4)) for j in range(int((h - 8) / 3.2)) if g.random() < .8]
-    for x, y, w, d, h, m in ((-27, 47, 12, 14, 17, 'plaster_sand'), (-27, 70, 12, 16, 14, 'plaster_rose'), (-15, 93, 12, 9, 19, 'plaster_sea'), (14, 93, 13, 9, 17, 'plaster_sand'), (29, 55, 11, 26, 13, 'plaster_sand'), (37, 76, 10, 16, 15, 'plaster_rose'), (28, 92, 14, 9, 18, 'plaster_sea'), (-34, 98, 14, 12, 24, 'limestone_wall'), (40, 106, 14, 12, 26, 'limestone_wall')): tower(x, y, w, d, h, m)
+    for x, y, w, d, h, m in ((-27, 47, 12, 14, 17, 'plaster_sand'), (-27, 70, 12, 16, 14, 'plaster_rose'), (-15, 93, 12, 9, 19, 'plaster_sea'), (14, 93, 13, 9, 17, 'plaster_sand'), (29, 55, 11, 26, 13, 'plaster_sand'), (37, 76, 10, 16, 15, 'plaster_rose'), (28, 92, 14, 9, 18, 'plaster_sea'), (-38, 58, 8, 16, 15, 'plaster_sea'), (-9, 106, 11, 8, 13, 'plaster_rose'), (12, 106, 11, 8, 12, 'plaster_sand'), (-34, 98, 14, 12, 24, 'limestone_wall'), (40, 106, 14, 12, 26, 'limestone_wall')): tower(x, y, w, d, h, m)
     # the cathedral on its hill
     for s in (-1, 1): stone((5, 5, 34), (s * 7 + 2, 118, S + 15), 'limestone_wall', bev=.3, cut=2); keep(lathe('spire', [(2.9, 0), (2.2, 3), (.1, 17)], (s * 7 + 2, 118, S + 32), Ua, 'limestone_plain', 8, 32)); [part((1.1, .3, 7), (s * 7 + 2 + k * 1.2, 115.4, S + 24), 'pupil', bev=.05, density=32) for k in (-1, 1)]
     stone((10, 6, 26), (2, 119, S + 11), 'limestone_wall', bev=.3, cut=2); keep(lathe('rose', [(1.9, 0), (2.5, 0), (2.5, .5), (2.1, .7)], (2, 115.9, S + 19), -Fa, 'limestone_trim', 28, 32)); keep(lathe('rose', [(.1, 0), (2.1, 0), (2.1, .3), (.1, .31)], (2, 115.9, S + 19), -Fa, 'pupil', 28, 32))

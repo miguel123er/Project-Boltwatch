@@ -269,3 +269,11 @@ def sign(name, text, w, h, size, field, ink='c9c3ac'):
 
 banner(0, '5f2f2c 6f3934 7c453d', '1945', '2045'); banner(1, '2f4f4b 3a5f58 476f67', '1945', '2045'); bunting(); palm(); im = shield(160); im[fbm(395, 7, 4, 160)[..., None].repeat(4, 2) > .80] = 0; save('seal_decal', im)
 sign('sign_tram', 'Harbor Works', 128, 24, 22, '1f2624 28312e 313c38'); sign('sign_hall', 'City Hall', 128, 32, 30, '41423b 4b4c43 55564c'); sign('sign_stop', 'Centennial Square', 192, 24, 22, '2f4f4b 3a5f58'); sign('sign_toys', 'Toys', 64, 24, 22, '5f2f2c 6f3934'); sign('sign_photo', 'Photographs', 128, 24, 22, '3b3a33 47463d'); sign('sign_cakes', 'Ices', 64, 24, 22, '3d655e 4c7b70')
+
+
+def glass():
+    """Old shop and window glass: near black, with pale sky lying across it in steps, dust at the edges and a few cracks."""
+    y, x = np.mgrid[0:N, 0:N]; d = (x + y * .6) % 64; v = .18 + .30 * ((d > 18) & (d < 30)) + .20 * ((d > 36) & (d < 40)) + .30 * (fbm(450, 4, 4) - .5) + .18 * (fbm(451, 10, 2) > .74); img = ramp(v, '0f1415 182022 263335 3a4c4e 536667', .7); save('glass', img)
+
+
+glass()

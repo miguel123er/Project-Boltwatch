@@ -149,7 +149,7 @@ public static class Build
             {
                 var root = new GameObject("Room " + r.name); root.transform.SetParent(lab.transform, false); foreach (var p in new[] { "Room_", "Decals_", "Growth_" }) { var t = lab.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == p + r.name); if (t) t.SetParent(root.transform, true); }
                 var b = new Bounds(); b.SetMinMax(V3(r.lo), V3(r.hi)); var q = new Room { name = r.name, space = b, root = root, sees = sees.TryGetValue(r.name, out var s) ? s : open, sunny = up || r.name == "Stairs", outside = up && r.name != "Way" }; rooms.Add(q);
-                if (q.outside) { q.sky = C(.235f, .285f, .295f); q.side = C(.185f, .215f, .22f); q.ground = C(.15f, .15f, .13f); q.haze = C(.30f, .365f, .36f); q.thick = .0105f; }
+                if (q.outside) { q.sky = C(.235f, .285f, .295f); q.side = C(.215f, .25f, .255f); q.ground = C(.15f, .15f, .13f); q.haze = C(.30f, .365f, .36f); q.thick = .0105f; }
                 else if (r.name == "Canteen") { q.sky = C(.20f, .165f, .125f); q.side = C(.165f, .135f, .10f); q.ground = C(.15f, .12f, .09f); q.haze = C(.10f, .078f, .055f); q.thick = .010f; }
                 else { q.sky = C(.155f, .19f, .195f); q.side = C(.125f, .15f, .154f); q.ground = C(.112f, .116f, .104f); q.haze = C(.050f, .070f, .072f); q.thick = .024f; }
             }
