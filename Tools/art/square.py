@@ -133,8 +133,12 @@ def heap(at, r, n, z=None, against=()):
     """Stones that have come down from a front, with what has grown over them since. against: (direction, distance) of the walls right beside it, so that nobody gets caught in the gap."""
     c = np.array([*at, S if z is None else z], float)
     for i in range(n): a, d = rng.uniform(0, 360), r * math.sqrt(rng.random()); k = rng.uniform(.35, .85) * (1.1 - .4 * d / r); stone((k, k * .7, k * .6), c + aim(a, 0) * d + Ua * (k * .22 + .45 * max(0, 1 - d / r) * (i % 2)), ('limestone_plain', 'limestone_trim', 'plaster_sand')[i % 3], rng.uniform(0, 180), rng.normal(0, 14), rng.normal(0, 14), .06)
-    col((r * 1.5, r * 1.5, 1.0), c + Ua * .3, rng.uniform(0, 90))
-    for d, far in against: k = (far + r * .5) * 2 ** .5; col((k, k, 1.2), c + aim(d, 0) * far + Ua * .3, d + 45)
+    turn = rng.uniform(0, 90)
+    if not against: col((r * 1.5, r * 1.5, 1.0), c + Ua * .3, turn)
+    for d, far in against:          # narrow in front, wide at the wall, without a notch anywhere: whoever runs into it slides past
+        out, along, deep, tip = -aim(d, 0), aim(d + 90, 0), far + r * .75, r * .45; o = col((2, 2, 1.2), c + Ua * .3); M = o.matrix_basis.copy(); I = M.inverted()
+        for v in o.data.vertices:
+            w = ROT.T @ np.array(M @ v.co) - c; front_, side_ = w[0] > 0, math.copysign(1, w[1]); q = -out * far + out * (deep if front_ else -.1) + along * side_ * (tip + (0 if front_ else deep * .5)); v.co = I @ Vector(ROT @ (c + np.array([q[0], q[1], w[2]])))
     moss_pad(c + [r * .4, -r * .3, .05], r * .32, 5, .4); [fern_at(c + aim(rng.uniform(0, 360), 0) * r * rng.uniform(.5, 1.1), rng.uniform(.4, .9), rng) for _ in range(4)]
 
 
