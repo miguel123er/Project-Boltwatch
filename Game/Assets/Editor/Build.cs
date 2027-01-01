@@ -20,7 +20,7 @@ public static class Build
 
     public static void Setup()
     {
-        PlayerSettings.companyName = "Miguel"; PlayerSettings.productName = "Boltwatch First Fight"; PlayerSettings.bundleVersion = "0.3.2"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;
+        PlayerSettings.companyName = "Miguel"; PlayerSettings.productName = "Boltwatch First Fight"; PlayerSettings.bundleVersion = "0.4"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         var o = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]); o.FindProperty("activeInputHandler").intValue = 1; o.ApplyModifiedPropertiesWithoutUndo();
         EditorSettings.serializationMode = SerializationMode.ForceText; Directory.CreateDirectory(Gen); Pipeline(); AssetDatabase.SaveAssets(); Debug.Log("SETUP DONE");

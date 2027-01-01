@@ -2,9 +2,10 @@
 
 ## Next build (not built yet)
 
+- The hero moves with bought, professionally made animation: stance, walk, run, sprint, strafes in every direction, first and third light swing, heavy swing, roll, dodge, hit, broken guard, knockdown and fall. Timing, reach and damage are unchanged.
+- Our own moves (second light swing, counter, block, drinking, pulling a part loose) start and end in the new, lower stance.
 - The Mason fights exactly as it did in 0.3.1 again: the eased pressure of 0.3.2 is taken back.
 - The tonic reminder goes away as soon as you start drinking.
-- When the hero falls, both knees go down first, and the hands, legs and wrench stay above the floor.
 
 ## First fight 0.3.2 (January 1, 2027)
 

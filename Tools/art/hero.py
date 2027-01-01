@@ -4,9 +4,9 @@ from rig import *
 import motion
 
 D = dict(hip=0.90, pelvis=0.10, spine=0.14, chest=0.26, neck=0.09, head=0.24, neckf=0.0, shoulder=0.175, hipw=0.095, upper=0.28, fore=0.25, palm=0.07,
-         thigh=0.42, shin=0.41, ankle=0.09, foot=0.20, ball=.12, heel=.08, grip2=-0.26, weapon=0.80, stride=.5, chain=[(.012, -.022, -.10), (.012, -.022, -.10), (.014, -.022, -.11), (.0, -.01, -.08)], chain_at=(.012, -.105, .25))
-# Combat guard: knees bent, wrench held across the body in both hands
-STANCE = dict(pu=-.07, py=24, cy=22, pp=3, cp=9, hp=2, Lr=-.04, Lf=.17, Ly=-8, Rr=.06, Rf=-.20, Ry=38, ry=28, rp=-50, rd=.40, wy=-22, wp=52, lg=1, ly=-38, lp=-55, ld=.42)
+         thigh=0.42, shin=0.41, ankle=0.09, foot=0.20, ball=.12, heel=.08, grip2=-0.20, weapon=0.80, stride=.5, chain=[(.012, -.022, -.10), (.012, -.022, -.10), (.014, -.022, -.11), (.0, -.01, -.08)], chain_at=(.012, -.105, .25))
+# Combat guard: low and wide, weight forward, the wrench upright in both hands
+STANCE = dict(pu=-.15, py=40, cy=30, pp=10, cp=25, cr=3, hp=5, hy=5, Lr=-.145, Lf=.30, Ly=0, Rr=.145, Rf=-.35, Ry=25, ry=48, rp=-42, rd=.38, wy=10, wp=85, lg=1, ly=-38, lp=-55, ld=.42)
 rig = Rig(D, STANCE)
 REST = dict({k: 0.0 for k in PARAMS}, ry=68, rp=-42, rd=.60, wy=0, wp=0, ly=-68, lp=-42, ld=.60, Lr=-.02, Rr=.02)
 
@@ -121,8 +121,8 @@ CLIPS = [
     # Three light swings: right to left, left to right, overhead
     Clip('light1', .84, [(.14, 'io', dict(cy=56, py=40, cp=4, pu=-.15, ry=82, rp=4, rd=.43, wy=160, wp=30, Rf=-.26)), (.20, 'lin', dict(cy=59, py=42)), (.33, 'in', dict(cy=-22, py=-12, cp=20, pu=-.19, pf=.06, ry=0, rp=-18, rd=.55, wy=0, wp=-6, Rf=-.1, Lf=.36)), (.43, 'out', dict(cy=-54, py=-28, cp=22, ry=-44, rp=-28, rd=.46, wy=-104, wp=-12)),
                          (.57, 'io', dict(cy=-50)), (.84, 'io', dict(S))], active=[.23, .39], move=[.14, .35, .80], cancel=.45, free=.60),
-    Clip('light2', .82, [(0, 'lin', dict(cy=-50, py=-26, cp=20, pu=-.19, pf=.06, ry=-44, rp=-28, rd=.46, wy=-104, wp=-12, Lf=.36, Rf=-.1)), (.13, 'io', dict(cy=-60, py=-34, ry=-54, rp=-6, wy=-146, wp=18)), (.18, 'lin', dict(cy=-62)), (.31, 'in', dict(cy=18, py=18, cp=16, ry=14, rp=-16, rd=.55, wy=8, wp=-4, Rf=.26, Rr=.05)), (.41, 'out', dict(cy=56, py=36, ry=64, rp=-20, rd=.48, wy=112, wp=-2)),
-                         (.54, 'io', dict(cy=54)), (.82, 'io', dict(S))], active=[.21, .37], move=[.12, .32, .75], cancel=.43, free=.60),
+    Clip('light2', .82, [(0, 'lin', dict(pu=-.30, pf=.10, py=-25, cy=-60, pp=20, cp=45, cr=6, hp=14, hy=-26, Rp=20, ry=-46, rp=-58, rd=.47, wy=-62, wp=-10)), (.12, 'io', dict(cy=-70, py=-36, cp=36, pu=-.27, pf=.05, ry=-62, rp=-34, rd=.44, wy=-128, wp=6, hy=-8)), (.17, 'lin', dict(cy=-72, py=-34)),
+                         (.30, 'in', dict(cy=14, py=14, cp=28, pp=12, cr=-2, pu=-.25, pf=.13, ry=8, rp=-22, rd=.56, wy=2, wp=-4, hy=0, hp=8, Rp=30, Lp=0)), (.40, 'out', dict(cy=66, py=46, cp=26, cr=-6, pu=-.27, pf=.09, ry=72, rp=-26, rd=.50, wy=104, wp=4, hy=10)), (.54, 'io', dict(cy=68, py=48, cp=24, wy=110)), (.82, 'io', dict(S))], active=[.21, .37], move=[.12, .32, .75], cancel=.43, free=.60),
     Clip('light3', 1.10, [(0, 'lin', dict(cy=54, py=36, cp=16, pu=-.19, pf=.06, ry=64, rp=-20, rd=.48, wy=112, wp=-2, Rf=.26)), (.24, 'io', dict(cy=14, py=12, cp=-16, pu=-.03, pf=-.04, ry=14, rp=66, rd=.40, wy=180, wp=46, hp=-6)), (.31, 'lin', dict(cp=-19, wp=38)), (.45, 'in', dict(cy=-2, py=4, cp=40, pp=16, ry=0, rp=-34, rd=.56, wy=0, wp=-30, pu=-.24, pf=.08, Lf=.46, Rf=-.2)), (.53, 'out', dict(cp=45, pu=-.28, wp=-38)),
                           (.72, 'io', dict(cp=42)), (1.10, 'io', dict(S))], active=[.34, .50], move=[.22, .46, .95], cancel=.68, free=.84),
     # Counter: after a well-timed roll or block, a rip from the floor up through the joint
@@ -136,9 +136,9 @@ CLIPS = [
     Clip('roll', .78, [(.10, 'io', dict(TUCK, tp=38)), (.30, 'lin', dict(tp=190)), (.44, 'lin', dict(tp=292)), (.53, 'lin', dict(tp=342, cp=50, pp=26)), (.62, 'out', dict(tp=360, pu=-.33, cp=36, pp=12, hp=20, Lf=.26, Rf=-.16, Lu=0, Ru=0)), (.78, 'io', {**{k: v for k, v in STANCE.items()}, 'pp': 3, 'Lu': 0, 'Ru': 0, 'cp': 12, 'hp': 4, 'tp': 360})], iframes=[.03, .44], move=[0, .58, 4.1], free=.62, tumble=True),
     Clip('backstep', .50, [(.10, 'out', dict(cp=18, pu=-.16)), (.28, 'out', dict(Lf=.34, Rf=-.34, Lu=.05, cp=20, pu=-.13)), (.50, 'io', dict(S))], iframes=[.02, .24], move=[.02, .32, -1.9], free=.38),
     # Guard
-    Clip('block', .8, fn=lambda t: dict(cy=10, py=18, cp=12, pu=-.13 + .004 * sin(6.283 * t), ry=32, rp=-14, rd=.42, wy=-88, wp=14, lg=0, ly=-34, lp=-8, ld=.44, hp=6, Rf=-.28), loop=True),
-    Clip('block_hit', .42, [(0, 'lin', dict(cy=10, py=18, cp=12, pu=-.13, ry=32, rp=-14, rd=.42, wy=-88, wp=14, lg=0, ly=-34, lp=-8, ld=.44, hp=6, Rf=-.28)), (.07, 'out', dict(cp=-6, rd=.30, ld=.32, pu=-.19, pf=-.07, hp=-4)), (.42, 'io', dict(cp=12, rd=.42, ld=.44, pu=-.13, pf=0, hp=6))], move=[0, .2, -.55], free=.3),
-    Clip('parry', .55, [(0, 'lin', dict(cy=10, py=18, cp=12, pu=-.13, ry=32, rp=-14, rd=.42, wy=-88, wp=14, lg=0, ly=-34, lp=-8, ld=.44, hp=6, Rf=-.28)), (.08, 'snap', dict(cy=-22, cp=-4, ry=18, rp=12, rd=.56, wy=-70, wp=46, ly=-40, lp=20, ld=.5)), (.24, 'io', dict(cy=-20)), (.55, 'io', dict(S))], free=.22),
+    Clip('block', .8, fn=lambda t: dict(cy=12, py=26, cp=20, cr=0, pu=-.21 + .004 * sin(6.283 * t), ry=32, rp=-10, rd=.42, wy=-88, wp=14, lg=0, ly=-34, lp=-4, ld=.44, hp=6, hy=0), loop=True),
+    Clip('block_hit', .42, [(0, 'lin', dict(cy=12, py=26, cp=20, cr=0, pu=-.21, ry=32, rp=-10, rd=.42, wy=-88, wp=14, lg=0, ly=-34, lp=-4, ld=.44, hp=6, hy=0)), (.07, 'out', dict(cp=0, rd=.30, ld=.32, pu=-.27, pf=-.09, hp=-4)), (.42, 'io', dict(cp=20, rd=.42, ld=.44, pu=-.21, pf=0, hp=6))], move=[0, .2, -.55], free=.3),
+    Clip('parry', .55, [(0, 'lin', dict(cy=12, py=26, cp=20, cr=0, pu=-.21, ry=32, rp=-10, rd=.42, wy=-88, wp=14, lg=0, ly=-34, lp=-4, ld=.44, hp=6, hy=0)), (.08, 'snap', dict(cy=-22, cp=-4, ry=18, rp=12, rd=.56, wy=-70, wp=46, ly=-40, lp=20, ld=.5)), (.24, 'io', dict(cy=-20)), (.55, 'io', dict(S))], free=.22),
     Clip('guard_break', 1.15, [(.12, 'out', dict(cy=40, cp=-20, hp=-18, ry=95, rp=10, rd=.5, wy=150, wp=30, lg=0, ly=-80, lp=10, ld=.5, pf=-.10, Rf=-.40)), (.55, 'io', dict(cp=14, pu=-.20)), (1.15, 'io', dict(S))], move=[0, .3, -.9], free=1.0),
     Clip('hit', .62, [(.08, 'snap', dict(cy=-16, cp=-16, cr=8, hp=-22, hy=18, pf=-.09, rp=-30, lg=0, lp=-15, ly=-70, pu=-.12, Rf=-.34)), (.26, 'io', dict(cp=18, hp=12, pu=-.17)), (.62, 'io', dict(S))], move=[0, .2, -.7], free=.48),
     Clip('knockdown', 1.9, [(.14, 'out', dict(cp=-24, hp=-20, tp=-35, tu=.10, ry=95, rp=20, lg=0, ly=-95, lp=20, ld=.5, rd=.5, wy=120, wp=10, Lf=.35, Lu=.15, Rf=.10, Ru=.10)), (.42, 'in', dict(tp=-84, tu=-.74, pu=-.04, cp=4, hp=14, pp=0, py=0, cy=0, Lf=.10, Rf=.05, Lu=.02, Ru=.06)), (.54, 'out', dict(tu=-.70)), (.66, 'in', dict(tu=-.74)), (.95, 'lin', dict(hp=18)),
