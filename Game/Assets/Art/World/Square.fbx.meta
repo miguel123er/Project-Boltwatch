@@ -97,6 +97,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: glass
+    second: {fileID: 2100000, guid: 06b8d1a22e20c2744b3441ff9a4a2c91, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: hair
     second: {fileID: 2100000, guid: 2389d05817b57b743b05efbcf1f2d6eb, type: 2}
   - first:
