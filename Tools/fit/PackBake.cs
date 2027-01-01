@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+/// Turns Humanoid movements from a bought pack into plain clips for our hero's own skeleton.
+/// It lives in the separate fitting project (Packs/FitTest/Assets/Editor), never in the game, and holds no pack content.
+/// HeroT.fbx is our hero in a T-pose with a Humanoid avatar; Hero.fbx is the one the game uses. Both have the same bones and bone axes.
+public static class PackBake
+{
+    const string Dummy = P + "Models/HumanM_Model.fbx", Own = "Assets/Own/Hero.fbx", T = "Assets/Own/HeroT.fbx", P = "Assets/Kevin Iglesias/Human Animations/", M = P + "Animations/Male/", Out = "Assets/Baked/", Game = "../../Game/Assets/Packs/Hero/";
+    const float Rate = 60, Gap = .20f;
+    enum Arms { Clip, Hold, Free } // both hands from the clip, the pack's grip pose laid over the arms, or the wrench only in the right hand
+    class Job { public string name, pack, rm; public Arms arms; public bool game, loop, attack, fall; public Vector3 speed; public float shift; }
+    static Job Move(string n, string dir, string clip) => new Job { name = n, pack = $"Movement/{dir}/HumanM@{clip}", rm = $"Movement/{dir}/RootMotion/HumanM@{clip} [RM]", arms = Arms.Hold, game = true, loop = true };
+    static Job Look(string n, string pack, Arms a, bool loop = false) => new Job { name = n, pack = "Combat/" + pack, arms = a, loop = loop };
+
+    static IEnumerable<Job> Jobs()
+    {
+        yield return new Job { name = "idle", pack = "Combat/2H/HumanM@CombatIdle2H01", game = true, loop = true };
+        var ends = new[] { ("_left", "Left"), ("_right", "Right"), ("_fl", "ForwardLeft"), ("_fr", "ForwardRight"), ("_bl", "BackwardLeft"), ("_br", "BackwardRight") };
+        // straight back starts on the other foot than every other direction; half a loop later the legs agree and can be blended
+        Job Half(Job j) { j.shift = .5f; return j; }
+        yield return Move("walk", "Walk", "Walk01_Forward"); yield return Half(Move("walk_back", "Walk", "Walk01_Backward")); foreach (var (e, d) in ends) yield return Move("walk" + e, "Strafe/StrafeWalk", "StrafeWalk01_" + d);
+        yield return Move("jog", "Run", "Run01_Forward"); yield return Half(Move("jog_back", "Run", "Run01_Backward")); foreach (var (e, d) in ends) yield return Move("jog" + e, "Strafe/StrafeRun", "StrafeRun01_" + d);
+        yield return Move("run", "Run", "Run01_Forward"); yield return Move("sprint", "Sprint", "Sprint01_Forward");
+        for (int i = 1; i <= 4; i++) { var a = Look("attack2h0" + i, "2H/HumanM@Attack2H0" + i, Arms.Clip); a.attack = true; yield return a; }
+        yield return Look("dodge01", "HumanM@Dodge01", Arms.Hold); yield return Look("damage01", "HumanM@CombatDamage01", Arms.Hold); yield return Look("damage02", "HumanM@CombatDamage02", Arms.Hold); yield return Look("stun01", "HumanM@Stun01", Arms.Free, true);
+        yield return Look("parry2h_loop", "2H/HumanM@Parry2H01 - Loop", Arms.Clip, true); yield return Look("parry2h_hit", "2H/HumanM@Parry2H01 - Hit", Arms.Clip);
+        for (int i = 1; i <= 4; i++) { var a = Look("death0" + i, "HumanM@CombatDeath0" + i, Arms.Free); a.fall = true; yield return a; }
+        foreach (var d in new[] { "Left", "Right" }) yield return new Job { name = "turn_" + d.ToLower(), pack = "Movement/Turn/HumanM@Turn01_" + d, arms = Arms.Hold, loop = true };
+    }
+
+    class Body
+    {
+        public GameObject g; public Animator an; public Dictionary<string, Transform> b = new Dictionary<string, Transform>(); public Transform weapon, hL; public Transform[] bones; public SkinnedMeshRenderer[] skins;
+        public Body(string path)
+        {
+            g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path)); an = g.GetComponent<Animator>(); if (!an) an = g.AddComponent<Animator>(); an.applyRootMotion = false; an.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            foreach (var t in g.GetComponentsInChildren<Transform>()) b[t.name] = t; weapon = b["weapon"]; hL = b["hand.L"]; bones = b["pelvis"].GetComponentsInChildren<Transform>().Where(t => !t.name.StartsWith("tail")).ToArray();
+            skins = g.GetComponentsInChildren<SkinnedMeshRenderer>(); foreach (var s in skins) { s.sharedMaterials = s.sharedMaterials.Select(m => Mat(m.name)).ToArray(); s.updateWhenOffscreen = true; s.forceMatrixRecalculationPerRender = true; if (s.name == "Flask") s.enabled = false; }
+        }
+    }
+    class Player
+    {
+        PlayableGraph graph; AnimationClipPlayable play; public AnimationClip clip;
+        public Player(Animator an, AnimationClip c, AnimationClip hold = null, AvatarMask mask = null)
+        {
+            clip = c; graph = PlayableGraph.Create("bake"); graph.SetTimeUpdateMode(DirectorUpdateMode.Manual); play = AnimationClipPlayable.Create(graph, c); play.SetApplyFootIK(c.isHumanMotion); var o = AnimationPlayableOutput.Create(graph, "o", an);
+            if (hold) { var mix = AnimationLayerMixerPlayable.Create(graph, 2); graph.Connect(play, 0, mix, 0); graph.Connect(AnimationClipPlayable.Create(graph, hold), 0, mix, 1); mix.SetInputWeight(0, 1); mix.SetInputWeight(1, 1); mix.SetLayerMaskFromAvatarMask(1, mask); o.SetSourcePlayable(mix); } else o.SetSourcePlayable(play); graph.Play();
+        }
+        public void At(float t) { play.SetTime(t); play.SetTime(t); graph.Evaluate(0); }
+        public void Step(float dt) => graph.Evaluate(dt);
+        public void End() => graph.Destroy();
+    }
+    /// The pack moves its own weapon inside the hand. Its mannequin plays the same clip and tells how the weapon is turned in the grip.
+    class Mannequin
+    {
+        readonly GameObject g; readonly Animator an; readonly Transform hand, prop; readonly Quaternion handT, propT; Player p;
+        public Mannequin() { g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Dummy)); an = g.GetComponent<Animator>(); an.applyRootMotion = false; an.cullingMode = AnimatorCullingMode.AlwaysAnimate; hand = an.GetBoneTransform(HumanBodyBones.RightHand); prop = hand.Find("B-handProp.R"); handT = hand.rotation; propT = prop.rotation; foreach (var r in g.GetComponentsInChildren<Renderer>()) r.enabled = false; }
+        public void Take(AnimationClip c) { p?.End(); p = new Player(an, c); }
+        /// Turn of the weapon away from its T-pose direction, seen from the T-pose.
+        public Quaternion At(float t) { p.At(t); return handT * Quaternion.Inverse(hand.rotation) * prop.rotation * Quaternion.Inverse(propT); }
+    }
+
+    static AnimationClip Load(string path) { var c = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(x => !x.name.StartsWith("__")); if (!c) throw new Exception("no clip " + path); return c; }
+    static string S(float v) => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// Bends shoulder and elbow so the hand lands on the target, keeping the elbow on the side the movement had it.
+    static void Reach(Transform up, Transform fore, Transform hand, Vector3 to, Quaternion rot)
+    {
+        float l1 = Vector3.Distance(up.position, fore.position), l2 = Vector3.Distance(fore.position, hand.position), d = Mathf.Clamp(Vector3.Distance(up.position, to), Mathf.Abs(l1 - l2) + .001f, (l1 + l2) * .999f);
+        var n = Vector3.Cross(fore.position - up.position, hand.position - fore.position).normalized; if (n.sqrMagnitude < .5f) n = Vector3.up;
+        float want = 180 - Mathf.Acos((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)) * Mathf.Rad2Deg, has = Vector3.Angle(fore.position - up.position, hand.position - fore.position);
+        fore.rotation = Quaternion.AngleAxis(want - has, n) * fore.rotation; up.rotation = Quaternion.FromToRotation(hand.position - up.position, to - up.position) * up.rotation; hand.rotation = rot;
+    }
+
+    static Mesh body;
+    /// Lowest points of the feet, of the whole body and of the wrench, in metres above the floor.
+    static (float feet, float all, float wrench) Low(Body o)
+    {
+        float f = 9, a = 9, w = 9; if (!body) body = new Mesh(); foreach (var s in o.skins)
+        {
+            if (!s.enabled) continue; s.BakeMesh(body, true); var v = body.vertices; var bw = s.sharedMesh.boneWeights; var kind = s.bones.Select(t => t == o.weapon ? 2 : t.name.StartsWith("foot") ? 1 : 0).ToArray(); var m = s.transform.localToWorldMatrix;
+            for (int k = 0; k < v.Length; k++) { float y = m.MultiplyPoint3x4(v[k]).y; int q = kind[bw[k].boneIndex0]; if (q == 2) w = Mathf.Min(w, y); else { a = Mathf.Min(a, y); if (q == 1) f = Mathf.Min(f, y); } }
+        }
+        return (f, a, w);
+    }
+
+    public static void Run()
+    {
+        Directory.CreateDirectory("bake"); Directory.CreateDirectory(Out); Directory.CreateDirectory(Game); var log = new StringBuilder(); var times = new StringBuilder(); var json = new List<string>(); Scene();
+        var src = new Body(T); var hero = new Body(Own); var hold = Load(P + "Animations/Masked Poses/HumanM@WeaponHold2H01.fbx"); var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(P + "Models/Avatar Masks/Arms/Human Arms Mask.mask"); if (!mask) throw new Exception("no mask");
+        // the grip, read from the T-pose: where the handle crosses the palm and which way it points; the left hand is its mirror image
+        var handT = src.weapon.parent.rotation; var weaponT = src.weapon.rotation; var man = new Mannequin(); var head = Vector3.zero; float reach = 0;
+        foreach (var s in src.skins) { int i = Array.IndexOf(s.bones, src.weapon); if (i < 0) continue; var v = s.sharedMesh.vertices; var w = s.sharedMesh.boneWeights; var bp = s.sharedMesh.bindposes[i]; for (int k = 0; k < v.Length; k++) if (w[k].boneIndex0 == i) { var q = bp.MultiplyPoint3x4(v[k]); if (q.magnitude > reach) { reach = q.magnitude; head = q; } } }
+        var ax = new[] { Vector3.right, Vector3.up, Vector3.forward }.OrderByDescending(a => Mathf.Abs(Vector3.Dot(a, head))).First(); head = ax * Mathf.Sign(Vector3.Dot(ax, head));
+        var at = src.weapon.position; at.x = -at.x; var palm = src.hL.InverseTransformPoint(at); var way = src.weapon.TransformDirection(head); way.x = -way.x; var gripL = src.hL.InverseTransformDirection(way); log.AppendLine($"T-pose: wrench head points {src.weapon.TransformDirection(head):0.00}, reach {reach:0.00} m");
+        var paths = hero.bones.ToDictionary(t => t.name, t => AnimationUtility.CalculateTransformPath(t, hero.g.transform)); string[] moved = { "pelvis", "weapon" }; Vector3[] stance = null; cam.Render();
+
+        foreach (var j in Jobs())
+        {
+            // true ground speed on our hero's size, from the version that really travels
+            if (j.rm != null) { hero.g.SetActive(false); src.g.SetActive(true); var c = Load(M + j.rm + ".fbx"); src.g.transform.position = Vector3.zero; src.an.applyRootMotion = true; var r = new Player(src.an, c); r.At(0); src.g.transform.position = Vector3.zero; int k = Mathf.RoundToInt(c.length * Rate); for (int i = 0; i < k; i++) r.Step(c.length / k); j.speed = src.g.transform.position / c.length; r.End(); src.an.applyRootMotion = false; src.g.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); }
+
+            src.g.SetActive(true); hero.g.SetActive(true); var p = new Player(src.an, Load(M + j.pack + ".fbx"), j.arms == Arms.Hold ? hold : null, mask); man.Take(j.arms == Arms.Hold ? hold : p.clip); float open1 = 0, palms = 9, palmsMax = 0, side = 0; int n = Mathf.RoundToInt(p.clip.length * Rate);
+            var rot = hero.bones.ToDictionary(t => t.name, t => new Quaternion[n + 1]); var pos = moved.ToDictionary(t => t, t => new Vector3[n + 1]); var human = new Vector3[n + 1][]; var raw = new float[n + 1]; var miss = new float[n + 1]; var wrist = new float[n + 1];
+            for (int i = 0; i <= n; i++)
+            {
+                p.At(p.clip.length * (j.shift > 0 ? Mathf.Repeat(i / (float)n + j.shift, 1) : i / (float)n)); src.g.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); src.weapon.localRotation = Quaternion.Inverse(handT) * man.At(j.arms == Arms.Hold ? 0 : p.clip.length * i / n) * weaponT;
+                { var line0 = src.weapon.TransformDirection(head); var to = src.hL.TransformPoint(palm) - src.weapon.position; float along = -Vector3.Dot(to, line0); palms = Mathf.Min(palms, along); palmsMax = Mathf.Max(palmsMax, along); side = Mathf.Max(side, (to + line0 * along).magnitude); }
+                hero.an.enabled = false; foreach (var t in hero.bones) { var q = src.b[t.name]; t.rotation = q.rotation; if (moved.Contains(t.name)) t.position = q.position; } human[i] = hero.bones.Select(t => src.b[t.name].position).ToArray();
+                if (j.arms != Arms.Free)
+                {
+                    var dir = hero.weapon.TransformDirection(head); var own = hero.hL.rotation; var turn = Quaternion.FromToRotation(hero.hL.TransformDirection(gripL), dir) * own; var was = hero.hL.TransformPoint(palm); Transform up = hero.b["upperarm.L"], fore = hero.b["forearm.L"]; float arm = (Vector3.Distance(up.position, fore.position) + Vector3.Distance(fore.position, hero.hL.position)) * .998f;
+                    // where the arm is too short the hand slides up the handle; where the clip clearly lets go, so does our hero
+                    float gap = Gap; while (gap > .08f && Vector3.Distance(up.position, hero.weapon.position - dir * gap - turn * palm) > arm) gap -= .002f; var goal = hero.weapon.position - dir * gap;
+                    float away = Vector3.Cross(was - hero.weapon.position, dir).magnitude, w = Mathf.SmoothStep(1, 0, Mathf.InverseLerp(.22f, .45f, away)); open1 = Mathf.Max(open1, 1 - w); var to = Vector3.Lerp(was, goal, w); turn = Quaternion.Slerp(own, turn, w); Reach(up, fore, hero.hL, to - turn * palm, turn); miss[i] = Vector3.Distance(hero.hL.TransformPoint(palm), to); wrist[i] = Vector3.Angle(hero.hL.position - hero.b["forearm.L"].position, hero.hL.TransformPoint(palm) - hero.hL.position);
+                }
+                var low = Low(hero); raw[i] = j.fall ? low.all : low.feet; foreach (var t in hero.bones) rot[t.name][i] = t.localRotation; foreach (var t in moved) pos[t][i] = hero.b[t].localPosition;
+            }
+            p.End(); var ownMiss = miss.Max();
+
+            // raise the hips just enough that nothing ends below the floor, spread over neighbouring frames so it never jerks
+            int Wrap(int i) => j.loop ? ((i % n) + n) % n : Mathf.Clamp(i, 0, n); var need = raw.Select(v => Mathf.Max(0, .001f - v)).ToArray(); var wide = new float[n + 1]; var lift = new float[n + 1];
+            for (int i = 0; i <= n; i++) for (int k = -3; k <= 3; k++) wide[i] = Mathf.Max(wide[i], need[Wrap(i + k)]); for (int i = 0; i <= n; i++) { for (int k = -3; k <= 3; k++) lift[i] += wide[Wrap(i + k)] / 7; }
+            var pel = hero.b["pelvis"].parent; for (int i = 0; i <= n; i++) pos["pelvis"][i] += pel.InverseTransformVector(Vector3.up * lift[i]);
+
+            // a loop ends on exactly the pose it began with
+            float open = 0; if (j.loop) { for (int k = 0; k < hero.bones.Length; k++) open = Mathf.Max(open, Vector3.Distance(human[0][k], human[n][k])); foreach (var q in rot.Values) q[n] = q[0]; foreach (var q in pos.Values) q[n] = q[0]; }
+
+            var clip = new AnimationClip { name = j.name, frameRate = Rate }; var ts = Enumerable.Range(0, n + 1).Select(i => p.clip.length * i / n).ToArray();
+            void Curve(string path, string prop, float[] v, float first, float last) { var ks = new Keyframe[n + 1]; for (int i = 0; i <= n; i++) { float a = i > 0 ? v[i - 1] : first, b = i < n ? v[i + 1] : last, h = ts[1] * (i > 0 && i < n || j.loop ? 2 : 1), s = (b - a) / h; ks[i] = new Keyframe(ts[i], v[i], s, s); } AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), prop), new AnimationCurve(ks)); }
+            foreach (var t in hero.bones)
+            {
+                var q = rot[t.name]; for (int i = 1; i <= n; i++) if (Quaternion.Dot(q[i - 1], q[i]) < 0) q[i] = new Quaternion(-q[i].x, -q[i].y, -q[i].z, -q[i].w); float sign = Quaternion.Dot(q[0], q[n]) < 0 ? -1 : 1;
+                for (int a = 0; a < 4; a++) { int e = a; var v = q.Select(x => x[e]).ToArray(); Curve(paths[t.name], "m_LocalRotation." + "xyzw"[a], v, j.loop ? v[n - 1] * sign : v[0], j.loop ? v[1] * sign : v[n]); }
+            }
+            foreach (var t in moved) for (int a = 0; a < 3; a++) { int e = a; var v = pos[t].Select(x => x[e]).ToArray(); Curve(paths[t], "m_LocalPosition." + "xyz"[a], v, j.loop ? v[n - 1] : v[0], j.loop ? v[1] : v[n]); }
+            var set = AnimationUtility.GetAnimationClipSettings(clip); set.loopTime = j.loop; AnimationUtility.SetAnimationClipSettings(clip, set); var file = Out + j.name + ".anim"; AssetDatabase.DeleteAsset(file); AssetDatabase.CreateAsset(clip, file); AssetDatabase.SaveAssets(); clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(file);
+            if (j.game) { File.Copy(file, Game + j.name + ".anim", true); json.Add($"    {{ \"name\": \"{j.name}\", \"length\": {p.clip.length.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}, \"loop\": true{(j.rm != null ? ", \"speed\": " + j.speed.magnitude.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) : "")} }}"); }
+
+            // play the finished clip on the game's hero and compare it with the Humanoid original
+            hero.an.enabled = true; var f = new Player(hero.an, clip); float off = 0, feet = 9, high = -9, all = 9, wr = 9, gripMin = 9, gripMax = 0, shut = 0; var tip = new Vector3[n + 1]; var pts = new Vector3[n + 1][]; var foot = new Vector3[n + 1][]; var track = new Vector3[n + 1]; Vector3[] firstPose = null;
+            for (int i = 0; i <= n; i++)
+            {
+                f.At(Mathf.Min(ts[i], j.loop ? ts[n] - 1e-5f : ts[n])); pts[i] = hero.bones.Select(t => t.position).ToArray(); if (i == 0) firstPose = pts[0]; if (i == n) shut = Enumerable.Range(0, pts[0].Length).Max(k => Vector3.Distance(firstPose[k], pts[i][k]));
+                if (!(j.loop && i == n)) for (int k = 0; k < hero.bones.Length; k++) { var nm = hero.bones[k].name; if (nm == "forearm.L" || nm == "hand.L") continue; off = Mathf.Max(off, Vector3.Distance(pts[i][k] - Vector3.up * lift[i], human[i][k])); }
+                var low = Low(hero); feet = Mathf.Min(feet, low.feet); high = Mathf.Max(high, low.feet); all = Mathf.Min(all, low.all); wr = Mathf.Min(wr, low.wrench); float g = Vector3.Distance(hero.hL.TransformPoint(palm), hero.weapon.position); gripMin = Mathf.Min(gripMin, g); gripMax = Mathf.Max(gripMax, g); tip[i] = hero.weapon.TransformPoint(head * reach); foot[i] = new[] { hero.b["foot.L"].position, hero.b["foot.R"].position }; track[i] = hero.b["pelvis"].position;
+            }
+            if (j.name == "idle") stance = pts[0];
+            var line = $"{j.name,-13} {S(p.clip.length)} s | differs from the original at most {off * 1000:0.0} mm | feet lowest {feet * 100:0.0} highest {high * 100:0.0} cm, hips raised {lift.Min() * 100:0.0}..{lift.Max() * 100:0.0} cm | body {all * 100:0.0} wrench {wr * 100:0.0} cm | loop gap {open * 1000:0.0} -> {shut * 1000:0.00} mm | left hand {gripMin * 100:0.0}..{gripMax * 100:0.0} cm along the handle, miss {ownMiss * 1000:0.0} mm (in the clip {palms * 100:0}..{palmsMax * 100:0} cm along, up to {side * 100:0} cm beside it{(open1 > .5f ? ", LETS GO" : "")}), wrist {wrist.Min():0}..{wrist.Max():0}";
+            if (j.rm != null)
+            {
+                // the planted foot should slide back exactly as fast as the hero travels
+                var back = new List<float>(); var d = j.speed.normalized; for (int i = 0; i < n; i++) for (int k = 0; k < 2; k++) { int a = Wrap(i - 1), b = Wrap(i + 1); float y = foot[i][k].y, lo = foot.Min(q => q[k].y); if (y < lo + .012f) back.Add(-Vector3.Dot(foot[b][k] - foot[a][k], d) / (2 * ts[1])); }
+                back.Sort(); line += $" | travels {S(j.speed.magnitude)} m/s ({S(j.speed.x)}, {S(j.speed.z)}), planted foot {(back.Count > 0 ? S(back[back.Count / 2]) : "-")} m/s";
+                float Planted(int k) { float lo = foot.Min(q => q[k].y), a = 0, b = 0; for (int i = 0; i < n; i++) if (foot[i][k].y < lo + .02f) { a += Mathf.Cos(2 * Mathf.PI * i / n); b += Mathf.Sin(2 * Mathf.PI * i / n); } return Mathf.Repeat(Mathf.Atan2(b, a) / (2 * Mathf.PI), 1); } line += $", left foot planted around {S(Planted(0))}, right around {S(Planted(1))} of the loop";
+            }
+            else line += $" | hips move x {S(track.Min(q => q.x))}..{S(track.Max(q => q.x))} y {S(track.Min(q => q.y))}..{S(track.Max(q => q.y))} z {S(track.Min(q => q.z))}..{S(track.Max(q => q.z))} m";
+            if (j.attack)
+            {
+                var v = new float[n + 1]; for (int i = 1; i < n; i++) v[i] = Vector3.Distance(tip[i + 1], tip[i - 1]) / (2 * ts[1]); int top = Array.IndexOf(v, v.Max()), go = top; while (go > 0 && v[go] > v[top] * .2f) go--; float Far(int i) => Enumerable.Range(0, stance.Length).Max(k => Vector3.Distance(stance[k], pts[i][k])); int home = n; while (home > top && Far(home - 1) < .08f) home--;
+                line += $"\n    ATTACK forward out of the wind-up {S(ts[go])} s, head fastest {S(ts[top])} s at {v[top]:0.0} m/s, above half speed {S(ts[Enumerable.Range(0, n + 1).First(i => v[i] > v[top] * .5f && i >= go)])}..{S(ts[Enumerable.Range(top, n + 1 - top).Last(i => Enumerable.Range(top, i - top + 1).All(k => v[k] > v[top] * .5f))])} s, lowest head {S(ts[Array.IndexOf(tip, tip.OrderBy(q => q.y).First())])} s at {tip.Min(q => q.y) * 100:0} cm, back in the stance {(Far(n) < .08f ? S(ts[home]) + " s" : "never")} (within 8 cm; at the end {Far(n) * 100:0.0} cm)\n    head speed every 0.05 s: {string.Join(" ", Enumerable.Range(0, n / 3 + 1).Select(i => v[i * 3].ToString("0")))}\n    head position x,y,z every 0.1 s: {string.Join(" ", Enumerable.Range(0, n / 6 + 1).Select(i => $"({tip[i * 6].x:0.0},{tip[i * 6].y:0.0},{tip[i * 6].z:0.0})"))}";
+            }
+            log.AppendLine(line);
+
+            half = j.game || j.rm != null ? 1.45f : 1.8f; const int N = 10, W = 360; var sheet = new Texture2D(N * W, 2 * W, TextureFormat.RGB24, false); var cmp = j.name == "run" || j.name == "idle" ? new Texture2D(N * W, 2 * W, TextureFormat.RGB24, false) : null; var marks = new List<string>(); src.g.SetActive(false);
+            for (int i = 0; i < N; i++) { float t = p.clip.length * i / (j.loop ? N : N - 1); marks.Add(S(t)); f.At(t); for (int v = 0; v < 2; v++) Shoot(sheet, i * W, (1 - v) * W, v == 1); if (cmp) Shoot(cmp, i * W, 0, false); }
+            f.End(); sheet.Apply(); File.WriteAllBytes($"bake/{j.name}.png", sheet.EncodeToPNG()); times.AppendLine(j.name + " " + string.Join(" ", marks));
+            if (cmp) { hero.g.SetActive(false); src.g.SetActive(true); var q = new Player(src.an, p.clip, j.arms == Arms.Hold ? hold : null, mask); for (int i = 0; i < N; i++) { q.At(p.clip.length * i / N); src.weapon.localRotation = Quaternion.Inverse(handT) * man.At(j.arms == Arms.Hold ? 0 : p.clip.length * i / N) * weaponT; Shoot(cmp, i * W, W, false); } q.End(); cmp.Apply(); File.WriteAllBytes($"bake/compare_{j.name}.png", cmp.EncodeToPNG()); }
+        }
+        File.WriteAllText(Game + "clips.json", "{\n  \"clips\": [\n" + string.Join(",\n", json) + "\n  ]\n}\n"); File.WriteAllText("bake/numbers.txt", log.ToString()); File.WriteAllText("bake/times.txt", times.ToString()); Debug.Log("BAKE DONE " + json.Count);
+    }
+
+    // ---- a plain stage for the pictures ----
+    static float half = 1.45f; static Camera cam; static RenderTexture rt; static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
+    static readonly Dictionary<string, Color> Plain = new Dictionary<string, Color> { { "pupil", new Color(.03f, .028f, .026f) }, { "eye", new Color(.03f, .10f, .05f) }, { "core", new Color(.16f, .03f, .03f) }, { "lamp", new Color(.62f, .68f, .62f) }, { "eyewhite", new Color(.75f, .74f, .70f) }, { "mouth", new Color(.44f, .29f, .27f) } };
+    static Material Mat(string n) { if (mats.TryGetValue(n, out var m)) return m; m = new Material(Shader.Find("Boltwatch/PixelLit")) { name = n }; if (Plain.TryGetValue(n, out var c)) m.SetColor("_Color", c); else { m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/" + n + ".png")); if (n != "emblem" && !n.Contains("flag")) m.SetFloat("_Baked", 1); } return mats[n] = m; }
+    static void Scene()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene); mats.Clear(); Shader.SetGlobalColor("_AmbSky", new Color(.165f, .205f, .215f) * 1.5f); Shader.SetGlobalColor("_AmbSide", new Color(.15f, .165f, .16f) * 1.5f); Shader.SetGlobalColor("_AmbGround", new Color(.125f, .12f, .1f) * 1.5f);
+        var sun = new GameObject("sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.rotation = Quaternion.LookRotation(-new Vector3(.38f, 1, .15f)); sun.color = new Color(1, .945f, .84f); sun.intensity = 1.75f; sun.shadows = LightShadows.Soft; RenderSettings.sun = sun;
+        var fill = new GameObject("fill").AddComponent<Light>(); fill.type = LightType.Directional; fill.transform.rotation = Quaternion.LookRotation(new Vector3(-.7f, -.3f, .7f)); fill.intensity = .9f; fill.shadows = LightShadows.None;
+        var floor = GameObject.CreatePrimitive(PrimitiveType.Plane); floor.transform.localScale = Vector3.one * 2; var fm = new Material(Mat("flagstone")); fm.SetTextureScale("_BaseMap", Vector2.one * 8); floor.GetComponent<Renderer>().sharedMaterial = fm;
+        cam = new GameObject("cam").AddComponent<Camera>(); cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.13f, .15f, .16f); cam.nearClipPlane = .1f; cam.fieldOfView = 2 * Mathf.Atan(1.45f / 4.6f) * Mathf.Rad2Deg; cam.aspect = 1; rt = new RenderTexture(360, 360, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; cam.targetTexture = rt;
+    }
+    static void Shoot(Texture2D to, int x, int y, bool behind) { var look = new Vector3(0, half * .655f, 0); cam.fieldOfView = 2 * Mathf.Atan(half / 4.6f) * Mathf.Rad2Deg; cam.transform.position = look + Quaternion.Euler(behind ? 8 : 5, behind ? 0 : -90, 0) * Vector3.back * 4.6f; cam.transform.LookAt(look); cam.Render(); RenderTexture.active = rt; to.ReadPixels(new Rect(0, 0, 360, 360), x, y); }
+}
