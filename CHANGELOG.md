@@ -1,6 +1,6 @@
 # Changelog
 
-## Boltwatch 0.6 (not built yet)
+## Boltwatch 0.6 (January 1, 2027)
 
 **The start**
 - The people of the lab were never asleep. You begin awake, in the home where they have lived for twenty-four years: bunks, books, a school corner, a garden tree and a sky painted on the dome. They are behind the lit door. You drew lots, and you go up.
@@ -9,6 +9,7 @@
 **A first ranged robot: the Courier**
 - City Hall's post: a letter box on a ball that shoots mail canisters. It aims in plain sight, fires one or three, keeps its distance, and has to reload after four shots.
 - Roll through a canister, block it, or send it back with a perfect block or a swing. It can't aim while you hit it.
+- One canister hurts more than each of a volley of three. When a Courier aims from outside the picture, a bar pulses at that edge.
 
 **Menus**
 - A title menu, a pause menu and settings for sound, picture, camera and controls, all for keyboard, mouse and controller. A new game asks first and keeps your old save beside the new one.
@@ -26,6 +27,7 @@
 - Soft shadows under the hero and the small robots, so nobody seems to float.
 - After Continue the camera starts in the open room, looking at the clock.
 - The game says so when it can't save.
+- You can't clock in while a robot is after you, and the clock tells you so.
 
 ## Boltwatch 0.5 (January 1, 2027)
 
