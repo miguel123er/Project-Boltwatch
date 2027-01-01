@@ -15,6 +15,11 @@
 - The pull on the bolt no longer gets lost when you press it at the end of another move.
 - Perfect blocks need a short pause between tries.
 
+**Movement**
+- Feet now plant and step instead of sliding during swings, hits and attacks, for the hero and the Mason.
+- Hips lead a swing, the head follows, heels lift, and the weight settles after a blow.
+- The scarf ends hang and swing on their own.
+
 **The hall**
 - Darker, with fallen facing stone, a collapsed column, cracks, rust, ivy, ferns and torn cables that spark.
 - Its hammer wedges in the stone stacks, and a charge into one ends there. Each stack breaks once.

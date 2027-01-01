@@ -1,9 +1,10 @@
 """The hero and the pipe wrench. Run: python hero.py [preview sheet.png]"""
 import sys
 from rig import *
+import motion
 
 D = dict(hip=0.90, pelvis=0.10, spine=0.14, chest=0.26, neck=0.09, head=0.24, neckf=0.0, shoulder=0.175, hipw=0.095, upper=0.28, fore=0.25, palm=0.07,
-         thigh=0.42, shin=0.41, ankle=0.09, foot=0.20, grip2=-0.26, weapon=0.80)
+         thigh=0.42, shin=0.41, ankle=0.09, foot=0.20, grip2=-0.26, weapon=0.80, stride=.5, chain=[(.012, -.022, -.10), (.012, -.022, -.10), (.014, -.022, -.11), (.0, -.01, -.08)], chain_at=(.012, -.105, .25))
 # Combat guard: knees bent, wrench held across the body in both hands
 STANCE = dict(pu=-.07, py=24, cy=22, pp=3, cp=9, hp=2, Lr=-.04, Lf=.17, Ly=-8, Rr=.06, Rf=-.20, Ry=38, ry=28, rp=-50, rd=.40, wy=-22, wp=52, lg=1, ly=-38, lp=-55, ld=.42)
 rig = Rig(D, STANCE)
@@ -39,7 +40,7 @@ def model():
             a, b = chest + U * .25 - F * .105 + X * x0, chest + U * z1 - F * .175 + X * x1; t = np.clip(((p - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1); q = p - a - t[:, None] * (b - a); wob = .010 * np.sin(t * 9 + x0 * 40)
             e = np.maximum(np.abs(q[:, 0]) - w * (.55 + .5 * t), np.abs(q[:, 1] - wob) - .011); d = np.minimum(d, np.maximum(e, np.abs(q[:, 2]) - .012))
         return d
-    add(sdf_mesh('Tail', tail, (-.12, -.35, .85), (.24, 0, 1.55), 'rag', .009), ['chest'])
+    add(sdf_mesh('Tail', tail, (-.12, -.35, .85), (.24, 0, 1.55), 'rag', .009), ['tail1', 'tail2', 'tail3', 'tail4'])
     # Head
     def face(p):
         d = smin(.04, ellipsoid(p, head + U * .125 + F * .01, (.078, .092, .112)), ellipsoid(p, head + U * .055 + F * .035, (.055, .060, .060)))
@@ -144,6 +145,9 @@ CLIPS = [
     Clip('death', 2.6, [(.15, 'out', dict(cp=-14, hp=-20, rp=-35, lg=0, ly=-60, lp=-40)), (.65, 'io', dict(pu=-.44, cp=24, hp=30, Rp=45, Rf=-.34, Ru=.05, Lf=.18, rp=-66, wp=-16, wy=40, lp=-70)), (1.15, 'io', dict(cp=30, hp=40)), (1.75, 'in', dict(tp=84, tu=-.585, cp=6, hp=-4, hy=30, pp=2, Lp=40, Lf=-.06, Lr=-.08, Rf=-.02, Rr=.08, Rp=40, Ru=0, ry=60, rp=30, lp=35, ly=-50, pu=-.14, wy=60, wp=18, py=0, cy=0)), (1.9, 'out', dict(tp=82)), (2.6, 'lin', dict(tp=84))]),
 ]
 
+def show(c, t): p = motion.perform(rig, c, 60, 1.0); return p[min(round(t * 60), len(p) - 1)]
+
+
 if __name__ == '__main__':
     reset(); arm, P, _, _ = model()
     if len(sys.argv) > 1:
@@ -151,7 +155,7 @@ if __name__ == '__main__':
         names = sys.argv[2].split(',')
         for n in names:
             b = n.split('@'); c = next(c for c in CLIPS if c.name == b[0])
-            shots.append((n, lambda c=c, t=float(b[1]): set_pose(arm, rig, P, c.sample(rig, t)), (float(b[2]), 8) if len(b) > 2 else None))
+            shots.append((n, lambda c=c, t=float(b[1]): set_pose(arm, rig, P, show(c, t)), (float(b[2]), 8) if len(b) > 2 else None))
         preview(sys.argv[1], shots, size=int(sys.argv[3]) if len(sys.argv) > 3 else 260, cols=min(6, len(names)), target=(0, 0, .9), dist=4.2)
     else:
         contact([o for o in bpy.data.objects if o.type == 'MESH']); bake(arm, rig, P, CLIPS); A = os.path.join(TEX, '..'); export(os.path.join(A, 'Characters', 'Hero.fbx')); write_events(os.path.join(A, 'Characters', 'HeroClips.json'), CLIPS)

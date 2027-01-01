@@ -1,6 +1,7 @@
 """The Mason: a stone-laying robot over three metres tall. Run: python mason.py [preview sheet.png]"""
 import sys
 from rig import *
+import motion
 
 D = dict(hip=1.28, pelvis=0.22, spine=0.30, chest=0.95, neck=0.10, head=0.42, neckf=0.22, shoulder=0.86, hipw=0.40, upper=0.78, fore=0.72, palm=0.20,
          thigh=0.58, shin=0.56, ankle=0.20, foot=0.45, grip2=0.55, weapon=1.35)
@@ -150,6 +151,9 @@ CLIPS = [
                        (1.9, 'io', dict(cp=10, hp=-18, hy=10)), (2.9, 'in', dict(cp=62, pp=34, hp=70, hy=6, pu=-.78, pf=.18, rp=-70, ry=40, rd=1.15, wp=3, lp=-72, ly=-36, ld=1.15)), (3.05, 'out', dict(cp=58, hp=66)), (3.3, 'io', dict(cp=62, hp=72)), (3.6, 'io', dict(cp=61))], pop=1.20, impact=2.9),
 ]
 
+def show(c, t): p = motion.perform(rig, c, 60, 1.9); return p[min(round(t * 60), len(p) - 1)]
+
+
 if __name__ == '__main__':
     reset(); arm, P = model()
     if len(sys.argv) > 1:
@@ -157,7 +161,7 @@ if __name__ == '__main__':
         names = sys.argv[2].split(',') if len(sys.argv) > 2 else ['idle@0', 'idle@0@215', 'idle@0@90', 'work@1.1', 'slam@1.05', 'slam@1.28@80', 'sweep@.78', 'sweep@1.06', 'jab@.74@70', 'stomp@.82', 'kneel@0@60', 'death@3.6@60']
         for n in names:
             b = n.split('@'); c = next(c for c in CLIPS if c.name == b[0])
-            shots.append((n, lambda c=c, t=float(b[1]): set_pose(arm, rig, P, c.sample(rig, t)), (float(b[2]), 10) if len(b) > 2 else None))
+            shots.append((n, lambda c=c, t=float(b[1]): set_pose(arm, rig, P, show(c, t)), (float(b[2]), 10) if len(b) > 2 else None))
         preview(sys.argv[1], shots, size=int(sys.argv[3]) if len(sys.argv) > 3 else 300, target=(0, 0, 1.6), dist=8.5)
     else:
-        contact([o for o in bpy.data.objects if o.type == 'MESH' and o.name in ('Mason', 'ChestPlate')]); bake(arm, rig, P, CLIPS); A = os.path.join(TEX, '..'); export(os.path.join(A, 'Characters', 'Mason.fbx')); write_events(os.path.join(A, 'Characters', 'MasonClips.json'), CLIPS)
+        contact([o for o in bpy.data.objects if o.type == 'MESH' and o.name in ('Mason', 'ChestPlate')]); bake(arm, rig, P, CLIPS, 1.9); A = os.path.join(TEX, '..'); export(os.path.join(A, 'Characters', 'Mason.fbx')); write_events(os.path.join(A, 'Characters', 'MasonClips.json'), CLIPS)

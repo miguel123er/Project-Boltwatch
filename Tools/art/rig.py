@@ -4,10 +4,11 @@ Poses are written in the character's own axes: r = right, f = forward, u = up, i
 Yaw turns right, pitch leans forward for the body and points up for hands and weapons."""
 import bpy, bmesh, math, os, json
 import numpy as np
+import motion
 from mathutils import Matrix, Vector
 
 TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Game', 'Assets', 'Art', 'Textures')
-FPS = 30
+FPS = 60
 sin, cos, rad = math.sin, math.cos, math.radians
 
 
@@ -45,6 +46,7 @@ class Rig:
             self.parents.update({f'clavicle.{s}': 'chest', f'upperarm.{s}': f'clavicle.{s}', f'forearm.{s}': f'upperarm.{s}', f'hand.{s}': f'forearm.{s}',
                                  f'thigh.{s}': 'pelvis', f'shin.{s}': f'thigh.{s}', f'foot.{s}': f'shin.{s}'})
         self.parents['weapon'] = 'hand.R'
+        for i, n in enumerate(dims.get('chain', [])): self.parents[f'tail{i + 1}'] = f'tail{i}' if i else 'chest'
 
     def solve(self, q):
         """Returns {bone: (3x3 axes, origin, length)} in character axes."""
@@ -61,6 +63,9 @@ class Rig:
         m = (Bc + Bh) / 2; u_, _, v_ = np.linalg.svd(m); m = u_ @ v_
         out['neck'] = up(m, N, d['neck']); out['head'] = up(Bh, N + m[:, 2] * d['neck'], d['head'])
         centre = C + Bc[:, 2] * d['chest'] * 0.75
+        # A hanging cloth end, still here and set swinging by the game: each link is (right, forward, up) from the chest
+        at = C + Bc @ np.array(d.get('chain_at', (0, 0, 0.0)))
+        for i, link in enumerate(d.get('chain', [])): v = Bc @ np.array(link, float); out[f'tail{i + 1}'] = (frame(v, Bc[:, 0]), at, np.linalg.norm(v)); at = at + v
         sh = {s: centre + Bc[:, 0] * d['shoulder'] * k for s, k in (('L', -1), ('R', 1))}
         # Right arm, weapon, then left arm (which may hold the weapon)
         tR = centre + aim(q['ry'], q['rp']) * q['rd']; W = aim(q['wy'], q['wp'])
@@ -316,13 +321,12 @@ def set_pose(arm, rig, rest_pose, q):
         prev = pb.rotation_quaternion.copy(); rot = -rot if rot.dot(prev) < 0 else rot; pb.rotation_quaternion = rot
 
 
-def bake(arm, rig, rest_pose, clips):
+def bake(arm, rig, rest_pose, clips, weight=1.0):
     arm.animation_data_create()
     for c in clips:
         act = bpy.data.actions.new(c.name); act.use_fake_user = True; arm.animation_data.action = act
-        n = round(c.length * FPS)
-        for i in range(n + 1):
-            set_pose(arm, rig, rest_pose, c.sample(rig, min(i / FPS, c.length)))
+        for i, q in enumerate(motion.perform(rig, c, FPS, weight)):
+            set_pose(arm, rig, rest_pose, q)
             for pb in arm.pose.bones:
                 pb.keyframe_insert('rotation_quaternion', frame=i)
                 if pb.name in ('pelvis', 'weapon'): pb.keyframe_insert('location', frame=i)
