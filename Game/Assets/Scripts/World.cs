@@ -14,10 +14,12 @@ public class World : MonoBehaviour
 
     /// The Mason's gate is up, so the hall looks out over the stairs to the square beyond.
     public bool gateOpen; bool wide;
-    public static bool Seen(Room r, Room q, bool open) => q == r || Array.IndexOf(r.sees, q.name) >= 0 || open && r.name == "Hall" && q.outside;
+    public static bool Seen(Room r, Room q, bool open) => q == r || Array.IndexOf(r.sees, q.name) >= 0 || open && (r.name == "Hall" || r.name == "Stairs") && (q.outside || q.name == "Way");
+    /// Stands in for the hall at the foot of the way up, seen from too far off to draw all of it.
+    public GameObject dark;
     public void Tick(Vector3 hero, float dt)
     {
-        var r = At(hero + Vector3.up); Small.Haven = r.name == "Canteen" || r.name == "Tram"; bool far = gateOpen && r.name == "Hall" && hero.y > -1.5f; if (r != now || far != wide || !ready) { now = r; wide = far; foreach (var q in rooms) if (q.root) { bool on = Seen(r, q, far); if (q.root.activeSelf != on) q.root.SetActive(on); } sun.enabled = r.sunny; }
+        var r = At(hero + Vector3.up); Small.Haven = r.name == "Canteen" || r.name == "Tram"; bool far = gateOpen && (r.name == "Hall" || r.name == "Stairs"); if (r != now || far != wide || !ready) { now = r; wide = far; foreach (var q in rooms) if (q.root) { bool on = Seen(r, q, far); if (q.root.activeSelf != on) q.root.SetActive(on); if (q.name == "Hall" && dark) dark.SetActive(!on); } sun.enabled = r.sunny; }
         float k = ready ? 1 - Mathf.Exp(-2.2f * dt) : 1; ready = true; a = Color.Lerp(a, r.sky, k); b = Color.Lerp(b, r.side, k); c = Color.Lerp(c, r.ground, k); h = Color.Lerp(h, r.haze, k); d = Mathf.Lerp(d, r.thick, k); s = Mathf.Lerp(s, r.day, k); if (!weather) weather = gameObject.AddComponent<Weather>(); weather.Tick(r, hero, dt); float w = 1 + weather.Flash; sun.intensity = s;
         Shader.SetGlobalColor("_AmbSky", a * w); Shader.SetGlobalColor("_AmbSide", b * w); Shader.SetGlobalColor("_AmbGround", c); RenderSettings.fogColor = h; RenderSettings.fogDensity = d; FX.Floor(r.name == "Hall" ? 0 : hero.y);
     }

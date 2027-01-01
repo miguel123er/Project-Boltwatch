@@ -199,15 +199,15 @@ public class Hero : Actor
         lastA = a; lastB = b;
     }
 
-    float stoop, lean; bool Hunted { get { foreach (var f in Foe.All) if (f.awake && !f.Ending && Flat(f.Pos - Pos).sqrMagnitude < 49) return true; return false; } }
+    float stoop, lean; Breakable prey; bool Hunted { get { foreach (var f in Foe.All) if (f.awake && !f.Ending && Flat(f.Pos - Pos).sqrMagnitude < 49) return true; return false; } }
     /// With nobody around to fight, a swing goes for the nearest small thing in front: the hero turns to it and bends down as far as it needs.
     void Eye()
     {
-        stoop = 0; if (Hunted) return; Breakable best = null; float near = 1e9f; foreach (var b in Breakable.All)
+        stoop = 0; prey = null; if (Hunted) return; Breakable best = null; float near = 1e9f; foreach (var b in Breakable.All)
         {
             if (b.Broken || !b.isActiveAndEnabled || b.Foot.y > Pos.y + 1.7f || b.Foot.y < Pos.y - .6f) continue; var d = Flat(b.Foot - Pos); float m = d.magnitude; if (m > 2.1f) continue; float a = Vector3.Angle(transform.forward, d); if (a > 65 && m > .5f) continue; float k = m + a * .012f; if (k < near) { near = k; best = b; }
         }
-        if (!best) return; var to = Flat(best.Foot - Pos); if (to.magnitude > .3f) Turn(to, 65); float high = best.Foot.y + best.Tall * .5f - Pos.y; stoop = Mathf.Clamp(Mathf.Asin(Mathf.Clamp((SwingHeight - high) / 1.3f, -.3f, .78f)) * Mathf.Rad2Deg, -12, 50);
+        if (!best) return; prey = best; var to = Flat(best.Foot - Pos); if (to.magnitude > .3f) Turn(to, 65); float high = best.Foot.y + best.Tall * .5f - Pos.y; stoop = Mathf.Clamp(Mathf.Asin(Mathf.Clamp((SwingHeight - high) / 1.3f, -.3f, .78f)) * Mathf.Rad2Deg, -12, 50);
     }
     const float SwingHeight = 1.15f;
     void Bend() { if (Mathf.Abs(lean) < .5f) return; var x = transform.right; Bone("spine").Rotate(x, lean * .55f, Space.World); Bone("chest").Rotate(x, lean * .45f, Space.World); Bone("head").Rotate(x, -lean * .35f, Space.World); }
@@ -216,8 +216,11 @@ public class Hero : Actor
     /// The wrench meets something solid: sparks and a ring, and with nobody around to fight it bounces back.
     void Ring(Vector3 tip)
     {
-        if (rung != cur.name) { rung = cur.name; rang = false; } if (prevT < cur.active[0]) rang = false; if (rang) return; var chest = Pos + Vector3.up * 1.15f; if (!Solid(chest, tip, out var hit) && !Solid(lastB, tip, out hit)) return; rang = true; knocks++; knocked = hit.collider.name;
-        bool fight = landed || Hunted; Breakable.Burst(hit.point, .42f, 1.6f); string n = hit.collider.name; bool heavy = cur.name == "heavy"; var was = Random.state;
+        if (rung != cur.name) { rung = cur.name; rang = false; } if (prevT < cur.active[0]) rang = false; if (rang) return; var chest = Pos + Vector3.up * 1.15f;
+        // What the swing was meant for breaks, even if a wall or a shelf behind it would have caught the wrench first
+        if (prey && !prey.Broken && Open(chest, prey.Foot + Vector3.up * prey.Tall * .5f)) { if (t > (cur.active[0] + cur.active[1]) * .5f) { prey.Break(Pos, cur.name == "heavy" ? 3.4f : 2.4f); rig.Shake(.07f); } return; }
+        if (!Solid(chest, tip, out var hit) && !Solid(lastB, tip, out hit)) return; rang = true; knocks++; knocked = hit.collider.name;
+        bool fight = landed || Hunted || prey; Breakable.Burst(hit.point, .42f, 1.6f); string n = hit.collider.name; bool heavy = cur.name == "heavy"; var was = Random.state;
         if (n.Contains("wood")) { Sound.At("knock_wood", hit.point, heavy ? 1 : .8f, Random.Range(.92f, 1.08f)); FX.Bits(hit.point, new Color(.42f, .33f, .23f), heavy ? 9 : 5, 2, .035f); } else if (n.Contains("metal")) { Sound.At("knock_metal", hit.point, heavy ? 1 : .8f, Random.Range(.92f, 1.08f)); FX.Sparks(hit.point, heavy ? 20 : 12); } else { Sound.At("knock_stone", hit.point, heavy ? 1 : .8f, Random.Range(.92f, 1.08f)); FX.Sparks(hit.point, heavy ? 12 : 7); FX.Chips(hit.point, heavy ? 8 : 4); FX.Puff(hit.point, FX.Dust, 3, .5f); }
         if (!fight)
         {
@@ -226,6 +229,8 @@ public class Hero : Actor
             freeze = heavy ? .09f : .06f; rig.Shake(heavy ? .25f : .12f); act = Act.Hurt; Do("block_hit", .05f);
         } Random.state = was;
     }
+    /// Nothing but what it stands on or in lies between the hero and a small thing.
+    bool Open(Vector3 chest, Vector3 at) => Flat(at - Pos).magnitude < 2.2f && (!Physics.Linecast(chest, at, out var h, 1 << 6, QueryTriggerInteraction.Ignore) || Flat(at - h.point).magnitude < .55f);
     /// Floors don't count: a swing may brush over the ground.
     bool Solid(Vector3 a, Vector3 b, out RaycastHit hit) => Physics.Linecast(a, b, out hit, 1 << 6, QueryTriggerInteraction.Ignore) && !(hit.normal.y > .7f && hit.point.y < Pos.y + .3f);
 

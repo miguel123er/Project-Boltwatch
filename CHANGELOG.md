@@ -2,6 +2,9 @@
 
 ## Boltwatch 0.8 (January 1, 2027)
 
+**Two heroes**
+- Choose a woman or a man when you begin, both in their mid twenties and new from head to boots. They play the same and have their own voices. The choice can be changed in the settings at any time.
+
 **Bolts are money now**
 - Every robot you break drops bolts: Polisher 10, Courier 12, Drummer 25. Pulling its bolt pays two and a half times as much. The Mason leaves 300, and each hidden city bolt is worth 40.
 - Spend them on levels at a punch clock. The first level costs 40, and each one after that 20 more. A level can be given back only during the same visit.
@@ -28,7 +31,8 @@
 **Places**
 - Behind the Harbor Works gate is a street now, with warehouses, hoists, a crane and a ship that never left. In front of it stand a gatekeeper's booth, a notice board and a loaded handcart. The street lamp that blocked the way is gone, two lanterns hang on the gate instead.
 - Passages with a vault are one arch from floor to ceiling, and so are the openings in them.
-- No more gaps to look through behind the Mason's gate and on the stairs.
+- No more gaps to look through behind the Mason's gate and on the stairs. A new check walks the whole map and looks around with the game's own camera, and what it found was closed too.
+- The lab, the hall and the square stay visible through the open gate, from both sides.
 
 **Controls**
 - The punch clock works from right in front of it, whichever way the camera looks. So do notes, bolts and hatches.

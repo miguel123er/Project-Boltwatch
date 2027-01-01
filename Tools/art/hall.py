@@ -73,6 +73,11 @@ def floor():
     def bed(a, r, v): return r if v < 1 else WALL / math.cos(rad((a + 22.5) % 45 - 22.5)) + .1
     ring(DECK, WALL, -.42, 96, 4, 'limestone_wall', 'bed', bed)
     w = keep_water(ring, bed)
+    # the deck is solid: its side closes the joints between the edge stones, seen from outside
+    o = grid('floor', lambda u, v: (aim(u * 360, 0) * (DECK - .004) + Ua * (-.43 * v), (u * 58, -.43 * v)), 88, 1, 'limestone_wall'); bm = bmesh.new(); bm.from_mesh(o.data)
+    bmesh.ops.reverse_faces(bm, faces=[f for f in bm.faces if f.normal.dot(Vector((f.calc_center_median().x, f.calc_center_median().y, 0))) < 0]); bm.to_mesh(o.data); bm.free(); keep(o)
+    # and under the joint around the emblem
+    o = grid('floor', lambda u, v: (aim(u * 360, 0) * (2.7 + .8 * v) + Ua * -.035, (u * 20, .8 * v)), 64, 1, 'limestone_wall'); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.reverse_faces(bm, faces=[f for f in bm.faces if f.normal.z < 0]); bm.to_mesh(o.data); bm.free(); keep(o)
 
 
 def keep_water(ring, bed):

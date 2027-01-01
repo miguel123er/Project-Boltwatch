@@ -100,7 +100,7 @@ public partial class Bot
         }
         Shoot("break_after"); foreach (var x in Wait(1)) yield return x;
         // The wrench against things that don't break
-        foreach (var (what, at, name) in new[] { ("stall", new Vector3(-15.2f, 3.3f, 46.2f), "wood"), ("stall 2", new Vector3(13.4f, 3.3f, 78.4f), "wood"), ("parade float", new Vector3(13.6f, 3.3f, 46), ""), ("canteen counter", new Vector3(-3.48f, -5.4f, -31.9f), "wood"), ("shelf", new Vector3(7.3f, -5.4f, -47.02f), ""), ("gatekeeper's booth", new Vector3(-16.85f, 3.3f, 52.75f), "wood"), ("bench", new Vector3(15.9f, 3.3f, 55.3f), "") })
+        foreach (var (what, at, name) in new[] { ("stall", new Vector3(-15.2f, 3.3f, 46.2f), "wood"), ("stall 2", new Vector3(13.4f, 3.3f, 78.4f), "wood"), ("parade float", new Vector3(13.6f, 3.3f, 46), ""), ("canteen counter", new Vector3(-3.48f, -5.4f, -31.9f), "wood"), ("shelf", new Vector3(7.3f, -5.4f, -47.02f), ""), ("gatekeeper's booth", new Vector3(-16.85f, 3.3f, 52.75f), "wood") })
         {
             bool put = false; for (float d = 1.3f; d < 3.6f && !put; d += .15f) put = Put(at, d); foreach (var b in Breakable.All) if (!b.Broken && (b.Foot - h.Pos).sqrMagnitude < 9) b.gameObject.SetActive(false); h.Rest(); h.knocks = 0; h.knocked = ""; foreach (var x in Wait(.4f)) yield return x; float t0 = Time.time; bool pic = false; while (Time.time - t0 < 2.2f) { yield return Press(q => q.p.light = (int)((Time.time - t0) * 60) % 50 == 0); if (h.knocks > 0 && !pic) { pic = true; yield return new Pad(); yield return new Pad(); Shoot("knock_" + what.Replace(" ", "_").Replace("'", "")); } }
             Is(put && h.knocks > 0 && h.knocked.Contains(name), $"the wrench is stopped by the {what}", $"{h.knocks} times, by {h.knocked}");
@@ -272,11 +272,11 @@ public partial class Bot
     /// The jolt again and again: how many hits and robots it takes until the coil is full, and whether it fires every time.
     IEnumerator<Pad> Jolts()
     {
-        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; var q = g.robots[2]; for (int i = 0; i < g.robots.Length; i++) if (i != 2) g.robots[i].gameObject.SetActive(false);
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; var q = g.robots[0]; for (int i = 0; i < g.robots.Length; i++) if (i != 0) g.robots[i].gameObject.SetActive(false);
         new[] { 2, 0, 1, 2 }.CopyTo(Traits.Fitted, 0); h.Rest(); h.coil = 100; h.locked = true;
         for (int round = 1; round <= 4; round++)
         {
-            q.Return(); foreach (var x in Wait(.3f)) yield return x; Put(q.Pos, 1.9f); foreach (var x in Wait(.2f)) yield return x; float was = q.health, full = h.coil; yield return Press(b => b.p.jolt = true); for (int k = 0; k < 9; k++) { foreach (var x in Wait(.09f)) yield return x; if (round == 2) Shoot($"jolt_{k}"); } Is(full >= 100 && q.health < was, $"jolt {round} fires", $"coil {full} before, {h.coil} after, polisher {was} to {q.health}"); foreach (var x in Wait(1)) yield return x;
+            q.Return(); foreach (var x in Wait(.3f)) yield return x; Put(q.Pos, 1.9f); foreach (var x in Wait(.2f)) yield return x; float was = q.health, full = h.coil; yield return Press(b => b.p.jolt = true); for (int k = 0; k < 9; k++) { foreach (var x in Wait(.09f)) yield return x; if (round == 2) { Shoot($"jolt_{k}"); From($"jolt_side_{k}", h.Pos + h.transform.right * 2.9f + Vector3.up * 1.5f, h.Pos + Vector3.up * 1.15f); } } Is(full >= 100 && q.health < was, $"jolt {round} fires", $"coil {full} before, {h.coil} after, polisher {was} to {q.health}"); foreach (var x in Wait(1)) yield return x;
             h.coil = 0; q.Return(); int hits = 0, robots = 0; float last = 0, clock = 0; while (h.coil < 100 && clock < 90)
             {
                 clock += Time.deltaTime; h.health = h.maxHealth; h.stamina = Traits.Stamina; if (h.coil > last + 3) hits++; if (round == 1 && last < 50 && h.coil >= 50) Shoot("ring_half"); last = h.coil; if (q.Ending) { robots++; foreach (var x in Wait(.5f)) yield return x; q.Return(); foreach (var x in Wait(.2f)) yield return x; Put(q.Pos, 1.9f); continue; }

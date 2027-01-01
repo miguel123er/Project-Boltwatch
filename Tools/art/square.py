@@ -200,6 +200,7 @@ def way():
     # one arch all the way up from the Mason's gate: tall as the gate at its foot, a little lower where it meets the vestibule
     WS = 12.36; LT = WY1 - WS; on = L.tunnel((0, WS), (0, WY1), w, lambda s: 3.0 - 1.65 * s / LT, 2.9, lambda s: lev(WS + s), (.2, 2.9, 5.6, 8.3, 11.0, LT - .3)); L.mouth(WS, -1, 0, w, 3.0, 2.9)
     wall_lamp((w - .02, 18.6, 1.9), 90, 'lamp', power=1.2, reach=6); wall_lamp((-on(23.6 - WS, 2.0) + .02, 23.6, lev(23.6) + 1.6), 270, 'lamp_dead', False)
+    for s in (-1, 1): col((3.0, .6, 7), (s * (1.5 + 1.72), 11.9, 3.4), name='COL_cam')      # the hall's own wall beside its gate, for a camera that looks back from here
     # the vestibule, with the city's shield in the floor and the doors blown open
     c = (0, 30); ground(-5, 5, WY1, FY + .05, T, 'flagstone'); wall((-5, WY1), (5, WY1), T, T + 5.5, c, [(5 - 2.1, 5 + 2.1, 4.25, 2.9)], reveal=False); [wall((s * 5, WY1), (s * 5, FY), T, T + 2.7, c) for s in (-1, 1)]; vault((0, WY1), (0, FY), 5, T + 2.7, 2.7, (.2, 1.6, 4.8, 6.2))
     wall((-5, FY), (5, FY), T, T + 5.5, c, [(5 - 1.5, 5 + 1.5, 3.4)], plinth=False); decals.append(flat('seal_decal', (0, 29.8, T + .016), (0, 0, 1), 3.0, 3.0)); H.spots.append((np.array([0, 29.8, T]), 4.5))
@@ -232,7 +233,7 @@ def terrace():
     for z_, w, h in ((top, 7.0, 4.2), (top + 4.2, 5.4, 3.6)):
         stone((w, 5, h), (0, FY - .9, z_ + h / 2), 'limestone_wall', bev=.12, cut=3); stone((w + .5, 5.5, .35), (0, FY - .9, z_ + h), bev=.10, cut=3); [stone((.55, .5, h + 1.4), (s * (w / 2 - .1), FY + 1.55, z_ + h / 2 + .5), 'limestone_plain', bev=.12, taper=.7) for s in (-1, 1)]; [part((.5, .12, h * .6), (x, FY + 1.62, z_ + h * .5), 'pupil', bev=.02, density=32) for x in (-w * .22, 0, w * .22)]
     rail((-TX, TY), (-3.6, TY), T); rail((3.6, TY), (TX - .3, TY), T); steps((0, TY + 2.45), 180, 7.0, 7, (T - S) / 7, .35, S); stone((7.4, .5, .12), (0, TY - .1, T - .055), bev=.02, cut=2); [stone((.5, 2.7, 1.3), (s * 3.75, TY + 1.2, S + .6), bev=.06, cut=1) and col((.5, 2.7, 1.5), (s * 3.75, TY + 1.2, S + .7)) for s in (-1, 1)]
-    for a, b in ((-TX, -3.9), (3.9, TX)): keep(face_to(grid('foot', lambda u, v: (np.array([a + (b - a) * u, TY + .12, S - .2 + (T - S + .2) * v]), (a + (b - a) * u, S + 1.4 * v)), 12, 1, 'limestone_wall'), (0, 60, S))); col((b - a, .5, 1.6), ((a + b) / 2, TY - .1, S + .6))
+    for a, b in ((-TX - .14, -3.9), (3.9, TX + .14)): keep(face_to(grid('foot', lambda u, v: (np.array([a + (b - a) * u, TY + .12, S - .2 + (T - S + .2) * v]), (a + (b - a) * u, S + 1.4 * v)), 12, 1, 'limestone_wall'), (0, 60, S))); col((b - a, .5, 1.6), ((a + b) / 2, TY - .1, S + .6))
     for a, b in ((-23.3, -TX), (TX, 23.3)): keep(face_to(grid('foot', lambda u, v: (np.array([a + (b - a) * u, FY + 1, S - .2 + (T - S) * v]), (a + (b - a) * u, S + 1.2 * v)), 8, 1, 'limestone_wall'), ((a + b) / 2, 60, S)))      # City Hall goes on down to the street beside the terrace
     for s in (-1, 1): col((1.3, .95, 4.5), (s * 2.2, FY + 1.4, T + 2.25))      # the portal's piers, for the camera too
     # the float that came down the steps backwards
@@ -245,8 +246,8 @@ def terrace():
     for x in (-5.9, -4.9, 4.9, 5.9): prop('pot', (x, 34.64, T))
     for x in (-5.4, 5.4): wall_lamp((x, FY + 1.3, T + 2.9), 180, 'lamp_warm' if x > 0 else 'lamp_dead', x > 0, 1.7, 8, colour=WARM)
     steps((TX + 7 * .35, 36.6), 270, 3.6, 7, (T - S) / 7, .35, S); rail((TX + .1, FY + 1.2), (TX + .1, 34.7), T); rail((TX + .1, 38.5), (TX + .1, TY), T); weeds(-12, 12, FY + 1.4, 34.9, T, 9, (.5, 1.1)); weeds(-12, 12, 38.7, 39.3, T, 8, (.4, .8)); worn(-11, 11, 34.8, 38.8, T, 34, .55); heave(-11, 11, 35.0, 38.6, T, 9); weeds(-11, 11, 35, 38.5, T, 12, (.3, .6)); heap((-8.2, 35.2), 1.5, 10, T, ((180, 1.2),)); heap((9.8, 35.0), 1.0, 7, T, ((180, 1.0),)); cable((-10.2, FY + 1.4, T + 6.4), (-9.4, 35.6, T + 1.5), .5); sparks((-9.4, 35.6, T + 1.5)); ground(TX, AX1 + .3, FY + 1, AY0, S, 'setts'); ground(-QX, -TX, FY + 1, TY + .15, S, 'setts'); col((2 * QX + 12, 8, .6), (2, 37.4, S - .3)); rail((-TX - .05, FY + 1.3), (-TX - .05, TY), T)
-    for s, y1 in ((-1, TY + .1), (1, 34.8)): keep(face_to(grid('foot', lambda u, v: (np.array([s * (TX + .12), FY + 1 + (y1 - FY - 1) * u, S - .2 + (T - S + .2) * v]), ((y1 - FY - 1) * u, S + 1.4 * v)), 4, 1, 'limestone_wall'), (s * 60, 37, S)))
-    keep(face_to(grid('foot', lambda u, v: (np.array([TX + .12, 38.4 + (TY + .1 - 38.4) * u, S - .2 + (T - S + .2) * v]), (1.3 * u, S + 1.4 * v)), 1, 1, 'limestone_wall'), (60, 37, S))); front((AX1, FY + 1), (AX1, AY0), S, 3, (18, 38), 'plaster_sea', 2.4, shop=(1,)); heap((AX1 - 1.6, 35.6), 1.5, 9, against=((90, 1.6), (180, 1.6))); weeds(14, 22.4, FY + 1.5, FY + 2, S, 5, (.5, 1)); worn(14, 22, 35.5, 41, S, 8); col((.5, TY - FY, 1.6), (-TX, 37, S + .6))
+    for s, y1 in ((-1, TY + .13), (1, 34.8)): keep(face_to(grid('foot', lambda u, v: (np.array([s * (TX + .12), FY + 1 + (y1 - FY - 1) * u, S - .2 + (T - S + .2) * v]), ((y1 - FY - 1) * u, S + 1.4 * v)), 4, 1, 'limestone_wall'), (s * 60, 37, S)))
+    keep(face_to(grid('foot', lambda u, v: (np.array([TX + .12, 38.4 + (TY + .13 - 38.4) * u, S - .2 + (T - S + .2) * v]), (1.3 * u, S + 1.4 * v)), 1, 1, 'limestone_wall'), (60, 37, S))); front((AX1, FY + 1), (AX1, AY0), S, 3, (18, 38), 'plaster_sea', 2.4, shop=(1,)); heap((AX1 - 1.6, 35.6), 1.5, 9, against=((90, 1.6), (180, 1.6))); weeds(14, 22.4, FY + 1.5, FY + 2, S, 5, (.5, 1)); worn(14, 22, 35.5, 41, S, 8); col((.5, TY - FY, 1.6), (-TX, 37, S + .6))
     finish('Terrace', (-23.5, FY - .2, 2), (AX1 + .5, TY + .2, 30))
 
 
@@ -268,6 +269,8 @@ def arcade():
     o = grid('spandrel', fn, 84, 14, 'plaster_sand', hole); keep(face_to(o, (0, 55, S + 4))); fn2 = lambda u, v: (np.array([AX0 + .22, AY0 + (AY1 - AY0) * u, S + 3.1 + 2.9 * v]), ((AY1 - AY0) * u, 2.9 * v)); keep(face_to(grid('spandrel', fn2, 84, 14, 'limestone_wall', hole), (22, 55, S + 4)))
     vault((20.45, AY0), (20.45, AY1), 2.6, S + 3.15, 1.35, (), mat='plaster_sand', gone=lambda u, v: not (.28 < v < .38 + .02 * math.sin(u * 60) and .25 < u < .78 + .1 * math.sin(v * 400) or .60 < v < .66 and .45 < u < .95 or .86 < v < .90 and u < .5))
     front((AX0 - .25, AY0), (AX0 - .25, AY1), S + 2.1, 4, (0, 55), 'plaster_rose', b / 2 + .0, h0=3.9, h=3.0) if False else upper((AX0 - .25, AY0), (AX0 - .25, AY1), S + 6.0, 2, (0, 55), 'plaster_rose', n * 2)
+    # what stands over the arches stops the camera, and only the camera
+    m_ = (AY0 + AY1) / 2; col((.56, AY1 - AY0, 7.6), (AX0, m_, S + 4.55 + 3.8), name='COL_cam'); [col((.50, w_, z1 - z0), (AX0, AY0 + i * b, S + (z0 + z1) / 2), name='COL_cam') for i in range(n + 1) for w_, z0, z1 in ((1.3, 3.1, 3.7), (1.8, 3.7, 4.1), (2.7, 4.1, 4.55))]
     for i in range(n):           # shop fronts
         y = AY0 + (i + .5) * b; kind = ('photo', None, 'toys', None, 'cakes', None, None)[i]; part((.10, b * .62, 1.7), (AX1 - .04, y, S + 1.55), 'glass', bev=.02, density=32); display(kind, y, b * .62); part((.24, b * .70, .55), (AX1 - .10, y, S + .42), ('patina', 'rag', 'plaster_sea')[i % 3], bev=.05, density=32); col((.24, b * .70, .70), (AX1 - .10, y, S + .35), name='COL_wood'); part((.20, b * .70, .14), (AX1 - .08, y, S + 2.48), 'patina', bev=.04, density=32)
         for s in (-.5, 0, .5): part((.12, .07, 1.8), (AX1 - .08, y + s * b * .62, S + 1.55), 'patina', bev=.02, density=32)
@@ -294,7 +297,7 @@ def display(kind, y, w):
     for i in range(5):
         if rng.random() < .25: continue
         p = np.array([AX1 - .17, y + w * (i - 2) * .18, S + .70])
-        if kind in ('toys', 'cakes') and min(abs(p[1] - 50.2), abs(p[1] - 59.0)) < .95: continue      # rubble lies there
+        if kind in ('toys', 'cakes') and min(abs(p[1] - 50.2), abs(p[1] - 59.0)) < 1.1: continue      # rubble lies there
         if kind == 'toys':          # small tin sailors and a ball
             if i % 2: keep(ball('b', p + Ua * .11, .11, ('rag', 'patina')[i // 2 % 2], seg=14))
             else: prop('toy', p + Xa * .02, 270 + deal.uniform(-25, 25))
@@ -331,7 +334,7 @@ def tramstop():
     for s in (-1, 1): p = np.array([CX0, 79.6 + s * 1.05, S]); a = -62 * s; part((1.0, .07, 2.5), p + Xa * .5 + Ua * 1.3, 'patina', s * 14, bev=.02, density=32); col((1.0, .14, 2.5), p + Xa * .5 + Ua * 1.3, s * 14, name='COL_metal')
     # shelter with the punch clock
     G = turn((25.2, 81.3, S), 0); part((5.4, 2.0, .16), G(0, -.1, 2.75), 'patina', bev=.07); part((5.1, 1.8, .10), G(0, -.1, 2.90), 'plaster_sand', bev=.05, density=32); [keep(rod('post', G(x, -.95, 0), G(x, -.95, 2.7), .06, 'patina', seg=10)) and col((.2, .2, 2.7), G(x, -.95, 1.35)) for x in (-2.5, 2.5)]; part((5.2, .08, 2.2), G(0, .8, 1.5), 'plaster_sea', bev=.02, density=32); col((5.3, .2, 2.8), G(0, .8, 1.4)); bench(G(-1.2, .36, 0), 0); signboard('sign_tram', G(0, -1.14, 2.76), 180, 1.9, .34)
-    clock(G(1.35, .76, 0)); spots_('clock', G(1.35, -.40, 0), 0, name='Tram stop'); pendant(G(.5, -.2, 2.68), .25, 1.7, 7)
+    col((5.4, 2.0, .3), G(0, -.1, 2.82), name='COL_cam'); clock(G(1.35, .76, 0)); spots_('clock', G(1.35, -.40, 0), 0, name='Tram stop'); pendant(G(.5, -.2, 2.68), .25, 1.7, 7)
     prop('bottle', G(-1.85, .30, .49)); [prop('pot', G(s * 2.95, -.55, 0)) for s in (-1, 1)]; prop('keg', G3(30.36, 80.0)); filled(G3(30.35, 79.3), 90, 'orange', 11)
     L.note(G(-1.0, .12, .50), 0, 'The 7:40 to the harbor did not leave. The driver says the signals all turned green at once, every line, and then the marching music started. We are waiting for instructions.', 'Left on the bench')
     m = [mast(G3(x, y), 6.4, lit=l) for x, y, l in ((19.2, 72.0, 1), (29.8, 72.2, 0), (19.3, 82.0, 0), (30.0, 78.6, 1))]; string(m[0], m[1]); string(m[1], m[3]); string(m[3], m[2], broken=True); string(m[0], m[2]); palm((29.4, 81.4, S), 5.6, (-.9, -.6)); palm((28.9, 70.9, S), 4.4, (.3, .8), 9)
@@ -377,7 +380,7 @@ def square():
     # paving: setts outside, a round of flagstones inside with the city's shield in the middle
     R = 14.2; ring = lambda u, v: (C + aim(360 * u, 0) * (R * v), ((C + aim(360 * u, 0) * (R * v))[0], (C + aim(360 * u, 0) * (R * v))[1])); keep(face_to(grid('round', ring, 64, 14, 'flagstone'), C + Ua * 60))
     def outer(u, v): a = 360 * u; d = aim(a, 0); far = min(QX / max(abs(d[0]), 1e-6), (QY1 - 59 if d[1] > 0 else 59 - QY0) / max(abs(d[1]), 1e-6)); p = C + d * (R + (far - R) * v); return p, (p[0], p[1])
-    keep(face_to(grid('outer', outer, 96, 6, 'setts'), C + Ua * 60)); col((2 * QX + 2, QY1 - QY0 + 2, .6), (0, (QY0 + QY1) / 2, S - .3))
+    keep(face_to(grid('outer', outer, 96, 6, 'setts'), C + Ua * 60)); [ground(min(x, x + 4 * i), max(x, x + 4 * i), min(y, y + 4 * j), max(y, y + 4 * j), S - .012, 'setts') for x, i in ((-QX - .2, 1), (QX + .2, -1)) for y, j in ((QY0 - .2, 1), (QY1 + .1, -1))]; col((2 * QX + 2, QY1 - QY0 + 2, .6), (0, (QY0 + QY1) / 2, S - .3))
     for i in range(48): a = 360 * i / 48; L_ = 2 * math.pi * R / 48; stone((L_ - .03, .42, .12), C + aim(a, 0) * R + Ua * -.045, 'limestone_trim', a, bev=.02)
     decals.append(flat('seal_decal', C + Ua * .016, (0, 0, 1), 6.4, 6.4)); H.spots.append((C.copy(), 9.5))
     finish_front = front((-QX, FY + 1), (-QX, 54.4), S, 4, c, 'plaster_sea', 2.8, shop=(3, 5), bites=((16.5, 4.2, 9.0), (6.0, 2.2, 4.0)), fallen=True); front((-QX, 62.6), (-QX, QY1), S, 3, c, 'plaster_sand', 2.9, shop=(0, 2, 5), doors=(3,), bites=((12.0, 5.0, 6.6), (3.0, 1.8, 2.4)), fallen=True); front((-QX, QY1), (-6.6, QY1), S, 4, c, 'plaster_rose', 2.8, shop=(1,), lit=((0, 1),), bites=((9.0, 3.8, 8.6),)); front((6.6, QY1), (QX, QY1), S, 4, c, 'plaster_sea', 2.8, shop=(1, 2), bites=((3.2, 3.2, 6.4), (10.6, 2.0, 9.0)))
@@ -427,6 +430,7 @@ def bandstand(at):
         a0, a1 = C + aim(a, 0) * (R + .35) + Ua * (h + 3.1), C + Ua * (h + 5.3); m = C + aim(a, 0) * R * .62 + Ua * (h + 4.55); [keep(rod('rib', u, v, .06, 'patina', seg=8)) for u, v in ((a0, m), (m, a1))]
         string(p + Ua * 3.05, q + Ua * 3.05, .12)
     dome = lambda u, v: (C + aim(360 * u, 0) * ((R + .5) * math.cos(math.pi / 2 * v)) + Ua * (h + 3.08 + 2.2 * math.sin(math.pi / 2 * v)), (2 * math.pi * R * u, 5 * v)); gone = lambda u, v: not (.60 < u < .72 and v < .55 + .2 * math.sin(u * 300)); keep(face_to(grid('dome', dome, 32, 9, 'plaster_sea', gone, smooth=True), C + Ua * 40)); o = grid('dome', lambda u, v: (dome(u, v)[0] - Ua * .04, dome(u, v)[1]), 32, 9, 'enamel_small', gone, smooth=True); keep(face_to(o, C + Ua * 1.5)); keep(lathe('cap', [(.4, 0), (.42, .1), (.16, .3), (.24, .55), (.05, .95), (.02, 1.5)], C + Ua * (h + 5.2), Ua, 'patina', 16, 32)); keep(lathe('eave', [(R + .36, 0), (R + .62, 0), (R + .62, .12), (R + .36, .16)], C + Ua * (h + 3.02), Ua, 'patina', 32, 32))
+    o = lathe('COL_cam', [(R + .5, h + 3.0), (R * .95, h + 3.9), (R * .62, h + 4.45), (.1, h + 5.1)], C, Ua, 'col', 16, 32); cols.append(face_to(o, C + Ua * (h + 1)))      # the camera stays under the shell
     for i, a in enumerate((-60, -28, 4, 36, 66)): chair(C + aim(a, 0) * 2.5 + Ua * (h + .02), a + 180 + rng.uniform(-15, 15), i == 3)
     lamp(C + Ua * (h + 2.5), WARM, 1.7, 8); keep(ball('globe', C + Ua * (h + 3.25), .17, 'lamp_warm', seg=14)); keep(rod('w', C + Ua * (h + 3.3), C + Ua * (h + 5), .015, 'pupil', seg=6))
 
@@ -571,7 +575,7 @@ def skyline():
     for s in (-1, 1): stone((5, 5, 34), (s * 7 + 2, 118, S + 15), 'limestone_wall', bev=.3, cut=2); keep(lathe('spire', [(2.9, 0), (2.2, 3), (.1, 17)] if s > 0 else [(2.9, 0), (2.2, 3), (1.75, 5.6), (.5, 5.2)], (s * 7 + 2, 118, S + 32), Ua, 'limestone_plain', 8, 32)); [part((1.1, .3, 7), (s * 7 + 2 + k * 1.2, 115.4, S + 24), 'pupil', bev=.05, density=32) for k in (-1, 1)]
     stone((10, 6, 26), (2, 119, S + 11), 'limestone_wall', bev=.3, cut=2); keep(lathe('rose', [(1.9, 0), (2.5, 0), (2.5, .5), (2.1, .7)], (2, 115.9, S + 19), -Fa, 'limestone_trim', 28, 32)); keep(lathe('rose', [(.1, 0), (2.1, 0), (2.1, .3), (.1, .31)], (2, 115.9, S + 19), -Fa, 'pupil', 28, 32))
     # ground between the houses, so nothing looks down into nothing
-    for b in ((-60, -18.3, 20, 125), (18.3, 60, 83.3, 125), (31.3, 60, 20, 83.5), (-18.3, 18.3, 83.3, 125)): ground(*b, S - .05, 'setts')
+    for b in ((-60, -18.3, 20, 125), (18.3, 60, 83.3, 125), (31.3, 60, 20, 83.5), (-18.3, 18.3, 82.9, 125)): ground(*b, S - .05, 'setts')
     finish('City', (-60, 84, 0), (60, 130, 60))
 
 

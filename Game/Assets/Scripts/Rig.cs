@@ -37,8 +37,9 @@ public class Rig : MonoBehaviour
         if (pad.zoom != 0 && !hero.Dead) Options.Zoom -= pad.zoom * .07f; if (!hero.Unbolting && !end) aim *= Options.Zoom;
         // The camera stays inside the walls. What it loses in distance it gets back as a wider view
         dist = Mathf.Lerp(dist, aim, 1 - Mathf.Exp(-5 * dt)); bool hall = InHall(hero.Pos); if (!hall) shoulder = pivot + (shoulder - pivot).normalized * Clear(pivot, shoulder - pivot, (shoulder - pivot).magnitude); float room = hall ? Room(shoulder, back) : Clear(shoulder, back, 7); dist = Mathf.Max(hall ? .6f : .05f, Mathf.Min(dist, room)); lost = Mathf.Lerp(lost, Mathf.Clamp(aim - room, 0, 3), 1 - Mathf.Exp(-5 * dt));
+        Vector3 stand = shoulder + back * dist; if (!hall) { stand = Aside(stand, rot * Vector3.right); stand = Aside(stand, rot * Vector3.up); }
         shake = Mathf.Max(0, shake - dt * (1.6f + shake * 2)); punch = Mathf.Lerp(punch, 0, 1 - Mathf.Exp(-6 * dt)); float s = shake * shake * 1.3f * Options.Shake, q = Time.time * 27;
-        var eye = shoulder + back * dist; eye.y = Mathf.Max(eye.y, hall ? .35f : hero.Pos.y + .2f); transform.SetPositionAndRotation(eye, rot * Quaternion.Euler((Mathf.PerlinNoise(q, 0) - .5f) * s * 9, (Mathf.PerlinNoise(0, q) - .5f) * s * 9, (Mathf.PerlinNoise(q, q) - .5f) * s * 6)); cam.fieldOfView = Options.Fov + lost * 4 - punch; Eye = eye; Ahead = transform.forward; var h0 = hero.Pos + Vector3.up * .95f; Shader.SetGlobalVector("_HeroAt", new Vector4(h0.x, h0.y, h0.z, hall ? 1 : 2));
+        var eye = stand; eye.y = Mathf.Max(eye.y, hall ? .35f : hero.Pos.y + .2f); transform.SetPositionAndRotation(eye, rot * Quaternion.Euler((Mathf.PerlinNoise(q, 0) - .5f) * s * 9, (Mathf.PerlinNoise(0, q) - .5f) * s * 9, (Mathf.PerlinNoise(q, q) - .5f) * s * 6)); cam.fieldOfView = Options.Fov + lost * 4 - punch; Eye = eye; Ahead = transform.forward; var h0 = hero.Pos + Vector3.up * .95f; Shader.SetGlobalVector("_HeroAt", new Vector4(h0.x, h0.y, h0.z, hall ? 1 : 2));
     }
 
     /// The title's picture: the camera drifts past a place instead of following the hero.
@@ -50,15 +51,21 @@ public class Rig : MonoBehaviour
     /// A still picture of someone.
     public void Portrait(Vector3 eye, Quaternion look) { transform.SetPositionAndRotation(eye, look); cam.fieldOfView = 40; Eye = eye; Ahead = transform.forward; ready = false; Shader.SetGlobalVector("_HeroAt", Vector4.zero); }
 
-    const float Inside = 11.35f;
+    /// Everything solid, and what is there for the camera alone.
+    const int Walls = 1 << 6 | 1 << 7; const float Inside = 11.35f;
     /// How far the camera can go from a point before it meets the wall.
     static float Room(Vector3 p, Vector3 dir) { float a = dir.x * dir.x + dir.z * dir.z, b = p.x * dir.x + p.z * dir.z, c = p.x * p.x + p.z * p.z - Inside * Inside; return a < .0001f ? 99 : c > 0 ? .6f : (-b + Mathf.Sqrt(b * b - a * c)) / a; }
     static bool InHall(Vector3 p) => p.y > -.8f && p.x * p.x + p.z * p.z < Inside * Inside;
     /// The same for rooms of any shape: as far as a small ball can travel. A ball that starts out touching a wall doesn't notice that wall, so a thin ray looks for it as well.
     static float Clear(Vector3 p, Vector3 dir, float max)
     {
-        float free = Physics.SphereCast(p, .22f, dir, out var hit, max, 1 << 6, QueryTriggerInteraction.Ignore) ? hit.distance : max;
-        return Physics.Raycast(p, dir, out hit, free + .22f, 1 << 6, QueryTriggerInteraction.Ignore) ? Mathf.Clamp(hit.distance - .2f, 0, free) : free;
+        float free = Physics.SphereCast(p, .22f, dir, out var hit, max, Walls, QueryTriggerInteraction.Ignore) ? hit.distance : max;
+        return Physics.Raycast(p, dir, out hit, free + .22f, Walls, QueryTriggerInteraction.Ignore) ? Mathf.Clamp(hit.distance - .2f, 0, free) : free;
+    }
+    /// A wall beside the camera, even one it slides along, stays this far from the lens, or the picture would cut into it.
+    static Vector3 Aside(Vector3 p, Vector3 axis)
+    {
+        const float Off = .24f; float a = Physics.Raycast(p, axis, out var h, Off, Walls, QueryTriggerInteraction.Ignore) ? h.distance : Off, b = Physics.Raycast(p, -axis, out h, Off, Walls, QueryTriggerInteraction.Ignore) ? h.distance : Off; return p + axis * ((a - b) / 2 * (a < Off && b < Off ? 1 : 2));
     }
     static float Space(Vector3 p, Vector3 dir) => InHall(p) ? Room(p, dir) : Clear(p + Vector3.up * 1.4f, dir, 7);
     /// The side view of the two fighters with the most space, preferring the one behind the hero's shoulder.

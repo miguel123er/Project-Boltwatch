@@ -406,7 +406,7 @@ def home():
         pilaster([*corner[i], Z] - aim(22.5 + 45 * i, 0) * .22, 22.5 + 45 * i, hs, .6, .5)
     def ceiling(u, v, name='d'): a = 22.5 + 360 * u; k = (a - 22.5) % 45 - 22.5; r = CR / cos(rad(k)) * (1 - v) + .75 * v; return np.array([cx, cy, Z + hs]) + aim(a, 0) * r + Ua * 2.0 * math.sin(v * math.pi / 2) ** .9, (u * 4 + .30, v * 4)
     w_ = lambda u, v, k: math.sin(u * 2 * math.pi * k + 5 * v + 1.7 * k); off = lambda u, v: w_(u, v, 3) + w_(u, -1.6 * v, 7) * .8 + math.sin(v * 9 + u * 31) * .5 + .45 * w_(u, 4 * v, 19) + .3 * w_(u, -9 * v, 41) > 1.55
-    keep(face_to(grid('dome', ceiling, 224, 34, 'mural', lambda u, v: not off(u, v)), (cx, cy, Z))); back = lambda u, v: (ceiling(u, v)[0] + Ua * .05 + aim(22.5 + 360 * u, 0) * .05, ceiling(u, v)[1]); keep(face_to(grid('dome', back, 64, 8, 'wall_core'), (cx, cy, Z))); o = grid('COL_dome', ceiling, 16, 2, 'col'); cols.append(face_to(o, (cx, cy, Z)))
+    keep(face_to(grid('dome', ceiling, 224, 34, 'mural', lambda u, v: v < .07 or not off(u, v)), (cx, cy, Z))); back = lambda u, v: (ceiling(u, v)[0] + Ua * .05 + aim(22.5 + 360 * u, 0) * .05, ceiling(u, v)[1]); keep(face_to(grid('dome', back, 64, 8, 'wall_core'), (cx, cy, Z))); o = grid('COL_dome', ceiling, 16, 2, 'col'); cols.append(face_to(o, (cx, cy, Z)))
     for i in range(0, 8, 2):                # four thin ribs, so the painting has room, and an iron ring under a drain that lets a little day through
         pts = [ceiling((i * 45) / 360, v / 8)[0] - Ua * .06 for v in range(9)]
         for a, b in zip(pts, pts[1:]): d = b - a; L = np.linalg.norm(d); yaw = math.degrees(math.atan2(d[0], d[1])); keep(place(box('rib', (.16, .20, L + .05), (0, 0, 0), 'limestone_trim', bev=.04, density=32, seg=2), (a + b) / 2, yaw, 90 - math.degrees(math.asin(d[2] / L))))
@@ -499,8 +499,9 @@ def gallery():
     wall((-GX, GY0), (-GX, GY1), Z, Z + GH, c, [(y - 1.0 - GY0, y + 1.0 - GY0, 2.55)], course=Z + GH - .05, plinth='rail'); wall((GX, GY0), (GX, GY1), Z, Z + GH, c, [(sy - .9 - GY0, sy + .9 - GY0, 2.45)], course=Z + GH - .05, plinth='rail')
     wall((-GX, GY0), (GX, GY0), Z, Z + 6.6, c, course=Z + GH - .05, plinth='rail'); wall((-GX, GY1), (GX, GY1), Z, Z + 6.6, c, [(GX - 1.1, GX + 1.1, 2.8)], course=Z + GH - .05, plinth='rail')
     n1 = H._fb(8); hole = lambda u, v: math.hypot((u - .62) * 7.5, (v - .66) * 15) > 1.75 + .9 * (n1(u * 18, v * 26) - .5)
+    for x in (-GX - .07, GX + .07): keep(face_to(grid('joint', lambda u, v: (np.array([x, GY0 + L * u, Z + GH - .35 + .75 * v]), (L * u, .75 * v)), 12, 1, 'limestone_wall'), (0, c[1], Z + GH)))      # rubble behind the joint where the vault sits on the wall
     ribs = [1.9 + i * 4.3 for i in range(5)]; shape = vault((0, GY0), (0, GY1), GX, Z + GH, 2.9, [r for i, r in enumerate(ribs) if i != 3], gone=hole); floor(-GX, GX, GY0, GY1)
-    core = lambda u, v: shape(.25 + .72 * u, .42 + .48 * v, -.02 - .53 * min(1, 7 * min(u, 1 - u), 7 * min(v, 1 - v))); keep(face_in(grid('core', core, 14, 14, 'wall_core'), None, Fa, Xa, np.array([0, GY0, Z + GH]), lambda s: 0))
+    core = lambda u, v: shape(.25 + .72 * u, .42 + .48 * v, .02 + .53 * min(1, 7 * min(u, 1 - u), 7 * min(v, 1 - v))); keep(face_in(grid('core', core, 14, 14, 'wall_core'), None, Fa, Xa, np.array([0, GY0, Z + GH]), lambda s: 0))
     for i, r in enumerate(ribs):
         for s in (-1, 1): pilaster([s * GX, GY0 + r, Z], 90 * s, GH)
     # the gardens between the pilasters

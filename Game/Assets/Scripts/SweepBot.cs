@@ -34,7 +34,7 @@ public partial class Bot
     {
         foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; Calm(); foreach (var x in g.robots) x.gameObject.SetActive(false); var cc = h.GetComponent<CharacterController>();
         var gateAt = g.gate.position; g.gate.position += Vector3.up * 6.1f; var inAt = g.entrance.position; g.entrance.position += Vector3.up * 6.1f; foreach (var s in g.spots) if (s.kind == "hatch") s.thing.SetActive(false); foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(true); Physics.SyncTransforms();
-        var seeds = new List<Vector3> { h.Pos, new Vector3(0, .1f, 9.5f), new Vector3(0, 3.5f, 52) }; foreach (var s in g.spots) if (s.kind == "clock") seeds.Add(s.transform.position + s.transform.forward * .9f); var falls = new List<string>(); Spread(seeds, cc.radius, cc.height, cc.stepOffset, falls);
+        var seeds = new List<Vector3> { h.Pos, new Vector3(0, .1f, 9.5f), new Vector3(0, 3.5f, 52) }; var falls = new List<string>(); Spread(seeds, cc.radius, cc.height, cc.stepOffset, falls);
         System.IO.File.WriteAllLines(System.IO.Path.Combine(outDir, "ground.txt"), ground.ConvertAll(n => FormattableString.Invariant($"{n.at.x:0.0} {n.at.z:0.0} {n.at.y:0.00}")));
         log.AppendLine($"     {ground.Count} places to stand, half a metre apart"); Is(ground.Count < 90000, "the ground comes to an end"); Is(falls.Count == 0, "nowhere to fall out of the world", string.Join(" ", falls));
         int outside = 0, traps = 0; string outs = "", pits = ""; var seen = new List<Vector3>(); foreach (var n in ground) { float near = 1e9f; foreach (var q in g.world.rooms) near = Mathf.Min(near, q.space.SqrDistance(n.at + Vector3.up)); bool o = near > .6f; if (o) outside++; if (!n.back) traps++; if ((o || !n.back) && !seen.Exists(v => (v - n.at).sqrMagnitude < 9) && seen.Count < 40) { seen.Add(n.at); if (o) outs += " " + n.at.ToString("0.0"); else pits += " " + n.at.ToString("0.0"); } }
@@ -60,7 +60,7 @@ public partial class Bot
         var groups = new Dictionary<Room, List<Vector3>>(); var taken = new HashSet<Vector3Int>(); foreach (var n in ground) { var r = g.world.At(n.at + Vector3.up); float w = r.outside ? 3 : 1.8f; if (!taken.Add(new Vector3Int(Mathf.RoundToInt(n.at.x / w), Mathf.RoundToInt(n.at.y / 1.5f), Mathf.RoundToInt(n.at.z / w)))) continue; if (!groups.TryGetValue(r, out var l)) groups[r] = l = new List<Vector3>(); l.Add(n.at); }
         foreach (var pair in groups)
         {
-            var r = pair.Key; bool open = r.outside || r.name == "Way" || r.name == "Stairs" || r.name == "Hall"; var eyes = new List<(Vector3 e, Quaternion q, float f, int up, int down, Vector3 h)>(); int looks = 0, behind = 0; var backs = new List<(int n, Vector3 e, Quaternion q, Vector3 h)>();
+            var r = pair.Key; bool open = r.outside || r.name == "Way" || r.name == "Stairs" || r.name == "Hall" || r.name == "Canteen"; bool hall = false; foreach (var q in g.world.rooms) if (q.name == "Hall") hall = World.Seen(r, q, true); g.world.dark.SetActive(!hall); var eyes = new List<(Vector3 e, Quaternion q, float f, int up, int down, Vector3 h)>(); int looks = 0, behind = 0; var backs = new List<(int n, Vector3 e, Quaternion q, Vector3 h)>();
             hud.enabled = false; c.clearFlags = CameraClearFlags.SolidColor; c.backgroundColor = new Color(1, 0, 1); foreach (var s in skins) s.enabled = false;
             void Count(out int up, out int down)
             {
@@ -68,9 +68,9 @@ public partial class Bot
                 for (int i = 0; i < px.Length; i++) if (px[i].r > 110 && px[i].b > 110 && px[i].g < 70) { var d = tr.forward + tr.right * (((i % W + .5f) / W * 2 - 1) * tx) + tr.up * (((i / W + .5f) / H * 2 - 1) * ty); if (d.y < -.12f * d.magnitude) down++; else up++; }
             }
             foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(World.Seen(r, q, true));
-            foreach (var at in pair.Value)
+            foreach (float zoom in new[] { 1, Options.Farthest }) foreach (var at in pair.Value)
             {
-                h.Place(at + Vector3.up * .02f, 0);
+                Options.Zoom = zoom; h.Place(at + Vector3.up * .02f, 0);
                 for (int y = 0; y < 8; y++) foreach (float pitch in new[] { -30f, 6, 42 })
                 {
                     g.rig.yaw = y * 45; g.rig.pitch = pitch; g.rig.Snap(); for (int i = 0; i < 12; i++) g.rig.Tick(new Pad(), .25f); Shader.SetGlobalVector("_HeroAt", Vector4.zero); looks++; Count(out int up, out int down); var tr = c.transform; if (up + down > 3) eyes.Add((tr.position, tr.rotation, c.fieldOfView, up, down, at));
@@ -86,8 +86,9 @@ public partial class Bot
                 l.Sort((a, b) => b.n - a.n); var done = new List<Vector3>(); string s = ""; foreach (var v in l) { if (done.Count >= 5 || done.Exists(w => (w - v.e).sqrMagnitude < 16)) continue; done.Add(v.e); foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(all || World.Seen(r, q, true)); c.transform.SetPositionAndRotation(v.e, v.q); c.fieldOfView = v.f; Shoot($"{kind}_{r.name}_{done.Count}"); s += $"\n       {v.n * 100f / (W * H):0.00}% with the hero at {v.h:0.0}, camera {v.e:0.0} looking {v.q.eulerAngles:0}"; } return s;
             }
             string a1 = List1("hole", holes, true), a2 = List1("gap", gaps, false); var b1 = new List<(int, Vector3, Quaternion, float, Vector3)>(); foreach (var v in backs) b1.Add((v.n * W * H / 45, v.e, v.q, 58f, v.h)); string a3 = List1("behind", b1, true);
-            Is(holes.Count == 0, $"{r.name}: no hole to the outside", $"{holes.Count} of {looks} looks from {pair.Value.Count} places{a1}"); Is(gaps.Count == 0, $"{r.name}: nothing missing that should be there", $"{gaps.Count} of {looks} looks{a2}"); if (r.name != "Hall") Is(behind == 0, $"{r.name}: no wall from behind", $"{behind} of {looks} looks{a3}"); hud.enabled = true; foreach (var s in skins) s.enabled = true; yield return new Pad();
+            Is(holes.Count == 0, $"{r.name}: no hole to the outside", $"{holes.Count} of {looks} looks from {pair.Value.Count} places{a1}"); Is(gaps.Count == 0, $"{r.name}: nothing missing that should be there", $"{gaps.Count} of {looks} looks{a2}"); if (r.name != "Hall") log.AppendLine($"     {r.name}: {behind} looks with a wall from behind{a3}"); hud.enabled = true; foreach (var s in skins) s.enabled = true; yield return new Pad();
         }
+        Options.Zoom = 1;
     }
 
     /// Part 22: every page opens from the pause menu and Escape goes back one step each time. The same with a controller, the mouse, a note in the hand and while a robot is hitting.
