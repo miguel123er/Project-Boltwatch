@@ -5,7 +5,7 @@ public class FX : MonoBehaviour
 {
     public static readonly Color Dust = new Color(.66f, .64f, .55f), Foam = new Color(.66f, .80f, .78f);
     public Material soft, pixel; static FX me; ParticleSystem puff, spark, chip, steam, arc;
-    public static Material Soft => me.soft;
+    public static Material Soft => me.soft; public Material behind; public static Material Behind => me.behind;
 
     void Awake()
     {

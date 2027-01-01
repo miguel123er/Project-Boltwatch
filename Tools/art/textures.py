@@ -88,7 +88,7 @@ def grime(img, seed, amount):
 
 
 save('limestone_wall', grime(blocks(1, 32, 16, '5f5d51 787565 918c7c a6a08b b8b29b c6c0aa', '45443b'), 31, .62))
-save('wall_core', ramp(.5 + .9 * (fbm(33, 9, 3) - .5), '171a18 20231f 2b2d27 38382f 45443a'))
+save('wall_core', ramp(.5 + .9 * (fbm(33, 9, 3) - .5), '23251f 31322a 424137 555245 686352'))
 save('limestone_plain', ramp(0.5 + 0.5 * (fbm(2, 5, 5) - 0.5), LIME))
 save('limestone_trim', blocks(3, 64, 32, LIME, '5e5b4e', False))
 save('flagstone', blocks(4, 32, 32, LIME_D, '33352f'))
@@ -161,7 +161,7 @@ def ivy(i):
         for y in range(int(e)):
             p += rng.uniform(-.5, .5) + .25 * np.sin(y / 9 + x); p = np.clip(p, 3, 60); im[y, int(p)] = (40, 44, 32, 255)
             if rng.random() < .42 * (1 - .5 * y / e): strands.append((p + rng.normal(0, 3.2), y, e))
-    for k, (x, y, e) in enumerate(sorted(strands, key=lambda s: rng.random())): leaf(im, np.clip(x, 3, 60), np.clip(y, 3, 124), rng.uniform(2.2, 4.0) * (1 - .35 * y / e), np.full(im.shape[:2], rng.integers(0, 4)), rng, '1f2c22 2a3a29 364a31 455c3b 587147')
+    for k, (x, y, e) in enumerate(sorted(strands, key=lambda s: rng.random())): leaf(im, np.clip(x, 3, 60), np.clip(y, 3, 124), rng.uniform(2.2, 4.0) * (1 - .35 * y / e), np.full(im.shape[:2], rng.integers(0, 4)), rng, '2c3d2c 3c5237 4d6841 62804e 7c9a60')
     save(f'ivy{i}', im)
 
 
@@ -186,10 +186,10 @@ def crack_decal(i):
             a += rng.normal(0, .22); x += np.cos(a); y += np.sin(a)
             for q in range(-int(w * (1 - k / L)) , int(w * (1 - k / L)) + 1):
                 X, Y = int(x - q * np.sin(a)), int(y + q * np.cos(a))
-                if 1 < X < 62 and 1 < Y < 62: im[Y, X] = (26, 27, 23, 255)
+                if 1 < X < 62 and 1 < Y < 62: im[Y, X] = (52, 51, 43, 255)
                 if 1 < X < 62 and 1 < Y < 61 and im[Y + 1, X, 3] == 0: im[Y + 1, X] = (150, 145, 126, 255)
             if rng.random() < .055 and L > 12: run(x, y, a + rng.choice((-1, 1)) * rng.uniform(.5, 1.1), L * .5, w * .6)
-    b = rng.uniform(0, 6.28); run(32, 32, b, 30, 1.9); run(32, 32, b + np.pi + rng.uniform(-.5, .5), 30, 1.9); run(32, 32, b + 1.6, 18, 1.2); save(f'crack_decal{i}', im)
+    b = rng.uniform(0, 6.28); run(32, 32, b, 30, 1.2); run(32, 32, b + np.pi + rng.uniform(-.5, .5), 30, 1.2); run(32, 32, b + 1.6, 18, .9); save(f'crack_decal{i}', im)
 
 
 def rust_decal():

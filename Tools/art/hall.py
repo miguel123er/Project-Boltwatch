@@ -114,6 +114,9 @@ def walls():
         gaps = hole_cells(k); dh = lambda u, v: (int(u * NU), int(v * NV)) not in gaps and not (door and abs((u - .5) * 2 * half) < 1.35 and -.5 + v * (SPRING + 4.2) < 3.35 - 0 * u)
         keep(face_to(grid('wall', fn, NU, NV, 'limestone_wall', dh), (0, 0, 3))); recess(out, tan, a, gaps)
         solid((2 * half + .8, .8, 12), out * (WALL + .4) + Ua * 5.4, a)
+        # Solid ground behind the facing, so no daylight leaks through a joint
+        for x0, x1, z0, z1 in (((-half - .9, -1.5, -.6, 8.2), (1.5, half + .9, -.6, 8.2), (-1.5, 1.5, 3.45, 8.2)) if door else ((-half - .9, half + .9, -.6, 8.2),)):
+            back = lambda u, v: (out * (WALL + .78) + tan * (x0 + (x1 - x0) * u) + Ua * (z0 + (z1 - z0) * v), (x0 + (x1 - x0) * u, z0 + (z1 - z0) * v)); keep(face_to(grid('back', back, 2, 2, 'wall_core'), (0, 0, 3)))
         # plinth, string course and a tall blind Gothic arch
         for h, d, z in ((.55, .34, .0), (.20, .26, 1.45), (.30, .40, SPRING)):
             if door and z < 2:

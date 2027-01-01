@@ -119,9 +119,9 @@ public class Mason : Actor
     void Choose(float dist, float ang)
     {
         float a = Mathf.Abs(ang); string pick;
-        if (hugT > (phase == 2 ? .9f : 1.3f) && dist < 2.6f) { pick = "stomp"; hugT = 0; }
+        if (hugT > (phase == 2 ? 1.1f : 1.5f) && dist < 2.6f) { pick = "stomp"; hugT = 0; }
         else if (a > 75) return;                          // keeps turning rather than swinging at nothing
-        else if (dist > 5.4f || awayT > 1.4f) { if (awayT > 1.4f || Roll() < .8f) { pick = "charge"; awayT = 0; } else { wait = .4f; return; } }
+        else if (dist > 5.4f || awayT > 1.9f) { if (awayT > 1.9f || Roll() < .8f) { pick = "charge"; awayT = 0; } else { wait = .4f; return; } }
         else if (dist > 4.3f) { if (Roll() < .35f) pick = "charge"; else { wait = .15f; return; } }
         else
         {
@@ -160,7 +160,7 @@ public class Mason : Actor
         if (Crossed(cur.impact))
         {
             bool slam = cur.name == "slam"; var at = slam ? Along("weapon", 1.5f) : Bone("foot.R").position; at.y = .05f; Sound.At("slam", at, 1, slam ? 1 : .85f); rig.Shake(slam ? .65f : .5f); FX.Puff(at, FX.Dust, slam ? 34 : 24, slam ? 2.6f : 3.2f); FX.Chips(at, slam ? 16 : 8);
-            float r = slam ? 1.55f : 2.5f; if (!struck && Flat(hero.Pos - at).magnitude < r) Deliver(slam ? 46 : 36, slam ? 58 : 0, slam, !slam, at); if (slam) { jam = Stack.Near(at, 1.25f); if (jam) { jam.Break(transform.forward); strain += 22; strainRest = 4; } }
+            float r = slam ? 1.55f : 2.5f; if (!struck && Flat(hero.Pos - at).magnitude < r) Deliver(slam ? 46 : 33, slam ? 58 : 0, slam, !slam, at); if (slam) { jam = Stack.Near(at, 1.25f); if (jam) { jam.Break(transform.forward); strain += 22; strainRest = 4; } }
         }
         if (mind != Mind.Attack) return;
         if (cur.name == "sweep" && !hero.Dead && t > 1.28f && dist < 4.4f && !backhandRolled) { backhandRolled = true; if (Roll() < (phase == 2 ? .85f : .5f)) { struck = false; glowTo = 3.2f; Stats.Attack("backhand"); Do("backhand", .10f, rate); Sound.At("servo", Pos, .7f, 1.15f); return; } }
@@ -206,7 +206,7 @@ public class Mason : Actor
             {
                 float k = i / 4f; Vector3 h0 = hero.Pos + Vector3.up * .3f, h1 = hero.Pos + Vector3.up * 1.45f; var p = Vector3.Lerp(lastTip, tip, k); float r = left ? .36f : .40f;
                 bool head = SegmentDistance(p, p, h0, h1, out _) < r + .24f, arm = !left && cur.name != "slam" && SegmentDistance(Along("forearm.R", .15f), Along("weapon", .25f), h0, h1, out _) < .24f + .24f, shaft = arm || SegmentDistance(Vector3.Lerp(lastGrip, grip, k), p, h0, h1, out _) < .12f + .24f; if (!head && !shaft) continue;
-                float d = cur.name == "slam" ? 58 : cur.name == "jab" ? 32 : 41; if (!head) d *= .8f; Deliver(d, cur.name == "slam" ? 66 : cur.name == "jab" ? 33 : 50, true, cur.name == "slam" && head, Pos);
+                float d = cur.name == "slam" ? 58 : cur.name == "jab" ? 32 : 41; if (!head) d *= .8f; Deliver(d, cur.name == "slam" ? 66 : cur.name == "jab" ? 30 : 41, true, cur.name == "slam" && head, Pos);
             }
         lastTip = tip; lastGrip = grip;
         // Gives a little under each hit of the wrench

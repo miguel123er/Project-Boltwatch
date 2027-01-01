@@ -5,6 +5,7 @@
 **The Mason**
 - No more safe spot at its chest: its whole front comes down with the overhead swing, and the backhand reaches you up close.
 - It closes in faster, strings attacks together, sometimes holds a swing back, and rushes you when you drink or back away.
+- Its overhead swing now lifts the hammer high above its head, so you can read it from the front.
 - Three clean hits are enough to kill you. It has more health (640, was 520).
 - After you fall, it walks back to its paving.
 
@@ -12,6 +13,7 @@
 - Light swings connect about a tenth of a second sooner, step in to reach, and turn onto the robot. A roll can break off a wind-up.
 - Counter: swing right after a last-moment roll or a perfect block.
 - Hits stop, shake and sound different on plate, joint and bare core.
+- When the Mason hides the hero, their shape shows through it.
 - The pull on the bolt no longer gets lost when you press it at the end of another move.
 - Perfect blocks need a short pause between tries.
 

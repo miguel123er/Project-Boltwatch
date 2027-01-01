@@ -26,6 +26,13 @@ public class Hero : Actor
         var g = new GameObject("trail"); g.transform.SetParent(Bone("weapon"), false); g.transform.position = Along("weapon", .74f); trail = g.AddComponent<TrailRenderer>();
         trail.time = .16f; trail.minVertexDistance = .04f; trail.widthCurve = AnimationCurve.Linear(0, .24f, 1, 0); trail.sharedMaterial = FX.Soft; trail.startColor = new Color(.85f, .93f, .90f, .42f); trail.endColor = new Color(.6f, .8f, .78f, 0); trail.emitting = false;
         anim.Play("Move"); gameObject.AddComponent<Tail>().Init(this, 4);
+        // Drawn last and marked, so the part of the hero behind the Mason can show through as a quiet outline
+        foreach (var r in anim.GetComponentsInChildren<SkinnedMeshRenderer>())
+        {
+            foreach (var m in r.materials) { m.renderQueue = 2460; m.SetFloat("_Mark", 7); }
+            var c = new GameObject("behind").AddComponent<SkinnedMeshRenderer>(); c.transform.SetParent(r.transform, false); c.sharedMesh = r.sharedMesh; c.bones = r.bones; c.rootBone = r.rootBone; c.updateWhenOffscreen = true; c.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var all = new Material[r.sharedMaterials.Length]; for (int i = 0; i < all.Length; i++) all[i] = FX.Behind; c.sharedMaterials = all;
+        }
     }
 
     public void Tick(float dt)

@@ -114,7 +114,7 @@ CLIPS = [
     Clip('walk_right', 1.20, fn=gait(rig, .75, .16, 90, .03, .05, 3, 4, .62), loop=True, speed=.75 / .62 / 1.20),
     Clip('notice', 1.7, [(.0, 'io', dict(work(0))), (.55, 'io', dict(hp=-4, hy=0)), (1.0, 'back', dict(S, cp=-8, hp=-10, rp=-20, ry=55, wp=60, lp=-20)), (1.7, 'io', dict(S))]),
     # Slam: both hands, long overhead wind-up, rammer stays in the floor afterwards
-    Clip('slam', 2.9, [(.55, 'io', dict(cp=-16, cy=14, pp=-6, pu=-.02, ry=22, rp=62, rd=1.15, wy=185, wp=38, lg=1, hp=-6, Rf=-.45)), (1.05, 'io', dict(cp=-22, pu=.02, rp=72, wp=22, rd=1.10)),
+    Clip('slam', 2.9, [(.55, 'io', dict(cp=-14, cy=16, pp=-6, pu=-.02, ry=24, rp=60, rd=1.20, wy=14, wp=92, lg=1, hp=-6, Rf=-.45)), (1.05, 'io', dict(cp=-22, pu=.02, rp=70, wp=124, rd=1.12)),
                        (1.28, 'in', dict(cp=44, cy=0, pp=24, pu=-.34, pf=.25, ry=2, rp=-42, rd=1.45, wy=0, wp=-23, hp=18, Lf=.75)), (1.40, 'out', dict(cp=47, pu=-.37)),
                        (2.10, 'io', dict(cp=44, pu=-.34, rp=-42, wp=-23, lg=1, pf=.25, wy=0, ry=2)), (2.9, 'io', dict(S))], active=[1.18, 1.34], impact=1.28, move=[1.0, 1.3, 1.1], free=2.65),
     # Sweep: coils to its right, then clears the floor in front at waist height

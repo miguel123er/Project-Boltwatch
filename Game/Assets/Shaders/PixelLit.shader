@@ -12,6 +12,7 @@ Shader "Boltwatch/PixelLit"
         _Rim ("Edge light", Color) = (0,0,0,0)
         _Solid ("Never thins out", Range(0,1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+        _Mark ("Stencil mark", Float) = 0
     }
     SubShader
     {
@@ -21,7 +22,7 @@ Shader "Boltwatch/PixelLit"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST; half4 _Color; half4 _Emission; half4 _Flash; half _Cutoff; half _Baked; half _Cull; half _Solid; half4 _Rim;
+            float4 _BaseMap_ST; half4 _Color; half4 _Emission; half4 _Flash; half _Cutoff; half _Baked; half _Cull; half _Solid; half4 _Rim; half _Mark;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         half4 _AmbSky, _AmbSide, _AmbGround; float4 _HeroAt;
@@ -41,6 +42,7 @@ Shader "Boltwatch/PixelLit"
         {
             Name "Forward"
             Tags { "LightMode"="UniversalForward" }
+            Stencil { Ref [_Mark] Comp Always Pass Replace }
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
