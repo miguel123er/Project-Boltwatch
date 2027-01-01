@@ -38,8 +38,10 @@ Shader "Boltwatch/PixelLit"
         // Anything that gets between the camera and the hero thins out into pixels
         void SeeThrough(float3 w, float4 pos)
         {
-            if (_HeroAt.w < .5 || _Solid > .5) return; static const float b[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; uint2 q = uint2(pos.xy / 2) % 4; float grain = (b[q.y * 4 + q.x] + .5) / 16;
+            if (_HeroAt.w < .5) return; static const float b[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; uint2 q = uint2(pos.xy / 2) % 4; float grain = (b[q.y * 4 + q.x] + .5) / 16;
             float3 eye = GetCameraPositionWS(), d = _HeroAt.xyz - eye, f = w - eye;
+            // With the back to a wall the camera comes up to the hero's head: then the hero thins out as a whole
+            if (_Solid > .5) { clip(grain - 1.02 * (1 - saturate((length(d + float3(0, .62, 0)) - .5) / .4))); return; }
             // Everywhere but in the hall, lamps, pipes and robots right at the lens dissolve. Walls stay
             if (_Near > .5 && _HeroAt.w > 1.5) clip(grain - 1.02 * (1 - saturate((length(f) - .5) / .6)));
             float L = length(d); d /= L; float a = dot(f, d); if (a > L - .6 || a < 0) return;

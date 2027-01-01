@@ -25,7 +25,7 @@
 - Notes glow softly when you look their way.
 - The store room, the canteen and the stairs are darker and more worn.
 - Soft shadows under the hero and the small robots, so nobody seems to float.
-- The camera no longer slips behind a wall when you stand with your back to it.
+- The camera no longer slips behind a wall when you stand with your back to it. The hero thins out while it is that close.
 - After Continue the camera starts in the open room, looking at the clock.
 - The game says so when it can't save.
 - You can't clock in while a robot is after you, and the clock tells you so.
