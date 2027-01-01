@@ -213,7 +213,7 @@ public partial class Bot : MonoBehaviour
 
     void Shoot(string n)
     {
-        int W = big ? 2560 : Checks || Square ? 1920 : 1280, H = big ? 1440 : Checks || Square ? 1080 : 720;         if (!rt) rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32); var c = g.rig.cam; var canvas = g.hud.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = c; canvas.planeDistance = .5f; c.targetTexture = rt; Canvas.ForceUpdateCanvases(); c.Render(); c.targetTexture = null; canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        int W = big ? 2560 : Checks || Square ? 1920 : 1280, H = big ? 1440 : Checks || Square ? 1080 : 720;         if (!rt) rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32); var c = g.rig.cam; var all = new[] { g.hud.GetComponent<Canvas>(), g.menu.GetComponent<Canvas>() }; foreach (var canvas in all) { canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = c; canvas.planeDistance = .5f; } c.targetTexture = rt; Canvas.ForceUpdateCanvases(); c.Render(); c.targetTexture = null; foreach (var canvas in all) canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         var old = RenderTexture.active; RenderTexture.active = rt; var t = new Texture2D(W, H, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, W, H), 0, 0); t.Apply(); RenderTexture.active = old; File.WriteAllBytes(Path.Combine(outDir, n + ".png"), t.EncodeToPNG()); Destroy(t);
     }
 
