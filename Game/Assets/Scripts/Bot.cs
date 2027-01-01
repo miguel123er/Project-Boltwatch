@@ -33,7 +33,7 @@ public class Bot : MonoBehaviour
 
     public Pad Think(float dt)
     {
-        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) Burst(); Music(); Drift(); LegCheck();
+        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) { Burst(); foreach (var q in Series) Serie(q); } Music(); FlaskCheck(); Drift(); LegCheck();
         var tip = m.Along("weapon", 1.35f).y; if (m.cur != null && m.cur.name == "slam" && m.t > 1.26f && m.t < 1.45f) minSlam = Mathf.Min(minSlam, tip);
         if (clock > 300 || g.state == Game.State.Won && clock > 0 && End(4) || g.state == Game.State.Lost && End(3)) { Finish(); return p; }
         if (g.state != Game.State.Play) return p;
@@ -70,6 +70,23 @@ public class Bot : MonoBehaviour
 
     // ---- movement: 16 pictures over one uncut move, started over whenever it is cut short
     static bool slamDone, swingDone; int slamN, swingN; float slamT, swingT; bool third;
+    // ---- twelve pictures each of one roll, one run, one drink and the Mason's walk, from the side
+    class Row { public string name; public float every, t; public int n; public bool done; }
+    readonly Row[] Series = { new Row { name = "roll", every = .066f }, new Row { name = "run", every = .06f }, new Row { name = "heal", every = .115f }, new Row { name = "walk", every = .11f } }; Vector3 heroWas, masonWas; float heroV, masonV; int vFrame = -1;
+    void Serie(Row q)
+    {
+        var h = g.hero; var m = g.mason; if (vFrame != frame) { vFrame = frame; float d = Mathf.Max(.001f, Time.deltaTime); heroV = Vector3.Distance(h.Pos, heroWas) / d; masonV = Vector3.Distance(m.Pos, masonWas) / d; heroWas = h.Pos; masonWas = m.Pos; }
+        if (q.done) return; string n = h.cur != null ? h.cur.name : ""; bool on = q.name == "roll" ? n == "roll" : q.name == "heal" ? n == "heal" : q.name == "run" ? n == "" && heroV > 3 && heroV < 12 : g.state == Game.State.Play && m.cur == null && masonV > .5f && masonV < 5;
+        if (!on) { if (q.n >= (q.name == "walk" ? 8 : 10)) { q.done = true; Note(q.name + " pictured, " + q.n); } q.n = 0; return; } if (q.n == 0) q.t = clock;
+        if (clock >= q.t + q.n * q.every) { Actor a = q.name == "walk" ? m : (Actor)h; float s = a is Hero ? 1 : 1.9f; Side(a, s); Shoot($"burst_{q.name}_{q.n:00}"); g.rig.cam.transform.SetPositionAndRotation(camAt, camTurn); if (++q.n == 12) { q.done = true; Note(q.name + " pictured"); } }
+    }
+    Vector3 camAt; Quaternion camTurn;
+    void Side(Actor a, float s) { var c = g.rig.cam.transform; camAt = c.position; camTurn = c.rotation; var look = a.Pos + Vector3.up * .85f * s; var r = a.transform.right; if (Vector3.Dot(-a.Pos, r) < 0) r = -r; c.position = a.Pos + (r + a.transform.forward * .35f).normalized * 3.1f * s + Vector3.up * 1.15f * s; c.LookAt(look); }
+
+    // ---- the bottle shows while drinking and never otherwise
+    Renderer bottle; int bottleShown, bottleWrong;
+    void FlaskCheck() { if (!bottle) foreach (var r in g.hero.GetComponentsInChildren<Renderer>(true)) if (r.name == "Flask") bottle = r; if (bottle && bottle.enabled) { bottleShown++; if (g.hero.cur == null || g.hero.cur.name != "heal") bottleWrong++; } }
+
     void Burst()
     {
         var m = g.mason; var h = g.hero;
@@ -101,7 +118,7 @@ public class Bot : MonoBehaviour
 
     // ---- legs, every frame after everything has moved them: share of frames with something odd
     class Legs { public Actor a; public Transform[] t; public Vector3[] ball = new Vector3[2], was = new Vector3[2]; public float[] low = { 9, 9 }, slid = new float[2]; public float size, len; public int frames, crossed, back, buried, hover, stretched; public int jumps; public float topJump, drift, topPop; public int moves, pops, lifted; public Clip clip; public BeforeFeet pre; public Vector3[] off = new Vector3[2]; }
-    Legs[] legs; int odd, popLines;
+    Legs[] legs; int odd, popLines, trace;
     void LegCheck()
     {
         if (legs == null)
@@ -112,6 +129,7 @@ public class Bot : MonoBehaviour
         foreach (var l in legs)
         {
             for (int i = 0; i < 2; i++) { l.ball[i] = l.t[i * 3 + 2].position + l.t[i * 3 + 2].up * l.len; if (clock < .7f) l.low[i] = Mathf.Min(l.low[i], l.ball[i].y - l.a.Pos.y); }
+            if (shots && run == 0 && l.a is Hero && l.a.cur != null && (l.a.cur.name == "light3" || l.a.cur.name == "counter") && trace++ < 160) log.AppendLine($"   trace {l.a.cur.name} {clock:0.00} low {l.low[0] * 100:0.0} {l.low[1] * 100:0.0}, L h {(l.ball[0].y - l.a.Pos.y) * 100:0.0} at {l.ball[0].x * 100:0} {l.ball[0].z * 100:0}, R h {(l.ball[1].y - l.a.Pos.y) * 100:0.0} at {l.ball[1].x * 100:0} {l.ball[1].z * 100:0}");
             string who = l.a is Hero ? "hero" : "mason"; bool swung = l.a.cur != null && l.a.cur.active.Length == 2;
             if (l.a.cur != l.clip) { if (l.clip != null && l.clip.active.Length == 2) { l.drift += l.slid[0] + l.slid[1]; l.moves += 2; } l.clip = l.a.cur; l.slid[0] = l.slid[1] = 0; }
             if (clock > .7f && !l.a.FeetFree)
@@ -166,7 +184,7 @@ public class Bot : MonoBehaviour
     {
         if (done) return; done = true; var h = g.hero; var m = g.mason; var hits = new StringBuilder(); for (int i = 0; i < Mason.Names.Length; i++) if (m.landed[i] > 0) hits.Append($"{Mason.Names[i]} {m.landed[i]} ");
         log.AppendLine($"run {run} {style}: {(g.state == Game.State.Won ? "WON" : g.state == Game.State.Lost ? "LOST" : "TIMEOUT")} after {g.time:0.0}s, hero {h.health:0}, mason {m.health:0}, phase {m.phase}, hits taken {h.hitsTaken} ({hits.ToString().Trim()}), perfect blocks {h.parries}, counters {h.counters}, rolls {h.rolls}, landed {h.lightsLanded} light {h.heaviesLanded} heavy, flasks left {h.flasks}, lowest slam head height {minSlam:0.00}, hero y {h.Pos.y:0.00}, mason y {m.Pos.y:0.00}"); foreach (var e in events) log.AppendLine("   " + e); foreach (var d in drift) { float sum = 0, top = 0; foreach (var x in d.Value) { sum += x; top = Mathf.Max(top, x); } log.AppendLine($"   standing foot drift, {d.Key}: average {sum / d.Value.Count:0} cm, most {top:0} cm, {d.Value.Count} feet"); }
-        if (legs != null) log.Append(LegLines()); if (shots && run == 0) Speed();
+        if (legs != null) log.Append(LegLines()); log.AppendLine($"   bottle found {(bool)bottle}, shown {bottleShown} frames, {bottleWrong} of them while not drinking"); if (shots && run == 0) Speed();
         File.WriteAllText(Path.Combine(outDir, style + ".txt"), log.ToString()); run++; if (run >= runs) { Application.Quit(0); return; } SceneManager.LoadScene(0);
     }
 }
