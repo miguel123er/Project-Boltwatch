@@ -1,6 +1,6 @@
 # Changelog
 
-## First fight 0.3.2 (not built yet)
+## First fight 0.3.2 (January 1, 2027)
 
 - The wrench leads with its head: across the body at a run, level beside the hip at a sprint, and lowered in front while drinking.
 - In the counter swing the front foot steps out with the body instead of sliding.

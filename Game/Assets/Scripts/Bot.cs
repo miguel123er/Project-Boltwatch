@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 /// Plays the fight by itself for silent tests. Only runs when the game is started with -autotest.
 /// Add -realtime to run on the real clock, the way a player gets it.
 /// Add -big for 2560x1440 pictures, and -nofeet to switch the foot lock off for a comparison.
-/// Add -bursts for 16 pictures over one whole slam and 16 over the three light swings.
+/// Add -bursts for 16 pictures over one whole slam, 16 over the three light swings, and 12 each of the moves in Series.
 /// Game.exe -batchmode -autotest careful|average|careless|block -runs 5 -out folder [-shots]
 public class Bot : MonoBehaviour
 {
@@ -33,12 +33,12 @@ public class Bot : MonoBehaviour
 
     public Pad Think(float dt)
     {
-        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) { Burst(); foreach (var q in Series) Serie(q); } Music(); FlaskCheck(); Drift(); LegCheck();
+        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) { Burst(); foreach (var q in Series) Serie(q); } Music(); FlaskCheck(); Drift(); LegCheck(); GuardCheck();
         var tip = m.Along("weapon", 1.35f).y; if (m.cur != null && m.cur.name == "slam" && m.t > 1.26f && m.t < 1.45f) minSlam = Mathf.Min(minSlam, tip);
         if (clock > 300 || g.state == Game.State.Won && clock > 0 && End(4) || g.state == Game.State.Lost && End(3)) { Finish(); return p; }
         if (g.state != Game.State.Play) return p;
         var to = m.Pos - h.Pos; to.y = 0; float d = to.magnitude; if (!h.locked && m.awake) p.lockOn = true;
-        if (!m.awake) { var f = g.rig.transform.forward; f.y = 0; var l = Quaternion.Inverse(Quaternion.LookRotation(f)) * to.normalized; p.move = new Vector2(l.x, l.z); return p; }
+        if (!m.awake) { var f = g.rig.transform.forward; f.y = 0; var l = Quaternion.Inverse(Quaternion.LookRotation(f)) * to.normalized; p.move = new Vector2(l.x, l.z); p.sprint = sprinting = bursts && run % 2 == 1; return p; } sprinting = false;
         if (h.CanUnbolt) { p.use = true; return p; }
         float inc = m.Incoming; bool near = d < 5.2f || m.cur != null && m.cur.name.StartsWith("charge");
         if (m.cur != seen) { seen = m.cur; handled = -9; double x = r.NextDouble(); plan = style == "careless" ? "none" : style == "block" ? (m.Unblockable ? "roll" : "block") : x < (style == "careful" ? .93 : .72) ? "roll" : x < .96 ? "block" : "none"; }
@@ -70,15 +70,16 @@ public class Bot : MonoBehaviour
 
     // ---- movement: 16 pictures over one uncut move, started over whenever it is cut short
     static bool slamDone, swingDone; int slamN, swingN; float slamT, swingT; bool third;
-    // ---- twelve pictures each of one roll, one run, one drink and the Mason's walk, from the side
-    class Row { public string name; public float every, t; public int n; public bool done; }
-    readonly Row[] Series = { new Row { name = "roll", every = .066f }, new Row { name = "run", every = .06f }, new Row { name = "heal", every = .115f }, new Row { name = "walk", every = .11f } }; Vector3 heroWas, masonWas; float heroV, masonV; int vFrame = -1;
+    // ---- twelve pictures each of these moves, from the side (burst_) and from the fight camera (fight_); it sprints to the Mason every second fight
+    class Row { public string name; public float every, t; public int n; }
+    static readonly HashSet<string> pictured = new HashSet<string>(); bool sprinting;
+    readonly Row[] Series = { new Row { name = "roll", every = .066f }, new Row { name = "run", every = .06f }, new Row { name = "sprint", every = .05f }, new Row { name = "counter", every = .082f }, new Row { name = "heal", every = .115f }, new Row { name = "walk", every = .11f } }; Vector3 heroWas, masonWas; float heroV, masonV; int vFrame = -1;
     void Serie(Row q)
     {
         var h = g.hero; var m = g.mason; if (vFrame != frame) { vFrame = frame; float d = Mathf.Max(.001f, Time.deltaTime); heroV = Vector3.Distance(h.Pos, heroWas) / d; masonV = Vector3.Distance(m.Pos, masonWas) / d; heroWas = h.Pos; masonWas = m.Pos; }
-        if (q.done) return; string n = h.cur != null ? h.cur.name : ""; bool on = q.name == "roll" ? n == "roll" : q.name == "heal" ? n == "heal" : q.name == "run" ? n == "" && heroV > 3 && heroV < 12 : g.state == Game.State.Play && m.cur == null && masonV > .5f && masonV < 5;
-        if (!on) { if (q.n >= (q.name == "walk" ? 8 : 10)) { q.done = true; Note(q.name + " pictured, " + q.n); } q.n = 0; return; } if (q.n == 0) q.t = clock;
-        if (clock >= q.t + q.n * q.every) { Actor a = q.name == "walk" ? m : (Actor)h; float s = a is Hero ? 1 : 1.9f; Side(a, s); Shoot($"burst_{q.name}_{q.n:00}"); g.rig.cam.transform.SetPositionAndRotation(camAt, camTurn); if (++q.n == 12) { q.done = true; Note(q.name + " pictured"); } }
+        if (pictured.Contains(q.name)) return; string n = h.cur != null ? h.cur.name : ""; bool on = q.name == "roll" ? n == "roll" : q.name == "heal" || q.name == "counter" ? n == q.name : q.name == "run" ? n == "" && !sprinting && heroV > 3 && heroV < 12 : q.name == "sprint" ? n == "" && sprinting && heroV > 5 : g.state == Game.State.Play && m.cur == null && masonV > .5f && masonV < 5;
+        if (!on) { if (q.n >= (q.name == "walk" ? 8 : 10)) { pictured.Add(q.name); Note(q.name + " pictured, " + q.n); } q.n = 0; return; } if (q.n == 0) q.t = clock;
+        if (clock >= q.t + q.n * q.every) { Actor a = q.name == "walk" ? m : (Actor)h; float s = a is Hero ? 1 : 1.9f; Shoot($"fight_{q.name}_{q.n:00}"); Side(a, s); Shoot($"burst_{q.name}_{q.n:00}"); g.rig.cam.transform.SetPositionAndRotation(camAt, camTurn); if (++q.n == 12) { pictured.Add(q.name); Note(q.name + " pictured"); } }
     }
     Vector3 camAt; Quaternion camTurn;
     void Side(Actor a, float s) { var c = g.rig.cam.transform; camAt = c.position; camTurn = c.rotation; var look = a.Pos + Vector3.up * .85f * s; var r = a.transform.right; if (Vector3.Dot(-a.Pos, r) < 0) r = -r; c.position = a.Pos + (r + a.transform.forward * .35f).normalized * 3.1f * s + Vector3.up * 1.15f * s; c.LookAt(look); }
@@ -86,6 +87,15 @@ public class Bot : MonoBehaviour
     // ---- the bottle shows while drinking and never otherwise
     Renderer bottle; int bottleShown, bottleWrong;
     void FlaskCheck() { if (!bottle) foreach (var r in g.hero.GetComponentsInChildren<Renderer>(true)) if (r.name == "Flask") bottle = r; if (bottle && bottle.enabled) { bottleShown++; if (g.hero.cur == null || g.hero.cur.name != "heal") bottleWrong++; } }
+
+    // ---- how long after breaking a guard the Mason starts its next attack
+    float brokeAt = -1, foeT; Clip foeClip; bool foeBusy, guardWas; readonly List<float> gaps = new List<float>(); static readonly List<float> allGaps = new List<float>();
+    void GuardCheck()
+    {
+        var h = g.hero; var m = g.mason; bool down = h.cur != null && h.cur.name == "guard_break"; if (down && (!guardWas || h.t < .02f)) brokeAt = clock; guardWas = down;
+        bool begun = m.Attacking && (!foeBusy || m.cur != foeClip && !(m.cur.name.StartsWith("charge") && foeClip != null && foeClip.name.StartsWith("charge")) || m.cur == foeClip && m.t < foeT - .1f); foeBusy = m.Attacking; foeClip = m.cur; foeT = m.t;
+        if (begun && brokeAt >= 0) { float gap = clock - brokeAt; brokeAt = -1; if (!h.Dead) { gaps.Add(gap); allGaps.Add(gap); Note($"{m.cur.name} starts {gap:0.00}s after a broken guard"); } }
+    }
 
     void Burst()
     {
@@ -184,7 +194,7 @@ public class Bot : MonoBehaviour
     {
         if (done) return; done = true; var h = g.hero; var m = g.mason; var hits = new StringBuilder(); for (int i = 0; i < Mason.Names.Length; i++) if (m.landed[i] > 0) hits.Append($"{Mason.Names[i]} {m.landed[i]} ");
         log.AppendLine($"run {run} {style}: {(g.state == Game.State.Won ? "WON" : g.state == Game.State.Lost ? "LOST" : "TIMEOUT")} after {g.time:0.0}s, hero {h.health:0}, mason {m.health:0}, phase {m.phase}, hits taken {h.hitsTaken} ({hits.ToString().Trim()}), perfect blocks {h.parries}, counters {h.counters}, rolls {h.rolls}, landed {h.lightsLanded} light {h.heaviesLanded} heavy, flasks left {h.flasks}, lowest slam head height {minSlam:0.00}, hero y {h.Pos.y:0.00}, mason y {m.Pos.y:0.00}"); foreach (var e in events) log.AppendLine("   " + e); foreach (var d in drift) { float sum = 0, top = 0; foreach (var x in d.Value) { sum += x; top = Mathf.Max(top, x); } log.AppendLine($"   standing foot drift, {d.Key}: average {sum / d.Value.Count:0} cm, most {top:0} cm, {d.Value.Count} feet"); }
-        if (legs != null) log.Append(LegLines()); log.AppendLine($"   bottle found {(bool)bottle}, shown {bottleShown} frames, {bottleWrong} of them while not drinking"); if (shots && run == 0) Speed();
+        if (legs != null) log.Append(LegLines()); log.AppendLine($"   next attack after a broken guard: {gaps.Count} times, {gaps.FindAll(x => x < 1).Count} within 1 s; all fights so far {allGaps.Count}, {allGaps.FindAll(x => x < 1).Count} within 1 s, soonest {(allGaps.Count > 0 ? Mathf.Min(allGaps.ToArray()) : 0):0.00} s"); log.AppendLine($"   bottle found {(bool)bottle}, shown {bottleShown} frames, {bottleWrong} of them while not drinking"); if (shots && run == 0) Speed();
         File.WriteAllText(Path.Combine(outDir, style + ".txt"), log.ToString()); run++; if (run >= runs) { Application.Quit(0); return; } SceneManager.LoadScene(0);
     }
 }
