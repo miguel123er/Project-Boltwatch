@@ -50,6 +50,9 @@ public class Mason : Foe
         trail.time = .2f; trail.minVertexDistance = .08f; trail.widthCurve = AnimationCurve.Linear(0, .6f, 1, 0); trail.sharedMaterial = FX.Soft; trail.startColor = new Color(.80f, .82f, .74f, .28f); trail.endColor = new Color(.7f, .72f, .66f, 0); trail.emitting = false;
     }
 
+    /// Already beaten on an earlier day: it lies where it fell.
+    public void Down() { transform.SetPositionAndRotation(leash.position + Vector3.up * .03f, Quaternion.Euler(0, 18, 0)); Do("death", 0, 1, clips["death"].length - .02f); mind = Mind.Dead; awake = false; health = 0; glow = glowTo = 0; plate.enabled = emblem.enabled = false; trail.emitting = false; }
+
     public override void Tick(float dt)
     {
         glow = Mathf.MoveTowards(glow, glowTo, dt * (glowTo > glow ? 9 : 4)); if (eyes) eyes.SetColor("_Emission", new Color(.005f, 1.0f, .045f) * (mind == Mind.Dead ? 0 : glow * 1.25f)); if (core) core.SetColor("_Emission", new Color(.85f, .07f, .05f) * (phase == 2 && mind != Mind.Dead ? 1.1f + .5f * Mathf.Sin(Time.time * 9) : .05f));

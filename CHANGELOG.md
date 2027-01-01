@@ -2,6 +2,8 @@
 
 ## Next build (not built yet)
 
+- The gate behind the Mason leads up into the city: City Hall's terrace, a shopping arcade, a tram stop with a second punch clock, and Centennial Square, still dressed for the hundredth birthday. No robots live there yet.
+- Once the Mason has fallen, it stays down in the story. "Straight to the Mason" still brings the fight back at any time.
 - Soft shadows under the hero and the Polishers in the lab, so nobody seems to float.
 - After Continue the camera starts in the open room, looking at the clock.
 - The game says so when it can't save.

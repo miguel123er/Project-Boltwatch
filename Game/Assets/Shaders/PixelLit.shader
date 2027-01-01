@@ -32,8 +32,8 @@ Shader "Boltwatch/PixelLit"
         {
             if (_HeroAt.w < .5 || _Solid > .5) return; static const float b[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; uint2 q = uint2(pos.xy / 2) % 4; float grain = (b[q.y * 4 + q.x] + .5) / 16;
             float3 eye = GetCameraPositionWS(), d = _HeroAt.xyz - eye, f = w - eye;
-            // In the narrow rooms below the hall, lamps, pipes and robots right at the lens dissolve. Walls stay
-            if (_Near > .5 && _HeroAt.y < .9) clip(grain - 1.02 * (1 - saturate((length(f) - .5) / .6)));
+            // Everywhere but in the hall, lamps, pipes and robots right at the lens dissolve. Walls stay
+            if (_Near > .5 && _HeroAt.w > 1.5) clip(grain - 1.02 * (1 - saturate((length(f) - .5) / .6)));
             float L = length(d); d /= L; float a = dot(f, d); if (a > L - .6 || a < 0) return;
             if (w.y < _HeroAt.y - .65) return;
             // Ledges, pipes and rubble right at the lens vanish; the wall itself always stays
@@ -69,8 +69,8 @@ Shader "Boltwatch/PixelLit"
                 half ao = lerp(1, lerp(0.38, 1, i.col.r), _Baked);
                 half3 amb = n.y > 0 ? lerp(_AmbSide.rgb, _AmbSky.rgb, n.y) : lerp(_AmbSide.rgb, _AmbGround.rgb, -n.y);
                 half3 light = amb * ao; half shade = 1;
-                // Lamps cast no shadows below the hall, so a soft dark spot on the floor holds everyone to the ground
-                if (_HeroAt.y < .9 && n.y > .7) for (int s = 0; s < 8; s++) { float3 g = i.w - _Under[s].xyz; if (abs(g.y) < .3) { half k0 = 1 - saturate(length(g.xz) / max(_Under[s].w, .001)); shade *= 1 - .72 * k0 * k0 * (3 - 2 * k0); } }
+                // Lamps cast no shadows, so a soft dark spot on the floor holds everyone to the ground
+                if (_HeroAt.w > 1.5 && n.y > .7) for (int s = 0; s < 8; s++) { float3 g = i.w - _Under[s].xyz; if (abs(g.y) < .3) { half k0 = 1 - saturate(length(g.xz) / max(_Under[s].w, .001)); shade *= 1 - .72 * k0 * k0 * (3 - 2 * k0); } }
                 Light m = GetMainLight(TransformWorldToShadowCoord(i.w));
                 light += m.color * (saturate(dot(n, m.direction)) * m.shadowAttenuation);
                 #if defined(_ADDITIONAL_LIGHTS)

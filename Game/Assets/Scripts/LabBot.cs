@@ -5,22 +5,22 @@ using UnityEngine;
 /// The test bot's walk from the cradle to the Mason: follows the route, fights what wakes up, opens, collects, clocks in and fits its bolts.
 public partial class Bot
 {
-    public static bool Lab => on && style == "lab"; int step, kinds; float stillT, rollT, swingT2, readT; Vector3 still; bool viewed, read; string room = ""; readonly HashSet<string> seenMoves = new HashSet<string>(); float roomT; int fights;
+    public static bool Lab => on && style == "lab"; public static bool Square => on && style == "square"; static bool Mine(string view) => view.StartsWith("sq_") == Square; int step, kinds; float stillT, rollT, swingT2, readT; Vector3 still; bool viewed, read; string room = ""; readonly HashSet<string> seenMoves = new HashSet<string>(); float roomT; int fights;
 
     Pad Walk(float dt)
     {
-        var p = new Pad(); var h = g.hero; if (!viewed && frame == 5) { viewed = true; if (shots && run == 0) { Views(); Costs(); Gaps(); g.world.Jump(); g.world.Tick(g.hero.Pos, 0); } }
+        var p = new Pad(); var h = g.hero; if (!viewed && frame == 5) { viewed = true; if (Square) { step = g.squareFrom; g.hero.Place(new Vector3(0, .03f, 9.5f), 0); g.rig.yaw = 0; g.rig.Snap(); } if (shots && run == 0) { Views(); Costs(); Gaps(); g.world.Jump(); g.world.Tick(g.hero.Pos, 0); } }
         if (g.world.now != null && g.world.now.name != room) { room = g.world.now.name; roomT = clock; Note("enters " + room); } if (shots && roomT > 0 && clock > roomT + 1.2f) { roomT = -1; Shoot($"walk_{room}_{run}"); }
         if (h.Pos.y < -6.2f) { log.AppendLine($"ERROR fell through the floor at {still}"); Finish(); return p; }
         if (g.state == Game.State.Clock) { kinds++; if (kinds == 20) Shoot("menu_clock_" + run); if (kinds == 30 && Save.Now.bolts > 0) { p.more = true; kinds = Save.Now.bolts > 1 ? 28 : 31; } if (kinds > 60) p.use = true; return p; }
         if (g.state != Game.State.Play) return p; rollT -= dt; swingT2 -= dt;
         Polisher foe = null; float b = 9; foreach (var x in g.polishers) if (x.awake && !x.Ending && Mathf.Abs(x.Pos.y - h.Pos.y) < 1.5f) { float d = Vector3.Distance(x.Pos, h.Pos); if (d < b && !Physics.Linecast(x.Pos + Vector3.up, h.Pos + Vector3.up, 1 << 6)) { b = d; foe = x; } }
         if (foe) return Brawl(p, dt);
-        var spot = g.Near; if (spot && (spot.kind == "hatch" || spot.kind == "bolt" || spot.kind == "clock" && Save.Now.place == 0)) { if (frame % 10 == 0) p.use = true; return p; }
+        var spot = g.Near; if (spot && (spot.kind == "hatch" || spot.kind == "bolt" || spot.kind == "clock" && Save.Now.place < (spot.title == "Tram stop" ? 2 : 1))) { if (frame % 10 == 0) p.use = true; return p; }
         if (spot && spot.kind == "note" && !read) { read = true; readT = .7f; p.use = true; return p; } if (readT > 0) { readT -= dt; if (readT <= 0) { Shoot("note_" + run); p.use = true; } return p; }
-        if (g.route.Length <= step) { p.move = Vector2.up; return p; } var to = g.route[step] - h.Pos; to.y = 0;
+        if (Square && g.route.Length <= step) { log.AppendLine($"run {run} walked the whole square in {clock:0.0} s"); Finish(); return p; } if ((Lab ? g.squareFrom : g.route.Length) <= step) { p.move = Vector2.up; return p; } var to = g.route[step] - h.Pos; to.y = 0;
         // Goes right up to a bolt or the clock instead of past it
-        bool errand = false; foreach (var s in g.spots) { var v = s.transform.position - g.route[step]; v.y = 0; if (v.magnitude < 2 && (s.kind == "bolt" && !s.done || s.kind == "clock" && Save.Now.place == 0)) { errand = true; to = s.transform.position - h.Pos; to.y = 0; } }
+        bool errand = false; foreach (var s in g.spots) { var v = s.transform.position - g.route[step]; v.y = 0; if (v.magnitude < 2 && (s.kind == "bolt" && !s.done || s.kind == "clock" && Save.Now.place < (s.title == "Tram stop" ? 2 : 1))) { errand = true; to = s.transform.position - h.Pos; to.y = 0; } }
         if (!errand && to.magnitude < .8f) { step++; return p; }
         Look(ref p, to, dt); var l = Quaternion.Inverse(Quaternion.Euler(0, g.rig.yaw, 0)) * to.normalized; p.move = new Vector2(l.x, l.z); stillT += dt; if ((h.Pos - still).magnitude > .8f) { still = h.Pos; stillT = 0; } if (stillT > 4) { Note($"STUCK on the way to point {step} at {h.Pos}"); log.AppendLine($"STUCK run {run} point {step} at {h.Pos}"); Shoot($"stuck_{step}_{run}"); stillT = 0; step++; }
         return p;
@@ -42,7 +42,7 @@ public partial class Bot
     void Costs()
     {
         var c = g.rig.cam.transform; var a = c.position; var t = c.rotation; var h = g.hero.Pos;
-        for (int i = 0; i < g.viewNames.Length; i++) { var at = g.viewFrom[i]; c.position = at; c.LookAt(g.viewTo[i]); g.world.Jump(); g.world.Tick(at - Vector3.up, 0); log.Append($"cost in {g.world.now.name} ({g.viewNames[i]}): "); Speed(); }
+        for (int i = 0; i < g.viewNames.Length; i++) { if (!Mine(g.viewNames[i])) continue; var at = g.viewFrom[i]; c.position = at; c.LookAt(g.viewTo[i]); g.world.Jump(); g.world.Tick(at - Vector3.up, 0); log.Append($"cost in {g.world.now.name} ({g.viewNames[i]}): "); Speed(); }
         c.position = new Vector3(0, 1.9f, -10.6f); c.LookAt(new Vector3(0, 1.4f, 0)); g.world.Jump(); g.world.Tick(new Vector3(0, 0, -9), 0); log.Append("cost in Hall (entrance): "); Speed(); c.SetPositionAndRotation(a, t); g.world.Jump(); g.world.Tick(h, 0);
     }
 
@@ -54,6 +54,7 @@ public partial class Bot
         int Count(out Vector2 where) { c.targetTexture = small; c.Render(); RenderTexture.active = small; t.ReadPixels(new Rect(0, 0, 192, 108), 0, 0); int n = 0; where = Vector2.zero; var px = t.GetPixels32(); for (int i = 0; i < px.Length; i++) if (px[i].r > 110 && px[i].b > 110 && px[i].g < 70) { n++; where += new Vector2(i % 192, i / 192); } if (n > 0) where /= n; return n; }
         foreach (var r in g.world.rooms)
         {
+            if (r.outside || r.name == "Way") continue;
             int looks = 0, bad = 0, worst = 0, leaks = 0, leak = 0; string sample = "", hole = "", lacks = "";
             for (int ix = 0; ix < 4; ix++) for (int iz = 0; iz < 5; iz++)
             {
@@ -75,7 +76,7 @@ public partial class Bot
     void Views()
     {
         foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(true); var c = g.rig.cam.transform; var a = c.position; var t = c.rotation;
-        for (int i = 0; i < g.viewNames.Length; i++) { c.position = g.viewFrom[i]; c.LookAt(g.viewTo[i]); g.world.Jump(); g.world.Peek(g.viewFrom[i]); Shoot("view_" + g.viewNames[i]); }
+        for (int i = 0; i < g.viewNames.Length; i++) { if (!Mine(g.viewNames[i])) continue; c.position = g.viewFrom[i]; c.LookAt(g.viewTo[i]); g.world.Jump(); g.world.Peek(g.viewFrom[i]); Shoot("view_" + g.viewNames[i]); }
         c.SetPositionAndRotation(a, t); g.hud.Veil(.70f); g.hud.Card("Boltwatch", g.TitleText(), 1); Shoot("menu_title"); g.hud.Veil(0); g.hud.Card("", "", 0);
         g.world.Jump(); g.world.Tick(g.hero.Pos, 0);      // the room has to be known again before anything asks for it
     }

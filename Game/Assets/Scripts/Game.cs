@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 /// Runs the game: title, play, pause, the punch clock, loss and win. Story walks from the lab up to the hall; Fight is the Mason alone.
 public class Game : MonoBehaviour
 {
-    public Hero hero; public Mason mason; public Rig rig; public Hud hud; public Sound sound; public Transform gate, speaker; public World world; public GameObject lab; public Spot[] spots; public Polisher[] polishers; public Transform entrance; public Vector3[] route = { }, viewFrom = { }, viewTo = { }; public string[] viewNames = { }; public Spot Near => near;
+    public Hero hero; public Mason mason; public Rig rig; public Hud hud; public Sound sound; public Transform gate, speaker; public World world; public GameObject lab, square; public int squareFrom; public Spot[] spots; public Polisher[] polishers; public Transform entrance; public Vector3[] route = { }, viewFrom = { }, viewTo = { }; public string[] viewNames = { }; public Spot Near => near;
     public enum State { Title, Play, Paused, Clock, Lost, Won } public enum Mode { Story, Fight } public static Mode mode; [HideInInspector] public State state; [HideInInspector] public float time; public static int tries = 1; static bool seenTitle;
     public Bot bot; float since, lockHint = 6; bool usingPad; Vector3 gateShut, doorShut; Spot near, reading; string toast = "", by = ""; float toastT; bool urgent; int pick; bool door, story, first; static bool again;
 
@@ -15,16 +15,16 @@ public class Game : MonoBehaviour
         Bot.Setup(this); Save.OnDisk = !bot || Bot.Checks; Stats.Begin(this); sound.Init(speaker.position); mason.Happened += On; state = seenTitle && again || bot && !Bot.Checks ? State.Play : State.Title; seenTitle = true; Cursor.lockState = bot ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = false;
     }
 
-    void Start() { if (bot && !Bot.Checks) Save.Fresh(); else Save.Load(); Enter(bot && !Bot.Checks ? Bot.Lab ? Mode.Story : Mode.Fight : mode); }
+    void Start() { if (bot && !Bot.Checks) { Save.Fresh(); if (Bot.Square) { Save.Now.Add("Mason"); Save.Now.place = 1; } } else Save.Load(); Enter(bot && !Bot.Checks ? Bot.Lab || Bot.Square ? Mode.Story : Mode.Fight : mode); }
 
     /// Puts everything in place for one of the two ways to play.
     void Enter(Mode m)
     {
         mode = m; story = m == Mode.Story; hero.foe = rig.foe = mason; hero.locked = false; lab.SetActive(story); if (!story) { Traits.Fitted = new int[Traits.Count]; world.Tick(hero.Pos, 0); hero.Rest(); hero.Place(new Vector3(0, .03f, -8.9f), 0); rig.yaw = 0; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0); Sound.Mood("dread"); return; }
-        Traits.Fitted = Save.Now.fitted; var at = Of(Save.Now.place == 0 ? "wake" : "clock"); float yaw = at.transform.eulerAngles.y; hero.Place(at.transform.position + Vector3.up * .03f, yaw); hero.Rest(); rig.yaw = yaw + (at.kind == "clock" ? 30 : 0); rig.pitch = 12; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0);
+        Traits.Fitted = Save.Now.fitted; var at = Save.Now.place == 0 ? Of("wake") : Of("clock", Save.Now.place == 2 ? "Tram stop" : "Canteen"); if (Save.Now.Has("Mason")) { mason.Down(); gate.position = gateShut + Vector3.up * 3.6f; } float yaw = at.transform.eulerAngles.y; hero.Place(at.transform.position + Vector3.up * .03f, yaw); hero.Rest(); rig.yaw = yaw + (at.kind == "clock" ? 30 : 0); rig.pitch = 12; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0);
         foreach (var s in spots) { s.done = (s.kind == "hatch" || s.kind == "bolt") && Save.Now.Has(s.title); if (s.thing) s.thing.SetActive(!s.done); if (s.kind == "radio" && !s.voice) s.voice = Sound.Radio(s.transform); } Sound.Mood("lab");
     }
-    Spot Of(string kind) { foreach (var s in spots) if (s.kind == kind) return s; throw new System.Exception("No spot " + kind); }
+    Spot Of(string kind, string title = null) { foreach (var s in spots) if (s.kind == kind && (title == null || s.title == title)) return s; throw new System.Exception("No spot " + kind); }
     void Say(string s, float t = 4, bool first = false) { toast = s; toastT = t; urgent = first; }
 
     void Small(Polisher p, string e)
@@ -35,7 +35,7 @@ public class Game : MonoBehaviour
     /// Chooses whom the hero faces, from everything awake nearby. The Mason never shares.
     void Target()
     {
-        if (!story || hero.Unbolting) return; bool up = mason.awake && !(mason.Gone && hero.Pos.z < -13); Foe best = up ? mason : null, was = hero.foe;
+        if (!story || hero.Unbolting) return; bool up = mason.awake && !(mason.Gone && (hero.Pos.z < -13 || hero.Pos.z > 13)); Foe best = up ? mason : null, was = hero.foe;
         if (!up)
         {
             float b = 99; var f = rig.transform.forward; f.y = 0;
@@ -61,7 +61,7 @@ public class Game : MonoBehaviour
 
     void ClockIn(Spot s)
     {
-        Sound.At("punch", s.transform.position + Vector3.up * 1.4f, .9f); hero.Rest(); Save.Now.place = 1; Save.Now.seconds += time; time = 0; foreach (var p in polishers) p.Return(); Save.Write(); if (Save.Unsaved) Say("The game could not save. Is the disk full?", 8, true); Stats.Journey("clock", this); state = State.Clock; since = 0; pick = 0; reading = null; if (bot) bot.Note("clocked in");
+        Sound.At("punch", s.transform.position + Vector3.up * 1.4f, .9f); hero.Rest(); Save.Now.place = s.title == "Tram stop" ? 2 : 1; Save.Now.seconds += time; time = 0; foreach (var p in polishers) p.Return(); Save.Write(); if (Save.Unsaved) Say("The game could not save. Is the disk full?", 8, true); Stats.Journey("clock", this); state = State.Clock; since = 0; pick = 0; reading = null; if (bot) bot.Note("clocked in");
     }
     /// Moves a bolt in or out of a stat.
     public void Fit(int i, int by)
@@ -111,11 +111,12 @@ public class Game : MonoBehaviour
         }
         else if (state == State.Won)
         {
-            gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 3.6f, dt * .7f); float a = Mathf.Clamp01((since - 1.5f) / 1.5f) * Mathf.Clamp01((16 - since) / 2); hud.Veil(a * .74f);
-            hud.Card("The floor is quiet", (story ? "You can see the sky. This build ends here.\n" + (first ? "You take two city bolts from its chest.\n\n" : "\n") : "") + $"Time  {(int)time / 60}:{(int)time % 60:00}        Tries  {tries}        Perfect blocks  {hero.parries}        Hits taken  {hero.hitsTaken}\n\n{K("T", "Y")}  Fight again", a); var k = Keyboard.current; if (!bot && since > 2 && (k != null && k.tKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { Again(false); return; }
+            float stay = story ? 9 : 16, a = Mathf.Clamp01((since - 1.5f) / 1.5f) * Mathf.Clamp01((stay - since) / 2); hud.Veil(a * .74f);
+            hud.Card("The floor is quiet", (story ? "The gate to the city is open.\n" + (first ? "You take two city bolts from its chest.\n\n" : "\n") : "") + $"Time  {(int)time / 60}:{(int)time % 60:00}        Tries  {tries}        Perfect blocks  {hero.parries}        Hits taken  {hero.hitsTaken}" + (story ? "" : $"\n\n{K("T", "Y")}  Fight again"), a); if (story && since > stay && !bot) { state = State.Play; since = 5; } var k = Keyboard.current; if (!bot && !story && since > 2 && (k != null && k.tKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { Again(false); return; }
         }
+        if (mason.Gone) gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 3.6f, dt * .7f);
         Target(); if (story && state == State.Play) Around(pad, dt);
-        if (pad.lockOn) hero.locked = !hero.locked && CanLock; hero.pad = state == State.Lost || state == State.Clock ? new Pad() : pad; hero.Tick(dt); if (!story || hero.Pos.z > -38) mason.Tick(dt); if (story) foreach (var p in polishers) if (p.isActiveAndEnabled) p.Tick(dt); rig.Tick(pad, dt); if (story) { world.Tick(hero.Pos, dt); World.Ground(hero, polishers); hero.Wet = world.now.name == "Hall" && hero.Pos.y < -.12f; hud.Small(rig.cam, polishers, state == State.Play); } else hero.Wet = hero.Pos.y < -.12f;
+        if (pad.lockOn) hero.locked = !hero.locked && CanLock; hero.pad = state == State.Lost || state == State.Clock ? new Pad() : pad; hero.Tick(dt); if (!story || hero.Pos.z > -38) mason.Tick(dt); if (story) foreach (var p in polishers) if (p.isActiveAndEnabled) p.Tick(dt); rig.Tick(pad, dt); if (story) { world.Tick(hero.Pos, dt); World.Ground(hero, polishers); hero.Wet = world.now.name == "Hall" && hero.Pos.y < -.12f; hud.Small(rig.cam, polishers, state == State.Play); } else { world.Tick(hero.Pos, dt); hero.Wet = hero.Pos.y < -.12f; }
         entrance.position = Vector3.MoveTowards(entrance.position, doorShut + Vector3.up * (door ? 3.5f : 0), dt * (door ? 1.5f : 5)); hud.Note(reading ? reading.title : "", reading ? reading.text : "", dt); if (state == State.Play) Stats.Tick(pad, dt, Time.unscaledDeltaTime);
         hud.Tick(hero, mason, mason.awake && !mason.Gone, state == State.Play, Line(dt), dt);
     }
@@ -126,7 +127,7 @@ public class Game : MonoBehaviour
         near = null; float b = 99; var look = rig.transform.forward; look.y = 0; if (!hero.Busy && !hero.Dead) foreach (var s in spots) if (s.kind != "wake" && s.isActiveAndEnabled && s.Near(hero.Pos, look, out float d) && d < b && (s.kind != "clock" && s.kind != "hatch" || !Threat)) { b = d; near = s; }
         if (reading && Vector3.Distance(reading.transform.position, hero.Pos) > 3.2f) reading = null; if (pad.use && near && !hero.CanUnbolt) Use(near);
         bool open = mason.Gone || !mason.awake && hero.Pos.z > -17.5f && hero.Pos.y > -2; if (open != door) { door = open; Sound.At("gate", doorShut + Vector3.up, .6f, door ? 1.3f : 1.8f); if (!door) rig.Shake(.2f); }
-        if (!mason.awake) Sound.Mood(world.now.name == "Canteen" ? "quiet" : world.now.name == "Hall" ? "dread" : "lab");
+        if (!mason.awake || mason.Gone && world.now.name != "Hall") Sound.Mood(world.now.name == "Canteen" || world.Outside ? "quiet" : world.now.name == "Hall" ? "dread" : "lab");
     }
 
     static readonly string[] LabTips = { "The polishers take turns. Watch the one that raises its disc.", "Hit a polisher until it buckles, then pull its bolt.", "When a polisher spins up, step aside. You can't block that one.", "A polisher that hasn't seen you takes the first hit badly." };

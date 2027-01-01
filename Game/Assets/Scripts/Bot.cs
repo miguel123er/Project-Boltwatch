@@ -34,7 +34,7 @@ public partial class Bot : MonoBehaviour
     public Pad Think(float dt)
     {
         if (Checks && !(Check(dt, out var told))) return told;
-        QualitySettings.vSyncCount = 0; if (Lab && !g.mason.awake) { clock += dt; frame++; if (clock > 600) { log.AppendLine("ERROR lab run took too long"); Finish(); return new Pad(); } if (g.state == Game.State.Lost && End(3)) { Finish(); return new Pad(); } return Walk(dt); }
+        QualitySettings.vSyncCount = 0; if ((Lab || Square) && !g.mason.awake) { clock += dt; frame++; if (clock > 600) { log.AppendLine("ERROR lab run took too long"); Finish(); return new Pad(); } if (g.state == Game.State.Lost && End(3)) { Finish(); return new Pad(); } return Walk(dt); }
         clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) { Burst(); foreach (var q in Series) Serie(q); } Music(); FlaskCheck(); Drift(); LegCheck(); HoldCheck(); ScarfCheck(); GuardCheck();
         var tip = m.Along("weapon", 1.35f).y; if (m.cur != null && m.cur.name == "slam" && m.t > 1.26f && m.t < 1.45f) minSlam = Mathf.Min(minSlam, tip);
         if (clock > (Lab ? 700 : 300) || g.state == Game.State.Won && clock > 0 && End(4) || g.state == Game.State.Lost && End(3)) { Finish(); return p; }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// One room: where it is, what belongs to it, which rooms can be seen from it and the light and haze inside.
 [Serializable]
-public class Room { public string name; public Bounds space; public GameObject root; public string[] sees; public Color sky, side, ground, haze; public float thick; }
+public class Room { public string name; public Bounds space; public GameObject root; public string[] sees; public Color sky, side, ground, haze; public float thick; public bool sunny, outside; }
 
 /// Shows only the rooms that can be seen, and eases light and haze from one room to the next.
 public class World : MonoBehaviour
@@ -14,7 +14,7 @@ public class World : MonoBehaviour
 
     public void Tick(Vector3 hero, float dt)
     {
-        var r = At(hero + Vector3.up); if (r != now || !ready) { now = r; foreach (var q in rooms) if (q.root) { bool on = q == r || Array.IndexOf(r.sees, q.name) >= 0; if (q.root.activeSelf != on) q.root.SetActive(on); } sun.enabled = r.name == "Hall" || r.name == "Stairs"; }
+        var r = At(hero + Vector3.up); if (r != now || !ready) { now = r; foreach (var q in rooms) if (q.root) { bool on = q == r || Array.IndexOf(r.sees, q.name) >= 0; if (q.root.activeSelf != on) q.root.SetActive(on); } sun.enabled = r.sunny; }
         float k = ready ? 1 - Mathf.Exp(-2.2f * dt) : 1; ready = true; a = Color.Lerp(a, r.sky, k); b = Color.Lerp(b, r.side, k); c = Color.Lerp(c, r.ground, k); h = Color.Lerp(h, r.haze, k); d = Mathf.Lerp(d, r.thick, k);
         Shader.SetGlobalColor("_AmbSky", a); Shader.SetGlobalColor("_AmbSide", b); Shader.SetGlobalColor("_AmbGround", c); RenderSettings.fogColor = h; RenderSettings.fogDensity = d; FX.Floor(r.name == "Hall" ? 0 : hero.y);
     }
@@ -28,5 +28,6 @@ public class World : MonoBehaviour
         Add(h.Bone("pelvis").position, floor, .80f); foreach (var f in new[] { "foot.L", "foot.R" }) { var b = h.Bone(f); var at = b.position + b.up * .08f; Add(at, floor, .34f * Mathf.Clamp01(1.25f - (at.y - floor) * 2.5f) + .01f); }
         foreach (var p in small) if (p && p.isActiveAndEnabled) Add(p.Bone("pelvis").position, p.Pos.y, p.Ending ? 1.05f : .95f); while (n < under.Length) under[n++] = new Vector4(0, -999, 0, .01f); Shader.SetGlobalVectorArray("_Under", under);
     }
+    public bool Outside => now != null && now.outside;
     public void Jump() => ready = false;
 }

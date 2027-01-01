@@ -192,7 +192,7 @@ def material(name, tex=None, emit=None, scale=1.0):
     if not emit and os.path.exists(p):
         n = nt.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(p, check_existing=True); n.interpolation = 'Closest'
         nt.links.new(n.outputs['Color'], bs.inputs['Base Color'])
-        if 'decal' in name or name in ('emblem', 'fern', 'ivy0', 'ivy1'): nt.links.new(n.outputs['Alpha'], bs.inputs['Alpha'])
+        if 'decal' in name or name in ('emblem', 'fern', 'ivy0', 'ivy1', 'palm', 'bunting', 'banner0', 'banner1'): nt.links.new(n.outputs['Alpha'], bs.inputs['Alpha'])
     return m
 
 
@@ -319,6 +319,8 @@ def soft(o, arm, pose, bones, power=5):
 
 
 def join(objs, name):
+    for o in objs:
+        if not o.users_collection: bpy.context.scene.collection.objects.link(o)
     for o in bpy.context.selected_objects: o.select_set(False)
     for o in objs: o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join(); objs[0].name = name; objs[0].data.name = name; return objs[0]

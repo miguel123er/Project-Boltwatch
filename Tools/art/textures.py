@@ -31,8 +31,8 @@ def fbm(seed, cells=4, octaves=4, size=N):
 
 def ramp(v, colours, dither=0.55):
     """Quantise 0..1 into a colour ramp with ordered dithering."""
-    c = hexes(colours); n = len(c); s = v.shape[0]
-    d = np.tile(BAYER, (s // 4, s // 4)) - 0.5
+    c = hexes(colours); n = len(c); h, w = v.shape
+    d = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w] - 0.5
     k = np.clip(np.floor(v * n + d * dither), 0, n - 1).astype(int)
     return c[k]
 
@@ -204,3 +204,68 @@ def rust_decal():
 
 for i in range(2): ivy(i); crack_decal(i)
 fern(); rust_decal()
+
+
+# ------------------------------------------------------------------ Centennial Square
+def stucco(seed, colours, bare):
+    """Painted plaster of the fifties: stained by rain, with patches where it has come off the stone."""
+    m = fbm(seed + 2, 3, 4) + (np.tile(BAYER, (N // 4, N // 4)) - .5) * .03; img = grime(ramp(.55 + .45 * (fbm(seed, 4, 4) - .5), colours), seed + 4, .55)
+    img = blend(img, ramp(fbm(seed + 6, 8, 3), '4c4a40 5d5a4e 6e6a5b'), m > 1 - bare); return blend(img, np.broadcast_to(hexes('3a3932')[0], img.shape), (m > 1 - bare) & (m < 1 - bare + .018))
+
+
+save('plaster_sand', stucco(300, '8f8265 a39676 b3a686 c0b494', .30)); save('plaster_rose', stucco(310, '7f5a4e 936a5b a57a69 b18a78', .27)); save('plaster_sea', stucco(320, '4f6a62 5f7c72 708d82 819c90', .29))
+save('setts', moss_over(blocks(330, 8, 8, '35372f 43443b 525248 605f53', '23251f'), 333, .30, 4))
+y, x = np.mgrid[0:N, 0:N]; t = grime(blend(ramp(.5 + .5 * (fbm(341, 5, 3) - .5), '9c9680 b0aa93 c0baa2'), ramp(.5 + .5 * (fbm(342, 5, 3) - .5), PATINA), (x // 16) % 2 == 0), 343, .6); save('awning', t)
+
+
+def words(im, text, y, size, colour, cx=None):
+    from PIL import ImageDraw, ImageFont
+    p = Image.fromarray(np.zeros(im.shape[:2], np.uint8)); d = ImageDraw.Draw(p); d.fontmode = '1'; f = ImageFont.truetype(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Game/Assets/Fonts/Jersey15.ttf'), size); w = d.textlength(text, font=f); d.text(((im.shape[1] if cx is None else 2 * cx) / 2 - w / 2, y), text, fill=255, font=f); m = np.array(p) > 100; im[m, :3] = hexes(colour)[0]
+
+
+def shield(s, field='3d655e'):
+    """The city emblem at any size, as a mask of colours (rgba)."""
+    k = s / 64; im = np.zeros((s, s, 4)); y, x = np.mgrid[0:s, 0:s]; y = y / k; dx = np.abs(x / k - 31.5)
+    def sh(g): return (y >= 2 + g) & (y < 61 - g) & (dx <= np.where(y < 34, 27.0 - g, (27.0 - g) * np.sqrt(np.clip(1 - ((y - 34) / (27.0 - g)) ** 2, 0, 1))))
+    for m, c in ((sh(0), '2f4f4b'), (sh(1.6), 'b0a78c'), (sh(3.6), field), ((y >= 12) & (y < 24) & (dx < 13 - np.abs(y - 17.5) * .35) | (y >= 24) & (y < 50) & (dx < 5.5) | (y >= 32) & (y < 50) & (dx < 7) & ((y + x / k / 5) % 4 < 2), 'c9c3ac'), ((y >= 22) & (y < 24) & (dx < 11.5), '6f6c5e')): im[m] = [*hexes(c)[0], 255]
+    return im
+
+
+def tatter(im, seed, amount=.5):
+    """Holes and a torn lower edge."""
+    h, w = im.shape[:2]; n = fbm(seed, 6, 3, 128)[:h, :w] if h <= 128 else fbm(seed, 6, 3, h)[:h, :w]; y = np.mgrid[0:h, 0:w][0] / h; im[(n > .93 - .10 * amount) | (n + y * 1.1 > 1.62 - .25 * amount)] = 0; return im
+
+
+def banner(i, field, top, low):
+    im = np.zeros((192, 64, 4)); im[...] = 255; im[..., :3] = ramp(.5 + .5 * (fbm(350 + i, 5, 3, 192)[:, :64] - .5), field); im[:4, :, :3] = im[:, :3, :3] = im[:, -3:, :3] = hexes('b0a78c')[0]
+    e = shield(56); m = e[..., 3] > 0; im[66:122, 4:60][m] = e[m]; words(im, top, 18, 34, 'c9c3ac'); words(im, low, 128, 34, 'c9c3ac'); im[..., :3] *= (.80 + .30 * fbm(360 + i, 3, 4, 192)[:, :64])[..., None]; save(f'banner{i}', tatter(im, 370 + i))
+
+
+def bunting():
+    """A string of pennants, two metres long."""
+    im = np.zeros((32, 64, 4)); y, x = np.mgrid[0:32, 0:64]; r = np.random.default_rng(380); im[:2] = [52, 50, 42, 255]
+    for k, c in enumerate(('8d473e', 'b8b29b', '4c7b70', 'a39e88')):
+        d = np.abs(x - (8 + 16 * k)); m = (y >= 1) & (d < 7.2 * (1 - (y - 1) / (26 - 3 * (k % 2)))); col = hexes(c)[0] * (.78 + .3 * fbm(381 + k, 6, 3, 64)[:32, :, None]); im[m] = np.dstack([col, np.full((32, 64), 255.0)])[m]
+    im[(fbm(386, 8, 2, 64)[:32] > .86) & (y > 4)] = 0; save('bunting', im)
+
+
+def palm():
+    """One frond, stem along the middle."""
+    im = np.zeros((128, 64, 4)); c = hexes('26351f 34482b 466038 5b7546 738a58'); r = np.random.default_rng(390)
+    for j in range(4, 126):
+        s = j / 128; w = 30 * np.sin(np.pi * (.07 + .86 * s)) ** .7
+        for q in (-1, 1):
+            if j % 3 == 2 or r.random() < .10: continue
+            tone = r.integers(0, 3)
+            for k in np.arange(0, w * r.uniform(.8, 1), .5):
+                Y, X = int(127 - j - k * .0 + k * .75), int(32 + q * k)
+                if 0 <= X < 64 and 0 <= Y < 128: im[Y, X] = (*c[int(np.clip(tone + (q > 0) + (k > w * .6), 0, 4))], 255)
+    im[:, 31:33] = [84, 88, 58, 255]; save('palm', im)
+
+
+def sign(name, text, w, h, size, field, ink='c9c3ac'):
+    im = ramp(.5 + .5 * (fbm(400 + w + h, 4, 3, 128)[:h, :w] - .5), field) if w <= 128 else np.tile(ramp(.5 + .5 * (fbm(400 + h, 4, 3, 128)[:h] - .5), field), (1, 2, 1))[:, :w]; im[[0, 1, h - 2, h - 1]] = im[:, [0, 1]] = im[:, [w - 2, w - 1]] = hexes('8a8673')[0]; words(im, text, (h - size) // 2 - 1, size, ink); g = fbm(430 + w, 6, 3, 128)[:h]; g = np.tile(g, (1, 2))[:, :w]; im = blend(im, np.broadcast_to(hexes('60402f')[0], im.shape), g > .87); save(name, im)
+
+
+banner(0, '5f2f2c 6f3934 7c453d', '1945', '2045'); banner(1, '2f4f4b 3a5f58 476f67', '1945', '2045'); bunting(); palm(); im = shield(160); im[fbm(395, 7, 4, 160)[..., None].repeat(4, 2) > .80] = 0; save('seal_decal', im)
+sign('sign_tram', 'Harbor Works', 128, 24, 22, '1f2624 28312e 313c38'); sign('sign_hall', 'City Hall', 128, 32, 30, '41423b 4b4c43 55564c'); sign('sign_stop', 'Centennial Square', 192, 24, 22, '2f4f4b 3a5f58'); sign('sign_toys', 'Toys', 64, 24, 22, '5f2f2c 6f3934'); sign('sign_photo', 'Photographs', 128, 24, 22, '3b3a33 47463d'); sign('sign_cakes', 'Ices', 64, 24, 22, '3d655e 4c7b70')
