@@ -7,11 +7,12 @@ using UnityEngine.SceneManagement;
 
 /// Plays the fight by itself for silent tests. Only runs when the game is started with -autotest.
 /// Add -realtime to run on the real clock, the way a player gets it.
+/// Add -big for 2560x1440 pictures, and -nofeet to switch the foot lock off for a comparison.
 /// Add -bursts for 16 pictures over one whole slam and 16 over the three light swings.
 /// Game.exe -batchmode -autotest careful|average|careless|block -runs 5 -out folder [-shots]
 public class Bot : MonoBehaviour
 {
-    static string style, outDir; static int runs, run; static bool shots, live, bursts; static readonly StringBuilder log = new StringBuilder(); static bool on, parsed;
+    static string style, outDir; static int runs, run; static bool shots, live, bursts, big, loose; static readonly StringBuilder log = new StringBuilder(); static bool on, parsed;
     Game g; float react, decide, clock, shotT, held, handled = -9; string plan = ""; Clip seen; System.Random r; int frame, errors; readonly List<string> events = new List<string>(); RenderTexture rt; HashSet<string> taken = new HashSet<string>(); float minSlam = 9, maxGap;
 
     public static string Style => on ? "bot " + style : null;
@@ -20,7 +21,7 @@ public class Bot : MonoBehaviour
     {
         if (!parsed)
         {
-            parsed = true; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-autotest"); on = i >= 0; if (!on) return; style = a[i + 1]; runs = Arg(a, "-runs", 3); outDir = Text(a, "-out", "."); shots = Array.IndexOf(a, "-shots") >= 0; live = Array.IndexOf(a, "-realtime") >= 0; bursts = Array.IndexOf(a, "-bursts") >= 0; Directory.CreateDirectory(outDir);
+            parsed = true; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-autotest"); on = i >= 0; if (!on) return; style = a[i + 1]; runs = Arg(a, "-runs", 3); outDir = Text(a, "-out", "."); shots = Array.IndexOf(a, "-shots") >= 0; live = Array.IndexOf(a, "-realtime") >= 0; bursts = Array.IndexOf(a, "-bursts") >= 0; big = Array.IndexOf(a, "-big") >= 0; loose = Array.IndexOf(a, "-nofeet") >= 0; Directory.CreateDirectory(outDir);
             Stats.Folder = outDir; Sound.Mute = true; Application.logMessageReceived += (m, s, t) => { if (t == LogType.Error || t == LogType.Exception) log.AppendLine("ERROR " + m + " " + s); };
         }
         if (!on) return; if (!live) Time.captureDeltaTime = 1f / 60; else Application.targetFrameRate = 60; var b = game.gameObject.AddComponent<Bot>(); b.g = game; b.r = new System.Random(run * 77 + 5); game.mason.Seed(run * 31 + 7); UnityEngine.Random.InitState(run + 1); game.bot = b; b.react = style == "careful" ? .24f : style == "block" ? .15f : .34f;
@@ -32,7 +33,7 @@ public class Bot : MonoBehaviour
 
     public Pad Think(float dt)
     {
-        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) Burst(); Music(); Feet();
+        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch(); if (bursts) Burst(); Music(); Drift(); LegCheck();
         var tip = m.Along("weapon", 1.35f).y; if (m.cur != null && m.cur.name == "slam" && m.t > 1.26f && m.t < 1.45f) minSlam = Mathf.Min(minSlam, tip);
         if (clock > 300 || g.state == Game.State.Won && clock > 0 && End(4) || g.state == Game.State.Lost && End(3)) { Finish(); return p; }
         if (g.state != Game.State.Play) return p;
@@ -87,7 +88,7 @@ public class Bot : MonoBehaviour
     // ---- how far a foot that stands on the floor drifts during each move, in centimetres
     class Foot { public Actor a; public Transform t; public Vector3 was; public float low = 9, slid; public Clip clip; }
     Foot[] feet; readonly SortedDictionary<string, List<float>> drift = new SortedDictionary<string, List<float>>();
-    void Feet()
+    void Drift()
     {
         if (feet == null) { var l = new List<Foot>(); foreach (var a in new Actor[] { g.hero, g.mason }) foreach (var n in new[] { "foot.L", "foot.R" }) l.Add(new Foot { a = a, t = a.Bone(n), was = a.Bone(n).position }); feet = l.ToArray(); return; }
         foreach (var f in feet)
@@ -96,6 +97,47 @@ public class Bot : MonoBehaviour
             if (f.a.cur != f.clip) { if (f.clip != null && f.clip.active.Length == 2) { var k = (f.a is Hero ? "hero " : "mason ") + f.clip.name; if (!drift.TryGetValue(k, out var d)) drift[k] = d = new List<float>(); d.Add(f.slid * 100); } f.clip = f.a.cur; f.slid = 0; }
             if (p.y < f.low + flat && f.was.y < f.low + flat) { var v = p - f.was; v.y = 0; f.slid += v.magnitude; } f.was = p;
         }
+    }
+
+    // ---- legs, every frame after everything has moved them: share of frames with something odd
+    class Legs { public Actor a; public Transform[] t; public Vector3[] ball = new Vector3[2], was = new Vector3[2]; public float[] low = { 9, 9 }, slid = new float[2]; public float size, len; public int frames, crossed, back, buried, hover, stretched; public int jumps; public float topJump, drift, topPop; public int moves, pops, lifted; public Clip clip; public BeforeFeet pre; public Vector3[] off = new Vector3[2]; }
+    Legs[] legs; int odd, popLines;
+    void LegCheck()
+    {
+        if (legs == null)
+        {
+            if (loose) foreach (var a in new Actor[] { g.hero, g.mason }) a.GetComponent<Feet>().enabled = false;
+            var l = new List<Legs>(); foreach (var a in new Actor[] { g.hero, g.mason }) l.Add(new Legs { a = a, size = a is Hero ? 1 : 1.9f, len = a is Hero ? .12f : .27f, t = new[] { a.Bone("thigh.L"), a.Bone("shin.L"), a.Bone("foot.L"), a.Bone("thigh.R"), a.Bone("shin.R"), a.Bone("foot.R") } }); legs = l.ToArray(); foreach (var b in legs) { b.pre = b.a.gameObject.AddComponent<BeforeFeet>(); b.pre.foot = new[] { b.t[2], b.t[5] }; b.pre.len = b.len; } for (int i = 0; i < 2; i++) foreach (var b in legs) b.was[i] = b.t[i * 3 + 2].position + b.t[i * 3 + 2].up * b.len; return;
+        }
+        foreach (var l in legs)
+        {
+            for (int i = 0; i < 2; i++) { l.ball[i] = l.t[i * 3 + 2].position + l.t[i * 3 + 2].up * l.len; if (clock < .7f) l.low[i] = Mathf.Min(l.low[i], l.ball[i].y - l.a.Pos.y); }
+            string who = l.a is Hero ? "hero" : "mason"; bool swung = l.a.cur != null && l.a.cur.active.Length == 2;
+            if (l.a.cur != l.clip) { if (l.clip != null && l.clip.active.Length == 2) { l.drift += l.slid[0] + l.slid[1]; l.moves += 2; } l.clip = l.a.cur; l.slid[0] = l.slid[1] = 0; }
+            if (clock > .7f && !l.a.FeetFree)
+            {
+                l.frames++; var f = l.a.transform.forward; var right = l.a.transform.right; string bad = null; float h0 = l.ball[0].y - l.a.Pos.y - l.low[0], h1 = l.ball[1].y - l.a.Pos.y - l.low[1];
+                if (Vector3.Dot(l.ball[1] - l.ball[0], right) < -.06f * l.size) { l.crossed++; bad = "crossed"; } if (h0 > .07f * l.size && h1 > .07f * l.size) { l.hover++; bad = "hover"; } if (Mathf.Min(h0, h1) < -.04f * l.size) { l.buried++; bad = "buried"; }
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector3 h = l.t[i * 3].position, k = l.t[i * 3 + 1].position, a = l.t[i * 3 + 2].position; float u = (k - h).magnitude, v = (a - k).magnitude, c = (a - h).magnitude; var line = Vector3.Lerp(h, a, u / (u + v)); if (Vector3.Dot(k - line, f) < -.05f * l.size) { l.back++; bad = "back"; } if (c > (u + v) * .9992f) l.stretched++;
+                    var d = l.ball[i] - l.was[i]; if (d.magnitude > .16f * l.size) { l.jumps++; bad = "jump"; } l.topJump = Mathf.Max(l.topJump, d.magnitude); float y = l.ball[i].y - l.a.Pos.y - l.low[i]; d.y = 0; if (swung && y < .015f * l.size) l.slid[i] += d.magnitude;
+                }
+                // What the foot lock adds to the animation, and how suddenly that changes
+                for (int i = 0; i < 2; i++)
+                {
+                    var o = l.ball[i] - l.pre.ball[i]; float pop = (o - l.off[i]).magnitude;
+                    if (pop > .06f * l.size && l.pre.ready) { l.pops++; l.topPop = Mathf.Max(l.topPop, pop); if (popLines++ < 60) log.AppendLine($"   pop {who} {clock:0.00}s foot {i} {pop * 100:0} cm, offset {l.off[i]:0.00} to {o:0.00}, animated height {(l.pre.ball[i].y - l.a.Pos.y - l.low[i]) * 100:0} cm, foot pitch {l.pre.pitch[i]:0}, clip {l.a.cur?.name ?? "move"}"); }
+                    if (o.y > .03f * l.size) l.lifted++;
+                }
+                if (bad != null && shots && odd < 24 && taken.Add($"{bad}{who}{(int)(clock / 5)}")) { odd++; Shoot($"legs_{bad}_{who}_{run}_{(int)(clock * 10):000}"); }
+            }
+            l.was[0] = l.ball[0]; l.was[1] = l.ball[1]; if (l.pre.ready) for (int i = 0; i < 2; i++) l.off[i] = l.ball[i] - l.pre.ball[i];
+        }
+    }
+    string LegLines()
+    {
+        var b = new StringBuilder(); foreach (var l in legs) { float n = Mathf.Max(1, l.frames) / 100f; b.AppendLine($"   legs {(l.a is Hero ? "hero" : "mason")}: frames {l.frames}, crossed {l.crossed / n:0.0}%, knee back {l.back / n:0.0}%, buried {l.buried / n:0.0}%, both up {l.hover / n:0.0}%, full stretch {l.stretched / n:0.0}%, pops {l.pops}, top pop {l.topPop * 100:0} cm, lifted by the lock {l.lifted / n / 2:0.0}%, jumps {l.jumps}, top jump {l.topJump * 100:0} cm, ball drift per attack {l.drift * 100 / Mathf.Max(1, l.moves):0.0} cm over {l.moves}"); } return b.ToString();
     }
 
     // ---- once per fight: are both fight layers loaded and on the same sample?
@@ -108,8 +150,8 @@ public class Bot : MonoBehaviour
 
     void Shoot(string n)
     {
-        if (!rt) rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32); var c = g.rig.cam; var canvas = g.hud.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = c; canvas.planeDistance = .5f; c.targetTexture = rt; Canvas.ForceUpdateCanvases(); c.Render(); c.targetTexture = null; canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        var old = RenderTexture.active; RenderTexture.active = rt; var t = new Texture2D(1280, 720, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); t.Apply(); RenderTexture.active = old; File.WriteAllBytes(Path.Combine(outDir, n + ".png"), t.EncodeToPNG()); Destroy(t);
+        int W = big ? 2560 : 1280, H = big ? 1440 : 720;         if (!rt) rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32); var c = g.rig.cam; var canvas = g.hud.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = c; canvas.planeDistance = .5f; c.targetTexture = rt; Canvas.ForceUpdateCanvases(); c.Render(); c.targetTexture = null; canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        var old = RenderTexture.active; RenderTexture.active = rt; var t = new Texture2D(W, H, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, W, H), 0, 0); t.Apply(); RenderTexture.active = old; File.WriteAllBytes(Path.Combine(outDir, n + ".png"), t.EncodeToPNG()); Destroy(t);
     }
 
     /// Rough cost of one frame at 1440p, including waiting for the graphics card.
@@ -124,7 +166,15 @@ public class Bot : MonoBehaviour
     {
         if (done) return; done = true; var h = g.hero; var m = g.mason; var hits = new StringBuilder(); for (int i = 0; i < Mason.Names.Length; i++) if (m.landed[i] > 0) hits.Append($"{Mason.Names[i]} {m.landed[i]} ");
         log.AppendLine($"run {run} {style}: {(g.state == Game.State.Won ? "WON" : g.state == Game.State.Lost ? "LOST" : "TIMEOUT")} after {g.time:0.0}s, hero {h.health:0}, mason {m.health:0}, phase {m.phase}, hits taken {h.hitsTaken} ({hits.ToString().Trim()}), perfect blocks {h.parries}, counters {h.counters}, rolls {h.rolls}, landed {h.lightsLanded} light {h.heaviesLanded} heavy, flasks left {h.flasks}, lowest slam head height {minSlam:0.00}, hero y {h.Pos.y:0.00}, mason y {m.Pos.y:0.00}"); foreach (var e in events) log.AppendLine("   " + e); foreach (var d in drift) { float sum = 0, top = 0; foreach (var x in d.Value) { sum += x; top = Mathf.Max(top, x); } log.AppendLine($"   standing foot drift, {d.Key}: average {sum / d.Value.Count:0} cm, most {top:0} cm, {d.Value.Count} feet"); }
-        if (shots && run == 0) Speed();
+        if (legs != null) log.Append(LegLines()); if (shots && run == 0) Speed();
         File.WriteAllText(Path.Combine(outDir, style + ".txt"), log.ToString()); run++; if (run >= runs) { Application.Quit(0); return; } SceneManager.LoadScene(0);
     }
+}
+
+/// Notes where the animation alone puts the feet, just before Feet moves them. Only the test bot adds it.
+[DefaultExecutionOrder(39)]
+public class BeforeFeet : MonoBehaviour
+{
+    public Transform[] foot; public float len; public Vector3[] ball = new Vector3[2]; public float[] pitch = new float[2]; public bool ready;
+    void LateUpdate() { for (int i = 0; i < 2; i++) { ball[i] = foot[i].position + foot[i].up * len; pitch[i] = Mathf.Asin(Mathf.Clamp(foot[i].up.y, -1, 1)) * Mathf.Rad2Deg; } ready = true; }
 }
