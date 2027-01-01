@@ -108,6 +108,7 @@ public static class Build
             if (g.name == "Water") { r.shadowCastingMode = ShadowCastingMode.Off; continue; } if (g.name == "Decals") { r.shadowCastingMode = ShadowCastingMode.Off; continue; }
             r.sharedMaterials = r.sharedMaterials.Select(m => { if (!m) throw new Exception("Missing material on " + g.name); if (!baked.TryGetValue(m, out var b)) { b = new Material(m) { name = m.name + "_hall" }; b.SetFloat("_Baked", 1); baked[m] = Save(b, b.name + ".mat"); } return b; }).ToArray();
         }
+        foreach (var (a, r) in new[] { (28f, 8.5f), (-30f, 8.6f), (160f, 8.7f) }) { var g = new GameObject("Stack edge") { layer = Solid }; var q = Quaternion.Euler(0, a, 0); g.transform.SetPositionAndRotation(q * new Vector3(0, .9f, r), q); g.AddComponent<BoxCollider>().size = new Vector3(1.1f, 1.8f, 1.1f); }      // too tall to step onto
         if (!gate) throw new Exception("No gate in the hall");
 
         var down = -new Vector3(.38f, 1, .15f).normalized; var sun = new GameObject("Daylight").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.rotation = Quaternion.LookRotation(down); sun.color = new Color(1, .945f, .84f); sun.intensity = 1.9f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 1; sun.shadowBias = .03f; sun.shadowNormalBias = .3f;

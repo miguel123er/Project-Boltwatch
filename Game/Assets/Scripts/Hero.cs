@@ -68,7 +68,14 @@ public class Hero : Actor
                 if (t >= cur.Free) Free(); break;
         }
         Move(planar, dt); Steps(dt);
-        if (foe.awake && !foe.Gone) { var o = Flat(Pos - foe.leash.position); if (o.magnitude > 9.8f) cc.Move(o.normalized * (9.8f - o.magnitude)); }      // the deep edge is out of bounds while it fights
+        if (foe.awake && act != Act.Unbolt)
+        {
+            // Keep clear of its chest when it leans over, and of the whole body once it has fallen
+            var f = foe.transform.forward; var from = Flat(Pos - foe.Pos); float along = Vector3.Dot(from, f); bool down = foe.Ending && foe.t > 1.6f;
+            if (down) { var off = from - f * Mathf.Clamp(along, 0, 1.9f); if (off.magnitude < 1.25f) cc.Move((off.sqrMagnitude > .01f ? off.normalized : foe.transform.right) * Mathf.Min(1.25f - off.magnitude, 2.6f * dt)); }
+            else if (!foe.Ending && along > 0 && from.magnitude < 1.85f) cc.Move(from.normalized * Mathf.Min(1.85f - from.magnitude, 3.2f * dt));
+        }
+        if (foe.awake && !foe.Ending && act != Act.Unbolt) { var o = Flat(Pos - foe.leash.position); if (o.magnitude > 9.8f) cc.Move(o.normalized * Mathf.Max(9.8f - o.magnitude, -6 * dt)); }      // the deep edge is out of bounds while it fights
         trail.emitting = act == Act.Attack && cur.active.Length == 2 && t > cur.active[0] - .05f && t < cur.active[1] + .03f;
     }
 

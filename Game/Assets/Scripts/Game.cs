@@ -49,7 +49,7 @@ public class Game : MonoBehaviour
         else if (state == State.Lost) { pad.move = Vector2.zero; float a = Mathf.Clamp01((since - 1.6f) / 1.2f); hud.Veil(a * .8f); hud.Card("You fell", $"The Mason goes back to its paving.\n\n{K("Space", "A")}  Try again", a); if (since > 1.8f && (pad.any || pad.roll)) { Again(true); return; } }
         else if (state == State.Won)
         {
-            gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 3.6f, dt * .7f); float a = Mathf.Clamp01((since - 1.5f) / 1.5f) * Mathf.Clamp01((16 - since) / 2); hud.Veil(a * .5f);
+            gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 3.6f, dt * .7f); float a = Mathf.Clamp01((since - 1.5f) / 1.5f) * Mathf.Clamp01((16 - since) / 2); hud.Veil(a * .68f);
             hud.Card("The floor is quiet", $"Time  {(int)time / 60}:{(int)time % 60:00}        Tries  {tries}        Perfect blocks  {hero.parries}        Hits taken  {hero.hitsTaken}\n\n{K("T", "Y")}  Fight again", a); var k = Keyboard.current; if (!bot && since > 2 && (k != null && k.tKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { Again(false); return; }
         }
         if (pad.lockOn) hero.locked = !hero.locked && !mason.Ending; hero.pad = state == State.Lost ? new Pad() : pad; hero.Tick(dt); mason.Tick(dt); rig.Tick(pad, dt);

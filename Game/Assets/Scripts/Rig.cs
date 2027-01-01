@@ -4,7 +4,7 @@ using UnityEngine;
 public class Rig : MonoBehaviour
 {
     public Camera cam; [HideInInspector] public Hero hero; [HideInInspector] public Mason foe;
-    public float yaw, pitch = 10, distance = 4.3f; float shake, punch, dist = 4.3f; bool released; Vector3 pivot; bool ready;
+    public float yaw, pitch = 10, distance = 4.3f; float shake, punch, dist = 4.3f; float side = 1, lost; bool released, sided; Vector3 pivot; bool ready;
     public static float ShakeScale = 1;
     public void Shake(float a) => shake = Mathf.Max(shake, a);
     public void Punch(float a) => punch = a;
@@ -14,7 +14,7 @@ public class Rig : MonoBehaviour
     {
         var want = hero.Pos + Vector3.up * 1.42f; if (!ready) { pivot = want; ready = true; }
         pivot = new Vector3(Mathf.Lerp(pivot.x, want.x, 1 - Mathf.Exp(-13 * dt)), Mathf.Lerp(pivot.y, want.y, 1 - Mathf.Exp(-7 * dt)), Mathf.Lerp(pivot.z, want.z, 1 - Mathf.Exp(-13 * dt)));
-        float aim = distance;
+        float aim = distance; if (!hero.Unbolting && !foe.Ending) sided = false; else if (!sided) { sided = true; side = Roomier(); }
         if (hero.locked && !hero.Unbolting && !foe.Ending)
         {
             var to = foe.Pos - pivot; to.y = 0; float d = to.magnitude; float ty = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
@@ -23,18 +23,25 @@ public class Rig : MonoBehaviour
         if (hero.Unbolting && hero.t < 1.75f)
         {
             // Swing round to the side so the pull is in plain view
-            var to = foe.Pos - hero.Pos; yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + 52, 1 - Mathf.Exp(-9 * dt)); pitch = Mathf.Lerp(pitch, 7, 1 - Mathf.Exp(-6 * dt)); aim = 4.4f;
+            var to = foe.Pos - hero.Pos; yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + 52 * side, 1 - Mathf.Exp(-9 * dt)); pitch = Mathf.Lerp(pitch, 7, 1 - Mathf.Exp(-6 * dt)); aim = 4.4f;
         }
         else if (foe.Ending && !released)
         {
             // Hold both the hero and the fallen robot in frame until the player takes the camera back
-            var to = foe.Pos - hero.Pos; yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + 40, 1 - Mathf.Exp(-2.5f * dt)); pitch = Mathf.Lerp(pitch, 15, 1 - Mathf.Exp(-3 * dt)); aim = 6.2f; released = foe.Gone && (pad.look.sqrMagnitude > .01f || pad.move.sqrMagnitude > .1f);
+            var to = foe.Pos - hero.Pos; yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + 40 * side, 1 - Mathf.Exp(-2.5f * dt)); pitch = Mathf.Lerp(pitch, 15, 1 - Mathf.Exp(-3 * dt)); aim = 6.2f; released = foe.Gone && (pad.look.sqrMagnitude > .01f || pad.move.sqrMagnitude > .1f);
         }
         else if (foe.Ending) { yaw += pad.look.x; pitch = Mathf.Clamp(pitch - pad.look.y, -32, 62); aim = 5.6f; }
         else if (!hero.locked) { yaw += pad.look.x; pitch = Mathf.Clamp(pitch - pad.look.y, -32, 62); }
-        var rot = Quaternion.Euler(pitch, yaw, 0); Vector3 shoulder = pivot + rot * new Vector3(hero.locked ? .55f : .35f, .25f, 0), back = rot * Vector3.back;
-        dist = Mathf.Lerp(dist, aim, 1 - Mathf.Exp(-5 * dt));      // walls between the camera and the hero are cut away by the paint shader
+        var rot = Quaternion.Euler(pitch + lost * 3.2f, yaw, 0); Vector3 shoulder = pivot + Vector3.up * (lost * .16f) + rot * new Vector3(hero.locked ? .55f : .35f, .25f, 0), back = rot * Vector3.back;
+        // The camera stays inside the walls. What it loses in distance it gets back as a wider, slightly higher view
+        dist = Mathf.Lerp(dist, aim, 1 - Mathf.Exp(-5 * dt)); float room = Room(shoulder, back); dist = Mathf.Max(.6f, Mathf.Min(dist, room)); lost = Mathf.Lerp(lost, Mathf.Clamp(aim - room, 0, 3), 1 - Mathf.Exp(-5 * dt));
         shake = Mathf.Max(0, shake - dt * (1.6f + shake * 2)); punch = Mathf.Lerp(punch, 0, 1 - Mathf.Exp(-6 * dt)); float s = shake * shake * 1.3f * ShakeScale, q = Time.time * 27;
-        var eye = shoulder + back * dist; eye.y = Mathf.Max(eye.y, .35f); transform.SetPositionAndRotation(eye, rot * Quaternion.Euler((Mathf.PerlinNoise(q, 0) - .5f) * s * 9, (Mathf.PerlinNoise(0, q) - .5f) * s * 9, (Mathf.PerlinNoise(q, q) - .5f) * s * 6)); cam.fieldOfView = 58 - punch; var h0 = hero.Pos + Vector3.up * .95f; Shader.SetGlobalVector("_HeroAt", new Vector4(h0.x, h0.y, h0.z, 1));
+        var eye = shoulder + back * dist; eye.y = Mathf.Max(eye.y, .35f); transform.SetPositionAndRotation(eye, rot * Quaternion.Euler((Mathf.PerlinNoise(q, 0) - .5f) * s * 9, (Mathf.PerlinNoise(0, q) - .5f) * s * 9, (Mathf.PerlinNoise(q, q) - .5f) * s * 6)); cam.fieldOfView = 58 + lost * 4 - punch; var h0 = hero.Pos + Vector3.up * .95f; Shader.SetGlobalVector("_HeroAt", new Vector4(h0.x, h0.y, h0.z, 1));
     }
+
+    const float Inside = 11.35f;
+    /// How far the camera can go from a point before it meets the wall.
+    static float Room(Vector3 p, Vector3 dir) { float a = dir.x * dir.x + dir.z * dir.z, b = p.x * dir.x + p.z * dir.z, c = p.x * p.x + p.z * p.z - Inside * Inside; return a < .0001f ? 99 : c > 0 ? .6f : (-b + Mathf.Sqrt(b * b - a * c)) / a; }
+    /// The side of the two fighters with more space for a side view.
+    float Roomier() { var to = foe.Pos - hero.Pos; to.y = 0; var back = -to.normalized; return Room(hero.Pos, Quaternion.Euler(0, 46, 0) * back) >= Room(hero.Pos, Quaternion.Euler(0, -46, 0) * back) ? 1 : -1; }
 }
