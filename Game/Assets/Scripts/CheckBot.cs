@@ -13,7 +13,7 @@ public partial class Bot
     /// True while the ordinary fight code should press the buttons.
     bool Check(float dt, out Pad p)
     {
-        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : Photos(); scene++; }
+        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : part == 10 ? Trap() : Photos(); scene++; }
         if ((limit += Time.deltaTime) > 400) { Is(false, $"part {part} scene {scene} came to an end", $"state {g.state}, hero at {g.hero.Pos}"); Close(); return false; }
         fighting = false; if (!script.MoveNext()) { Close(); return false; } p = script.Current; return fighting && g.state == Game.State.Play;
     }
@@ -159,6 +159,22 @@ public partial class Bot
                 Is(shut == 0, $"{name} {how}: no wall between head and camera", $"{shut} of {looks} looks, hero at {g.hero.Pos}{(first == "" ? "" : ", first " + first)}"); Is(leap <= .5f, $"{name} {how}: no jump", $"largest {leap:0.00} m in a frame at yaw {leapYaw % 360:0}, pitch {leapPitch}, from {leapFrom:0.00} to {leapTo:0.00} m away, {leaps} over 0.5 m"); log.AppendLine($"     nearest {near:0.00} m from the head, at yaw {nearYaw % 360:0}, pitch {nearPitch}; {clip} looks with a wall inside the near plane's reach");
                 g.hero.Place(at, face); g.rig.yaw = nearYaw; g.rig.pitch = nearPitch; for (int i = 0; i < 40; i++) yield return Lean(how, n, 0); Shoot($"wall_{name}_{how}_near");
             }
+        }
+    }
+    /// Puts the hero where the test walk got stuck in the arcade and walks off in every direction, to see whether a player could get out.
+    IEnumerator<Pad> Trap()
+    {
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; foreach (var x in g.robots) x.gameObject.SetActive(false);
+        for (int i = 24; i < 36 && g.squareFrom + i < g.route.Length + 99; i++) if (i < g.route.Length) log.AppendLine($"     route {i}: {g.route[i]}");
+        foreach (var at in new[] { new Vector3(22.25f, 3.35f, 58.04f), new Vector3(18.41f, 3.35f, 60.65f), new Vector3(18.40f, 3.35f, 57.99f) })
+        {
+            int free = 0; foreach (var c in Physics.OverlapCapsule(at + Vector3.up * .4f, at + Vector3.up * 1.4f, .55f, 1 << 6)) log.AppendLine($"     beside {at}: {c.name} at {c.bounds.center}, size {c.bounds.size}, turned {c.transform.eulerAngles.y:0}");
+            for (int a = 0; a < 360; a += 15)
+            {
+                g.hero.Place(at, a); g.rig.yaw = a; g.rig.pitch = 10; g.rig.Snap(); yield return new Pad(); var from = g.hero.Pos; for (float t = 0; t < 1.2f; t += Time.deltaTime) yield return new Pad { move = Vector2.up };
+                var d = g.hero.Pos - from; d.y = 0; if (d.magnitude > 1) free++; log.AppendLine($"     {at} towards {a}: {d.magnitude:0.00} m, to {g.hero.Pos}");
+            }
+            Is(free >= 6, $"a way out of {at}", $"{free} of 24 directions lead more than 1 m away");
         }
     }
     Vector3 Head => g.hero.Pos + Vector3.up * 1.55f;
