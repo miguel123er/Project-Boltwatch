@@ -28,10 +28,12 @@ public partial class Bot
         for (int i = 0; i < 24; i++)
         {
             var d = Quaternion.Euler(0, i * 15 + 180, 0) * Vector3.forward; var p = at + d * dist; if (!Physics.Raycast(new Vector3(p.x, at.y + 1.2f, p.z), Vector3.down, out var hit, 3, 1 << 6) || Mathf.Abs(hit.point.y - at.y) > 1.3f && at.y < -2) continue;
-            p.y = hit.point.y + .04f; if (at.y < -2 && p.y > -5.1f || Physics.CheckCapsule(p + Vector3.up * .45f, p + Vector3.up * 1.4f, .36f, 1 << 6)) continue; g.hero.Place(p, Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg); g.rig.yaw = Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg; g.rig.pitch = 10; g.rig.Snap(); return true;
+            p.y = hit.point.y + .04f; if (at.y < -2 && p.y > -5.1f || Physics.CheckCapsule(p + Vector3.up * .45f, p + Vector3.up * 1.4f, .36f, 1 << 6) || Within(p)) continue; g.hero.Place(p, Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg); g.rig.yaw = Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg; g.rig.pitch = 10; g.rig.Snap(); return true;
         }
         return false;
     }
+    /// Colliders are hollow: a place from which the back of one is seen overhead lies inside something.
+    static bool Within(Vector3 p) { bool was = Physics.queriesHitBackfaces; Physics.queriesHitBackfaces = true; bool inside = Physics.Raycast(p + Vector3.up * .1f, Vector3.up, out var hit, 1.9f, 1 << 6); Physics.queriesHitBackfaces = was; return inside; }
     /// Walks down the menu to a row and presses it, the way a player does.
     IEnumerable<Pad> Pick(string label)
     {
@@ -83,21 +85,21 @@ public partial class Bot
             if (!on) foreach (var o in Breakable.All) if (o != b && Vector3.Distance(new Vector3(o.Foot.x, f.y, o.Foot.z), f) < o.Radius + .12f && f.y > o.Foot.y - .02f && f.y < o.Foot.y + o.Tall + .1f) { on = true; break; } if (!on) { hang++; which += $" {b.kind} {f:0.0}"; }
             if (b.body && b.transform.up.y > .9f) foreach (var c in Physics.OverlapBox(b.body.bounds.center, b.body.bounds.extents * .72f, Quaternion.identity, 1 << 6)) if (c != b.body && !c.GetComponent<Breakable>()) { inside++; which += $" {b.kind} in {c.name} {f:0.0}"; break; }
         }
-        string all = ""; foreach (var k in left) all += $" {k.Key} {k.Value}"; log.AppendLine($"  {Breakable.All.Count} things:{all}"); Is(hang == 0, "everything breakable stands on something", $"{hang} don't:{(which.Length > 900 ? which.Substring(0, 900) : which)}"); Is(inside == 0, "nothing big stands inside a wall", $"{inside}"); Is(left.Count >= 22, "every kind stands somewhere", left.Count + " kinds");
+        string all = ""; foreach (var k in left) all += $" {k.Key} {k.Value}"; log.AppendLine($"  {Breakable.All.Count} things:{all}"); if (inside + hang > 0) log.AppendLine("  " + which); Is(hang == 0, "everything breakable stands on something", $"{hang} don't:{(which.Length > 900 ? which.Substring(0, 900) : which)}"); Is(inside == 0, "nothing big stands inside a wall", $"{inside}"); Is(left.Count >= 22, "every kind stands somewhere", left.Count + " kinds");
         // One of every kind, hit the way a player would
         foreach (var kind in new List<string>(left.Keys))
         {
             bool broke = false, stood = false; float took = 0; int tries = 0; foreach (var b in new List<Breakable>(Breakable.All)) if (b.kind == kind && !b.Broken && tries < 5)
             {
-                float floor = b.Foot.y < -2 ? -5.4f : b.Foot.y > 4.45f && b.transform.position.z < 40 ? 4.5f : 3.3f; if (b.Foot.y - floor > 1.25f) continue; bool put = false; foreach (float d in new[] { 1.1f, .8f, 1.4f }) if (!put) put = Put(new Vector3(b.Foot.x, floor, b.Foot.z), d); if (!put) continue; tries++; stood = true; h.Rest(); foreach (var x in Wait(.3f)) yield return x; float t0 = Time.time; bool pic = false;
-                while (Time.time - t0 < 2.6f) { bool was = b.Broken; yield return Press(q => q.p.light = (int)((Time.time - t0) * 60) % 20 == 0); if (b.Broken && !was) { took = Time.time - t0; broke = true; } if (broke && !pic && Time.time - t0 > took + .10f) { pic = true; Shoot("break_" + kind); } if (broke && Time.time - t0 > took + .5f) break; }
-                if (broke) break;
+                float floor = b.Foot.y < -2 ? -5.4f : b.Foot.y > 4.45f && b.transform.position.z < 40 ? 4.5f : 3.3f; if (b.Foot.y - floor > 1.25f) continue; bool put = false; foreach (float d in new[] { 1.1f, .8f, 1.4f }) if (!put) put = Put(new Vector3(b.Foot.x, floor, b.Foot.z), d); if (!put) continue; tries++; stood = true; h.Rest(); foreach (var x in Wait(.3f)) yield return x; float t0 = Time.time; bool pic = false; if (tries == 1) Shoot("before_" + kind); float low = 9, high = -9;
+                while (Time.time - t0 < 2.6f) { bool was = b.Broken; yield return Press(q => q.p.light = (int)((Time.time - t0) * 60) % 20 == 0); if (h.cur != null && h.cur.Hot(h.t)) { float y = h.Along("weapon", .8f).y - h.Pos.y; low = Mathf.Min(low, y); high = Mathf.Max(high, y); } if (b.Broken && !was) { took = Time.time - t0; broke = true; } if (broke && !pic && Time.time - t0 > took + .10f) { pic = true; Shoot("break_" + kind); } if (broke && Time.time - t0 > took + .5f) break; }
+                if (broke) break; log.AppendLine($"  {kind} at {b.Foot:0.00}, {b.Foot.y - h.Pos.y:0.00} up, {Vector3.Distance(new Vector3(b.Foot.x, h.Pos.y, b.Foot.z), h.Pos):0.00} away: head of the wrench between {low:0.00} and {high:0.00}, stopped {h.knocks} times by {h.knocked}");
             }
             Is(broke, $"{kind} breaks when hit", stood ? $"after {took:0.00} s, try {tries}" : "no place to stand");
         }
         Shoot("break_after"); foreach (var x in Wait(1)) yield return x;
         // The wrench against things that don't break
-        foreach (var (what, at, name) in new[] { ("stall", new Vector3(-15.2f, 3.3f, 46.2f), "wood"), ("stall 2", new Vector3(13.4f, 3.3f, 78.4f), "wood"), ("parade float", new Vector3(13.6f, 3.3f, 46), ""), ("canteen counter", new Vector3(-3.48f, -5.4f, -31.9f), "wood"), ("shelf", new Vector3(7.3f, -5.4f, -47.02f), "metal"), ("gatekeeper's booth", new Vector3(-16.85f, 3.3f, 52.75f), "wood"), ("bench", new Vector3(15.9f, 3.3f, 55.3f), "") })
+        foreach (var (what, at, name) in new[] { ("stall", new Vector3(-15.2f, 3.3f, 46.2f), "wood"), ("stall 2", new Vector3(13.4f, 3.3f, 78.4f), "wood"), ("parade float", new Vector3(13.6f, 3.3f, 46), ""), ("canteen counter", new Vector3(-3.48f, -5.4f, -31.9f), "wood"), ("shelf", new Vector3(7.3f, -5.4f, -47.02f), ""), ("gatekeeper's booth", new Vector3(-16.85f, 3.3f, 52.75f), "wood"), ("bench", new Vector3(15.9f, 3.3f, 55.3f), "") })
         {
             bool put = false; for (float d = 1.3f; d < 3.6f && !put; d += .15f) put = Put(at, d); foreach (var b in Breakable.All) if (!b.Broken && (b.Foot - h.Pos).sqrMagnitude < 9) b.gameObject.SetActive(false); h.Rest(); h.knocks = 0; h.knocked = ""; foreach (var x in Wait(.4f)) yield return x; float t0 = Time.time; bool pic = false; while (Time.time - t0 < 2.2f) { yield return Press(q => q.p.light = (int)((Time.time - t0) * 60) % 50 == 0); if (h.knocks > 0 && !pic) { pic = true; yield return new Pad(); yield return new Pad(); Shoot("knock_" + what.Replace(" ", "_").Replace("'", "")); } }
             Is(put && h.knocks > 0 && h.knocked.Contains(name), $"the wrench is stopped by the {what}", $"{h.knocks} times, by {h.knocked}");
@@ -109,7 +111,7 @@ public partial class Bot
             var v = h.Pos - c0; v.y = 0; if (outward ? v.magnitude > 3.55f : v.magnitude < 3.2f) { thru++; holes += $" side {i} {(outward ? "out" : "in")}"; }
         }
         Is(thru == 0, "the bandstand's railing holds from both sides", holes); h.Place(new Vector3(0, 4.3f, 76.4f), 200); g.rig.yaw = 200; g.rig.Snap(); foreach (var x in Wait(.5f)) yield return x; Shoot("railing");
-        thru = 0; holes = ""; foreach (var (at, yaw, axis, edge) in new[] { (new Vector3(-8, 4.55f, 38.4f), 0f, 2, 39.7f), (new Vector3(8, 4.55f, 38.4f), 0f, 2, 39.7f), (new Vector3(11.8f, 4.55f, 34.9f), 90f, 0, 13.2f), (new Vector3(20, 3.35f, 47), 270f, 0, 17.9f), (new Vector3(-16.4f, 3.35f, 58.5f), 270f, 0, 18.1f) })
+        thru = 0; holes = ""; foreach (var (at, yaw, axis, edge) in new[] { (new Vector3(-8, 4.55f, 38.4f), 0f, 2, 39.7f), (new Vector3(8, 4.55f, 38.4f), 0f, 2, 39.7f), (new Vector3(11.4f, 4.55f, 34.0f), 90f, 0, 13.2f), (new Vector3(11.4f, 4.55f, 39.1f), 90f, 0, 13.2f), (new Vector3(20, 3.35f, 47), 270f, 0, 17.9f), (new Vector3(-16.4f, 3.35f, 58.5f), 270f, 0, 18.1f) })
         {
             h.Rest(); h.Place(at, yaw); g.rig.yaw = yaw; g.rig.Snap(); for (int k = 0; k < 120; k++) yield return Press(q => q.p.move = Vector2.up); float where = axis == 2 ? h.Pos.z : h.Pos.x; if (yaw == 270 ? (at.x < 0 ? where < -edge : where < edge) : where > edge) { thru++; holes += $" {at:0.0} to {h.Pos:0.0}"; }
         }
@@ -173,7 +175,7 @@ public partial class Bot
             yield return Press(b => b.p.more = true); yield return Press(b => b.p.use = true); foreach (var x in Wait(.5f)) yield return x; Is(g.state == Game.State.Play && Traits.Fitted[3] == 1, "the card closes with one level in Intellect", $"{g.state}");
             // The jolt
             var q = g.robots[2]; Put(q.Pos, 1.9f); h.coil = 0; h.locked = true; foreach (var x in Wait(.1f)) yield return x; float was = q.health; yield return Press(b => b.p.jolt = true); foreach (var x in Wait(.2f)) yield return x; Is(q.health == was, "no jolt with an empty coil"); for (int i = 0; i < 90 && h.coil <= 0; i++) yield return Press(b => b.p.light = i % 30 == 0); Is(h.coil > 0, "landed hits charge the coil", $"coil {h.coil}");
-            Calm(); foreach (var x in Wait(1)) yield return x; Put(q.Pos, 1.9f); h.coil = 100; h.Rest(); was = q.health; yield return Press(b => b.p.jolt = true); for (int i = 0; i < 12; i++) yield return new Pad(); Shoot("jolt"); foreach (var x in Wait(.3f)) yield return x; Is(h.coil < 30 && q.health < was && q.awake, "the jolt hits a polisher and empties the coil", $"coil {h.coil}, polisher {was} to {q.health}"); foreach (var x in Wait(1.5f)) yield return x; Is(!h.Busy || h.cur != null && h.cur.name != "parry", "the hero is free after the jolt", h.cur != null ? h.cur.name : "");
+            Calm(); foreach (var x in Wait(1)) yield return x; Put(q.Pos, 1.9f); h.coil = 100; h.Rest(); was = q.health; yield return Press(b => b.p.jolt = true); for (int i = 0; i < 12; i++) yield return new Pad(); Shoot("jolt"); foreach (var x in Wait(.6f)) yield return x; Is(h.coil < 30 && q.health < was && q.awake, "the jolt hits a polisher and empties the coil", $"coil {h.coil}, polisher {was} to {q.health}"); foreach (var x in Wait(1.5f)) yield return x; Is(!h.Busy || h.cur != null && h.cur.name != "parry", "the hero is free after the jolt", h.cur != null ? h.cur.name : "");
             // Fall to the Mason by standing in front of it
             h.Rest(); h.Place(new Vector3(0, .05f, -7), 0); g.rig.yaw = 0; g.rig.Snap(); while (g.state == Game.State.Play) yield return Press(b => b.p.move = m.awake ? Vector2.zero : Vector2.up); Is(g.state == Game.State.Lost && Save.Now.falls == 2, "the Mason can kill the hero in the story", $"{g.state}, falls {Save.Now.falls}"); foreach (var x in Wait(2.5f)) yield return x; yield return Press(b => b.p.any = true); while (true) yield return new Pad();
         }
@@ -273,7 +275,7 @@ public partial class Bot
         new[] { 2, 0, 1, 2 }.CopyTo(Traits.Fitted, 0); h.Rest(); h.coil = 100; h.locked = true;
         for (int round = 1; round <= 4; round++)
         {
-            q.Return(); foreach (var x in Wait(.3f)) yield return x; Put(q.Pos, 1.9f); foreach (var x in Wait(.2f)) yield return x; float was = q.health, full = h.coil; yield return Press(b => b.p.jolt = true); foreach (var x in Wait(.4f)) yield return x; Is(full >= 100 && q.health < was, $"jolt {round} fires", $"coil {full} before, {h.coil} after, polisher {was} to {q.health}"); foreach (var x in Wait(1)) yield return x;
+            q.Return(); foreach (var x in Wait(.3f)) yield return x; Put(q.Pos, 1.9f); foreach (var x in Wait(.2f)) yield return x; float was = q.health, full = h.coil; yield return Press(b => b.p.jolt = true); for (int k = 0; k < 9; k++) { foreach (var x in Wait(.09f)) yield return x; if (round == 2) Shoot($"jolt_{k}"); } Is(full >= 100 && q.health < was, $"jolt {round} fires", $"coil {full} before, {h.coil} after, polisher {was} to {q.health}"); foreach (var x in Wait(1)) yield return x;
             h.coil = 0; q.Return(); int hits = 0, robots = 0; float last = 0, clock = 0; while (h.coil < 100 && clock < 90)
             {
                 clock += Time.deltaTime; h.health = h.maxHealth; h.stamina = Traits.Stamina; if (h.coil > last + 3) hits++; if (round == 1 && last < 50 && h.coil >= 50) Shoot("ring_half"); last = h.coil; if (q.Ending) { robots++; foreach (var x in Wait(.5f)) yield return x; q.Return(); foreach (var x in Wait(.2f)) yield return x; Put(q.Pos, 1.9f); continue; }

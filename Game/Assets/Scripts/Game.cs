@@ -100,7 +100,7 @@ public class Game : MonoBehaviour
             if (story ? !hero.Dead : !mason.Gone && mason.awake && !hero.Dead) time += dt; hud.Veil(Mathf.Clamp01(1 - since * 1.4f) * (tries > 1 ? 1 : .55f)); hud.Card("", "", 0);
             if (hero.Dead) { state = State.Lost; since = 0; Stats.End("lost"); if (story) { Save.Now.falls++; int fell = Save.Now.bolts; Save.Now.Drop(hero.Pos); coming = 0; if (fell > 0) { Sound.At("bolts", hero.Pos, .7f); Props.Bolts(hero.Pos + Vector3.up * .8f, fell, null, null); } Stats.Journey("fell to " + (mason.awake ? "mason" : by), this); Save.Now.seconds += time; Save.Write(); } Sound.Mood("quiet"); Sound.At("lost", hero.Pos, .7f); if (bot) bot.Note("lost"); }
         }
-        else if (state == State.Lost) { reading = null; pad.move = Vector2.zero; float a = Mathf.Clamp01((since - 1.6f) / 1.2f); hud.Veil(a * .8f); hud.Card("You fell", $"{(story && Save.Now.pile > 0 ? $"{Save.Now.pile} bolts lie where you fell. Fall again on the way, and only half of them are left.\n\n" : "")}{(story && !mason.awake ? LabTips[Save.Now.falls % LabTips.Length] : Tips[(tries - 1) % Tips.Length])}\n\n{K("Space", "A")}  Try again", a); if (since > 1.8f && (pad.any || pad.roll)) { Again(true); return; } }
+        else if (state == State.Lost) { reading = null; pad.move = Vector2.zero; float a = Mathf.Clamp01((since - 1.6f) / 1.2f); hud.Veil(a * .8f); hud.Card("You fell", $"{(story && Save.Now.pile > 0 ? $"{Save.Now.pile} bolts lie where you fell. Fall again on the way, and only half of them are left.\n\n" : "")}{(story && !mason.awake ? LabTip : Tips[(tries - 1) % Tips.Length])}\n\n{K("Space", "A")}  Try again", a); if (since > 1.8f && (pad.any || pad.roll)) { Again(true); return; } }
         else if (state == State.Clock)
         {
             hud.Veil(Mathf.Min(.55f, since * 3)); if (pad.up) pick = (pick + Traits.Count - 1) % Traits.Count; if (pad.down) pick = (pick + 1) % Traits.Count; if (pad.up || pad.down) Sound.At("step", hero.Pos, .25f, 1.6f); if (pad.more) Fit(pick, 1); if (pad.less) Fit(pick, -1);
@@ -113,7 +113,7 @@ public class Game : MonoBehaviour
         }
         world.gateOpen = mason.Gone; if (mason.Gone) gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 6.1f, dt * .7f);
         Target(); if (story && state == State.Play) { Around(pad, dt); Tell(dt); } streakT -= dt; hud.Bolts(story && (state == State.Play || state == State.Won), Save.Now.bolts - coming, dt);
-        if (pad.lockOn) hero.locked = !hero.locked && CanLock; hero.pad = state == State.Lost || state == State.Clock ? new Pad() : pad; hero.Tick(dt); bool still = state == State.Clock; /* nobody moves while the card is in the clock */ if (!still && (!story || hero.Pos.z > -38)) mason.Tick(dt); if (story && !still) foreach (var p in robots) if (p.isActiveAndEnabled) p.Tick(dt); if (state == State.Title) Scenery(dt); else { rig.Tick(pad, dt); world.Tick(hero.Pos, dt); } if (story) { World.Ground(hero, robots); hero.Wet = world.now.name == "Hall" && hero.Pos.y < -.12f; hud.Small(rig.cam, robots, state == State.Play); } else { hero.Wet = hero.Pos.y < -.12f; }
+        if (pad.lockOn) hero.locked = !hero.locked && CanLock; hero.pad = state == State.Lost || state == State.Clock ? new Pad() : pad; hero.Tick(dt); bool still = state == State.Clock; /* nobody moves while the card is in the clock */ if (!still && (!story || hero.Pos.z > -38)) mason.Tick(dt); if (story && !still) foreach (var p in robots) if (p.isActiveAndEnabled) p.Tick(dt); if (state == State.Title) Scenery(dt); else { Return(); rig.Tick(pad, dt); world.Tick(hero.Pos, dt); } if (story) { World.Ground(hero, robots); hero.Wet = world.now.name == "Hall" && hero.Pos.y < -.12f; hud.Small(rig.cam, robots, state == State.Play); } else { hero.Wet = hero.Pos.y < -.12f; }
         entrance.position = Vector3.MoveTowards(entrance.position, doorShut + Vector3.up * (door ? 6.1f : 0), dt * (door ? 2.4f : 9)); hud.Note(reading ? reading.title : "", reading ? reading.text : "", dt); if (state == State.Play) { Stats.Tick(pad, dt, Time.unscaledDeltaTime); if (story) Stats.Room(world.now.name, Time.unscaledDeltaTime, this); }
         hud.Tick(hero, mason, mason.awake && !mason.Gone, state == State.Play, Line(dt), dt, toastT > 0 && Threat && !mason.awake);
     }
@@ -130,6 +130,8 @@ public class Game : MonoBehaviour
         if (!mason.awake || mason.Gone && world.now.name != "Hall") Sound.Mood(world.now.name == "Canteen" || world.Outside ? "quiet" : world.now.name == "Hall" ? "dread" : "lab");
     }
 
+    /// Only about robots the player has met.
+    static string LabTip { get { for (int i = 0; i < LabTips.Length; i++) { var s = LabTips[(Save.Now.falls + i) % LabTips.Length]; if (s.ToLower().Contains("drummer") && !Save.Now.Has("first drummer") || s.ToLower().Contains("courier") && !Save.Now.Has("first courier")) continue; return s; } return LabTips[LabTips.Length - 1]; } }
     static readonly string[] LabTips = { "A drummer's barrel is hard in front. Hit the skins at its sides.", "Roll through a drummer's wave, or block it at the last moment.", "While a drummer plays, two others attack at once. Take it out first.", "Couriers can't aim while you hit them. Get close.", "A courier runs empty after four shots.", "The polishers take turns. Watch the one that raises its disc.", "Hit a polisher until it buckles, then pull its bolt.", "When a polisher spins up, step aside. You can't block that one.", "A polisher that hasn't seen you takes the first hit badly.", "A courier hits whoever stands in its way. Keep another robot between you and it.", "Pulling a robot's bolt pays two and a half times as much as breaking it." };
     static readonly string[] Tips =
     {
@@ -172,7 +174,15 @@ public class Game : MonoBehaviour
     void Mouse(bool free) { if (bot) { Cursor.lockState = CursorLockMode.None; return; } Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
 
     /// Behind the title: the city, as the hero has never seen it.
-    void Scenery(float dt) { int i = System.Array.IndexOf(viewNames, "sq_title"); if (i < 0) i = 0; if (!lab.activeSelf) lab.SetActive(true); rig.Drift(viewFrom[i], viewTo[i], since); world.Tick(viewFrom[i] - Vector3.up, dt); }
+    System.Collections.Generic.List<Renderer> aside;
+    void Scenery(float dt)
+    {
+        int i = System.Array.IndexOf(viewNames, "sq_title"); if (i < 0) i = 0; if (!lab.activeSelf) lab.SetActive(true);
+        // Nobody sweeps right in front of the lens
+        if (aside == null) { aside = new System.Collections.Generic.List<Renderer>(); foreach (var p in robots) if (Vector3.Distance(p.Pos, viewFrom[i]) < 9) foreach (var r in p.GetComponentsInChildren<Renderer>(true)) if (r.enabled) { r.enabled = false; aside.Add(r); } }
+        rig.Drift(viewFrom[i], viewTo[i], since); world.Tick(viewFrom[i] - Vector3.up, dt);
+    }
+    void Return() { if (aside == null) return; foreach (var r in aside) if (r) r.enabled = true; aside = null; }
 
     // ---- the first minute: three lines while the player already walks
     float opening = -1; static readonly string[] Opening = { "Boltwatch, 2069. The lab under City Hall.", "Twenty-four years of borrowed light, old books and stories about the sky.", "Tonight someone goes up to look for it." };

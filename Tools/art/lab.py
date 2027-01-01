@@ -306,7 +306,7 @@ def rack(at, yaw, state=0, grow=1.0):
 
 def toppled(at, yaw):
     """One of them, pulled over: the soil has run out and grown on."""
-    b0 = len(H.parts); g0 = len(growing); c0 = len(cols); k0 = len(info['props']); rack((0, 0, 0), 0, 0, .0); o = join(H.parts[b0:], 'fallen'); del H.parts[b0:]; keep(place(o, np.array(at, float) + Ua * .34, yaw, 90)); [bpy.data.objects.remove(c) for c in cols[c0:]]; del cols[c0:]; G = turn(at, yaw); col((1.7, 2.5, .8), G(0, 1.25, .4), yaw)
+    b0 = len(H.parts); g0 = len(growing); c0 = len(cols); k0 = len(info['props']); rack((0, 0, 0), 0, 0, .0); kinds = [q['kind'] for q in info['props'][k0:]]; fallen = [o for o in bpy.data.objects if o.name.startswith('PROP_')][-len(kinds):] if kinds else []; [bpy.data.objects.remove(o) for o in fallen]; del info['props'][k0:]; o = join(H.parts[b0:], 'fallen'); del H.parts[b0:]; keep(place(o, np.array(at, float) + Ua * .34, yaw, 90)); [bpy.data.objects.remove(c) for c in cols[c0:]]; del cols[c0:]; G = turn(at, yaw); col((1.7, 2.5, .8), G(0, 1.25, .4), yaw)
     for x, y, r in ((-.9, 1.5, .34), (.95, .8, .30), (.8, 2.2, .26)): moss_pad(G(x, y, .02), r, 4, .4)
     for x, y, s in ((-1.05, 1.4, .7), (1.1, .9, .6), (.3, 2.75, .55), (0, 1.3, 1.2)): fern_at(G(x, y, .02 if s < 1 else .35), s, rng)
 
