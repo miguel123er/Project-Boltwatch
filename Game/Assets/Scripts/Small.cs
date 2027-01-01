@@ -55,10 +55,10 @@ public abstract class Small : Foe
                 if (t >= cur.length) { t -= cur.length; prevT = t - .001f; }
                 // Its rounds: a slow loop over the same few stones
                 round += dt * .32f; var spot = post + new Vector3(Mathf.Sin(round) * 1.1f, 0, Mathf.Sin(round * 2) * .6f); var way = Flat(spot - Pos); if (way.magnitude > .05f) { Turn(way, 60 * dt); planar = Vector3.ClampMagnitude(way, 1) * .7f; }
-                if (!hero.Dead && level && Sees(dist, ang)) Wake(); break;
+                if (!hero.Dead && level && !Haven && Sees(dist, ang)) Wake(); break;
             case Mind.Notice: Turn(to, 260 * dt); if (Crossed(.20f)) { Sound.At("horn", Pos, .35f, 2.1f); glowTo = 2.4f; } if (t >= cur.Free) Stalk(.2f + Random.value * .5f); break;
             case Mind.Stalk: planar = Lost(dist, level, dt, out bool back) ? Home(dt) : back ? Vector3.zero : Prowl(to, dist, ang, level, dt); break;
-            case Mind.Attack: Fight(to, dist, dt); break;
+            case Mind.Attack: if (cur.Hot(t)) Breakable.Burst(Pos + transform.forward * .9f + Vector3.up * .7f, .75f, 2.8f); Fight(to, dist, dt); break;
             case Mind.Flinch: if (t >= cur.Free) Stalk(.25f); break;
             case Mind.Stagger: if (Crossed(.42f)) { Sound.At("kneel", Pos, .7f, 1.4f); FX.Puff(Pos, FX.Dust, 10, 1.4f); } if (t >= cur.length) { mind = Mind.Kneel; Do("kneel", .12f); } break;
             case Mind.Kneel: if (t >= cur.length) { t -= cur.length; prevT = t - .001f; } kneelT -= dt; if (kneelT <= 0) { strain = 0; mind = Mind.Back; Do("recover", .1f); Sound.At("servo", Pos, .5f, 1.6f); } break;
@@ -73,6 +73,8 @@ public abstract class Small : Foe
     }
     protected virtual void Done(float dt) { }
 
+    /// The rooms with a punch clock are quiet: nobody at work takes notice of who is in there.
+    public static bool Haven;
     bool Sees(float dist, float ang)
     {
         var s = Sight; if (dist > s.far || dist > s.close && Mathf.Abs(ang) > s.wide && !(hero.Sprinting && dist < 5)) return false; return !Physics.Linecast(Pos + Vector3.up * 1.3f, hero.Pos + Vector3.up * 1.3f, 1 << 6);
@@ -128,6 +130,12 @@ public abstract class Small : Foe
         if (health <= 0) { Fall("fall"); return; } if (Check() || Loose) return;
         // A light tap doesn't stop an attack that is already coming; a heavy one does
         if (heavy || mind != Mind.Attack || Early) Flinch();
+    }
+    /// Somebody else's canister. Nobody in its way is spared, asleep or not.
+    public void Mailed(Vector3 at, Vector3 way, bool byHero)
+    {
+        if (Ending) return; if (mind == Mind.Work) Wake(); Happened?.Invoke(byHero ? "canister sent on" : "canister from a friend"); Sound.At("hit_heavy", at, .8f, 1.25f); FX.Sparks(at, 16); FX.Chips(at, 5); rig.Shake(.12f); health -= 20 * (byHero ? Traits.Damage : 1); Blink(new Color(.18f, .19f, .18f)); push = Flat(way).normalized * 3;
+        if (health <= 0) { Fall("fall"); return; } if (Loose) return; strain += 45; strainRest = 3; if (!Check()) Flinch();
     }
     /// Early enough in an attack that even a light hit breaks it off.
     protected abstract bool Early { get; }

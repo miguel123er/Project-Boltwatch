@@ -194,17 +194,18 @@ def way():
     n = 25; rise, go = T / n, .32; y0 = WY1 - n * go; w = 2.1; lev = lambda y: T * min(max((y - y0) / (n * go), 0), 1)
     ground(-w, w, 16.5, y0 + .05, -.02); col((2 * w + 1, 4.6, .6), (0, 14.4, -.32)); steps((0, y0), 0, 2 * w + .1, n, rise, go, 0)
     for s in (-1, 1):
-        fn = lambda u, v, s=s: (np.array([s * w, WY0 - .1 + (WY1 - WY0 + .1) * u, lev(WY0 + (WY1 - WY0) * u) - .3 + 3.4 * v]), ((WY1 - WY0) * u, lev(WY0 + (WY1 - WY0) * u) + 3.4 * v)); keep(face_to(grid('w', fn, 24, 5, 'limestone_wall'), (0, 21, 2))); col((.5, 11, 12), (s * (w + .25), 21.5, 4))
+        col((.5, 15, 12), (s * (w + .25), 19.4, 4))
         pts = [np.array([s * (w - .11), y, lev(y) + .95]) for y in (y0 + .05, WY1 - .05)]; keep(rod('rail', *pts, .035, 'patina', seg=10))
         for i in range(5): p = pts[0] + (pts[1] - pts[0]) * (i + .5) / 5; keep(rod('br', p, p + [s * .12, 0, -.06], .02, 'steel', seg=8))
-    vault((0, WY0 - .1), (0, WY1 + .05), w, 2.75, 1.25, (.3, 3.0, 5.6, 8.2, 9.9), slope=lambda s: lev(WY0 - .1 + s), rib=.24)
-    wall_lamp((w - .02, 18.6, 2.2), 90, 'lamp', power=1.2, reach=6); wall_lamp((-w + .02, 23.6, lev(23.6) + 2.1), 270, 'lamp_dead', False)
+    # one arch all the way up from the Mason's gate: tall as the gate at its foot, a little lower where it meets the vestibule
+    WS = 12.36; LT = WY1 - WS; on = L.tunnel((0, WS), (0, WY1), w, lambda s: 3.0 - 1.65 * s / LT, 2.9, lambda s: lev(WS + s), (.2, 2.9, 5.6, 8.3, 11.0, LT - .3)); L.mouth(WS, -1, 0, w, 3.0, 2.9)
+    wall_lamp((w - .02, 18.6, 1.9), 90, 'lamp', power=1.2, reach=6); wall_lamp((-on(23.6 - WS, 2.0) + .02, 23.6, lev(23.6) + 1.6), 270, 'lamp_dead', False)
     # the vestibule, with the city's shield in the floor and the doors blown open
-    c = (0, 30); ground(-5, 5, WY1, FY + .05, T, 'flagstone'); wall((-5, WY1), (5, WY1), T, T + 5.2, c, [(5 - 1.9, 5 + 1.9, 3.0)], course=T + 3.4, reveal=False); [wall((s * 5, WY1), (s * 5, FY), T, T + 3.5, c, course=T + 3.45) for s in (-1, 1)]; vault((0, WY1), (0, FY), 5, T + 3.5, 1.7, (.3, 3.2, 6.1))
-    wall((-5, FY), (5, FY), T, T + 5.4, c, [(5 - 1.5, 5 + 1.5, 3.4)], plinth=False); decals.append(flat('seal_decal', (0, 29.8, T + .016), (0, 0, 1), 3.0, 3.0)); H.spots.append((np.array([0, 29.8, T]), 4.5))
+    c = (0, 30); ground(-5, 5, WY1, FY + .05, T, 'flagstone'); wall((-5, WY1), (5, WY1), T, T + 5.5, c, [(5 - 2.1, 5 + 2.1, 4.25, 2.9)], reveal=False); [wall((s * 5, WY1), (s * 5, FY), T, T + 2.7, c) for s in (-1, 1)]; vault((0, WY1), (0, FY), 5, T + 2.7, 2.7, (.2, 1.6, 4.8, 6.2))
+    wall((-5, FY), (5, FY), T, T + 5.5, c, [(5 - 1.5, 5 + 1.5, 3.4)], plinth=False); decals.append(flat('seal_decal', (0, 29.8, T + .016), (0, 0, 1), 3.0, 3.0)); H.spots.append((np.array([0, 29.8, T]), 4.5))
     for s in (-1, 1):
-        for y in (28.2, 31.4): keep(lathe('col', [(.42, 0), (.42, .12), (.34, .22), (.31, 1.6), (.29, 3.0), (.36, 3.06), (.36, 3.16), (.50, 3.44), (.56, 3.5), (.56, 3.62)], (s * 3.9, y, T), Ua, 'limestone_plain', 20, 32)); col((.7, .7, 3.6), (s * 3.9, y, T + 1.8))
-        hang((s + 1) // 2, (s * 4.9, 29.8, T + 3.3), Fa * s, 1.1, 2.9); part((1.36, .10, 3.2), (s * 1.95, FY - .72, T + 1.62), 'patina', s * 68, bev=.03, density=32); part((1.2, .15, .12), (s * 1.95, FY - .72, T + 1.1), 'steel', s * 68, bev=.02)
+        for y in (28.2, 31.4): keep(lathe('col', [(.42, 0), (.42, .12), (.34, .22), (.31, 1.6), (.29, 3.3), (.36, 3.36), (.36, 3.46), (.50, 3.84), (.56, 3.9), (.56, 4.3)], (s * 3.9, y, T), Ua, 'limestone_plain', 20, 32)); col((.7, .7, 3.6), (s * 3.9, y, T + 1.8))
+        hang((s + 1) // 2, (s * 4.9, 29.8, T + 3.3), Fa * s, 1.1, 2.9); L.leaf((s * 1.62, FY - .08, T), s * 68 + 180, 1.5, 3.75, 1.725, s)
     lamp((0, 29.5, T + 3.2), PALE, 2.0, 8); part((1.9, .62, 1.02), (-3.4, 29.9, T + .52), 'leather', 90, bev=.06); part((2.04, .74, .07), (-3.4, 29.9, T + 1.06), 'patina', 90, bev=.03); col((.74, 2.0, 1.1), (-3.4, 29.9, T + .55))
     L.note((-3.35, 29.7, T + 1.095), 270, 'Centennial parade, order of march: the Mayor, the school bands, the tram crews, the harbor crews, then the Grand Marshal, who sets the beat. Nobody starts before the Marshal. Nobody stops before the Marshal.', 'Parade order')
     worn(-4, 4, 27.5, 32.5, T, 9); worn(-1.8, 1.8, 14.5, 18, -.02, 3, size=(1, 1.6)); weeds(-4.6, 4.6, 31.6, 32.7, T, 5, (.4, .8)); [wall_marks((s * 5, WY1), (s * 5, FY), (-s, 0, 0), T + .4, T + 3, 3) for s in (-1, 1)]
@@ -417,7 +418,7 @@ def bandstand(at):
     steps((C[0], C[1] - R - .45 - 5 * .34 + .2), 0, 3.2, 5, h / 5, .34, C[2])
     for i in range(8):
         a = 22.5 + 45 * i; p = C + aim(a, 0) * R + Ua * h; keep(lathe('post', [(.14, 0), (.14, .12), (.075, .22), (.06, 2.7), (.12, 2.85), (.14, 3.0)], p, Ua, 'patina', 12, 32)); col((.25, .25, 3), p + Ua * 1.5); q = C + aim(a + 45, 0) * R + Ua * h; rib_arch(p + Ua * 2.75, q + Ua * 2.75, .55, .09, 'patina')
-        if i not in (3,): keep(rod('rail', p + Ua * .9, q + Ua * .9, .03, 'patina', seg=8)); [keep(rod('bal', p + (q - p) * k / 9 + Ua * .05, p + (q - p) * k / 9 + Ua * .9, .012, 'steel', seg=5)) for k in range(1, 9)]
+        if i not in (3,): col((np.linalg.norm(q - p), .12, 1.15), (p + q) / 2 + Ua * .57, math.degrees(math.atan2(*(q - p)[:2])) + 90, name='COL_metal'); keep(rod('rail', p + Ua * .9, q + Ua * .9, .03, 'patina', seg=8)); [keep(rod('bal', p + (q - p) * k / 9 + Ua * .05, p + (q - p) * k / 9 + Ua * .9, .012, 'steel', seg=5)) for k in range(1, 9)]
         a0, a1 = C + aim(a, 0) * (R + .35) + Ua * (h + 3.1), C + Ua * (h + 5.3); m = C + aim(a, 0) * R * .62 + Ua * (h + 4.55); [keep(rod('rib', u, v, .06, 'patina', seg=8)) for u, v in ((a0, m), (m, a1))]
         string(p + Ua * 3.05, q + Ua * 3.05, .12)
     dome = lambda u, v: (C + aim(360 * u, 0) * ((R + .5) * math.cos(math.pi / 2 * v)) + Ua * (h + 3.08 + 2.2 * math.sin(math.pi / 2 * v)), (2 * math.pi * R * u, 5 * v)); gone = lambda u, v: not (.60 < u < .72 and v < .55 + .2 * math.sin(u * 300)); keep(face_to(grid('dome', dome, 32, 9, 'plaster_sea', gone, smooth=True), C + Ua * 40)); o = grid('dome', lambda u, v: (dome(u, v)[0] - Ua * .04, dome(u, v)[1]), 32, 9, 'enamel_small', gone, smooth=True); keep(face_to(o, C + Ua * 1.5)); keep(lathe('cap', [(.4, 0), (.42, .1), (.16, .3), (.24, .55), (.05, .95), (.02, 1.5)], C + Ua * (h + 5.2), Ua, 'patina', 16, 32)); keep(lathe('eave', [(R + .36, 0), (R + .62, 0), (R + .62, .12), (R + .36, .16)], C + Ua * (h + 3.02), Ua, 'patina', 32, 32))
@@ -476,7 +477,7 @@ def build():
     return rooms + H.pieces, None
 
 
-VIEWS = {'title': ((4.8, 46.6, 4.9), (-7.0, 76, 8.2)), 'way': ((.3, 17.2, 1.7), (0, 27, 5.5)), 'vestibule': ((-1.5, 27.4, 6.4), (1.0, 36, 6.3)), 'terrace': ((-6.5, 35.3, 6.5), (6, 60, 4.6)), 'terrace2': ((2.0, 50.0, 5.4), (0, 34, 10)), 'arcade': ((19.9, 42.6, 5.2), (20.9, 58, 5.0)), 'arcade2': ((22.2, 56.0, 5.2), (8, 64, 4.8)), 'tram': ((20.0, 70.8, 5.6), (27, 77, 4.9)), 'tram2': ((29.3, 78.8, 5.4), (20, 80.5, 5.0)), 'intram': ((24.9, 75.1, 5.5), (20, 74.3, 5.1)), 'square': ((9.5, 45.5, 5.8), (-4, 76, 6.5)), 'square2': ((-13.5, 72, 5.8), (10, 44, 6.0)), 'square3': ((0, 48.5, 5.3), (0, 76, 6.2)), 'high': ((-22, 38, 26), (4, 66, 2))}
+VIEWS = {'way0': ((.3, 11.6, 1.0), (-.1, 20, 4.2)), 'way2': ((.2, 22.5, 4.4), (0, 30, 8.2)), 'title': ((4.8, 46.6, 4.9), (-7.0, 76, 8.2)), 'way': ((.3, 17.2, 1.7), (0, 27, 5.5)), 'vestibule': ((-1.5, 27.4, 6.4), (1.0, 36, 6.3)), 'terrace': ((-6.5, 35.3, 6.5), (6, 60, 4.6)), 'terrace2': ((2.0, 50.0, 5.4), (0, 34, 10)), 'arcade': ((19.9, 42.6, 5.2), (20.9, 58, 5.0)), 'arcade2': ((22.2, 56.0, 5.2), (8, 64, 4.8)), 'tram': ((20.0, 70.8, 5.6), (27, 77, 4.9)), 'tram2': ((29.3, 78.8, 5.4), (20, 80.5, 5.0)), 'intram': ((24.9, 75.1, 5.5), (20, 74.3, 5.1)), 'square': ((9.5, 45.5, 5.8), (-4, 76, 6.5)), 'square2': ((-13.5, 72, 5.8), (10, 44, 6.0)), 'square3': ((0, 48.5, 5.3), (0, 76, 6.2)), 'high': ((-22, 38, 26), (4, 66, 2))}
 PLAIN.update({'wood': (.16, .13, .10), 'lamp_warm': (1, .74, .42)})
 if __name__ == '__main__':
     reset(); [material(n, emit=e) for n, e in (('lamp', (.75, .95, .88)), ('lamp_warm', (1, .70, .36)))]; objs, _ = build()

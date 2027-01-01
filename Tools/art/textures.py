@@ -353,3 +353,32 @@ def drumskin():
 
 
 mural(); quilt(); paper(); chalkboard(); drawings(); save('post_red', enamel_red()); save('parade_ochre', parade_ochre()); save('drumskin', drumskin())
+
+def glassy(seed, colours, shine):
+    """Old glass: dark, a little uneven, with upright streaks of light and dust in the lower half."""
+    img = ramp(.42 + .45 * (fbm(seed, 6, 3) - .5), colours, .5); x = np.broadcast_to(np.arange(N)[None, :], (N, N)); w = noise(seed + 3, 8)
+    img = blend(img, np.broadcast_to(hexes(shine)[0], img.shape), ((x % 16) == 4) & (w > .30)); img = blend(img, np.broadcast_to(hexes(shine)[1], img.shape), ((x % 16) == 5) & (w > .45)); return blend(img, ramp(fbm(seed + 5, 9, 2), '4a4a3a 5d5c49'), fbm(seed + 6, 10, 3) > .80)
+
+
+def peel(seed, colours, rot=.74, cells=14, dots=None):
+    """Fruit skin, left a day too long in the heat."""
+    img = ramp(.55 + .5 * (fbm(seed, cells, 2) - .5), colours, .6)
+    if dots: img = blend(img, np.broadcast_to(hexes(dots)[0], img.shape), np.random.default_rng(seed + 2).random((N, N)) > .90)
+    return blend(img, ramp(fbm(seed + 4, 12, 2), '2a2018 3d2d1f 51402a'), fbm(seed + 7, 9, 3) > rot)
+
+
+def props_():
+    x, y = np.meshgrid(np.arange(N), np.arange(N)); wob = (noise(611, 16) * 3).astype(int)
+    for n, k, c, sh in (('glass_green', 600, '16261c 1e3526 284632 34573d', '7d9c7c 4f7257'), ('glass_amber', 620, '2a170c 3d2312 543218 6b4320', 'b08a54 805b32'), ('glass_aqua', 640, '35504c 446460 567873 698c86', 'b2c6ba 8aa79d')): save(n, glassy(k, c, sh))
+    img = glassy(660, '4a1f14 65301a 7f4420 965c2b', 'c09a68 a06f42'); save('preserve', img)
+    save('peel_orange', peel(670, '6e3a14 8d4f1a a96623 bb7c32', .80)); save('peel_mango', blend(peel(680, '7a5a1e 97752a ad8b38', .80), ramp(fbm(684, 6, 3), '6c2f1e 874127'), fbm(685, 4, 3) > .58)); save('peel_papaya', peel(690, '4d5a24 6d7230 918238 a98d3c', .78))
+    m = ((x + wob) // 5) % 2; img = blend(ramp(.5 + .5 * (fbm(700, 12, 2) - .5), '1d3320 26422a 315234'), ramp(.5 + .5 * (fbm(703, 12, 2) - .5), '6f8350 82945e 93a46c'), m == 1); save('peel_melon', blend(img, ramp(fbm(705, 12, 2), '2a2018 3d2d1f'), fbm(706, 8, 3) > .84))
+    d = ((x + y) % 6 == 0) | ((x - y) % 6 == 0); img = blend(ramp(.5 + .6 * (fbm(710, 12, 2) - .5), '6a4a1c 87602a a17a38'), np.broadcast_to(hexes('3d2a14')[0], (N, N, 3)), d); save('peel_pine', blend(img, np.broadcast_to(hexes('c2a05a')[0], img.shape), ((x + y) % 6 == 3) & ((x - y) % 6 == 3)))
+    save('peel_banana', peel(720, '7d6a22 9c862e b39c3e', .70)); img = ramp(.5 + .9 * (noise(730, 64)[:, :1].repeat(N, 1) - .5) + .3 * (fbm(731, 16, 2) - .5), '2c1d13 3d291a 523824 66482f', .5); save('coco', img)
+    save('pulp_orange', peel(740, '9a5a20 b9742c cd9040', .90)); save('pulp_red', peel(750, '7c2620 99362a ad4c38', 1.1, 14, '20140f')); save('pulp_pale', peel(760, '9c9268 b4aa80 c8c09a', .92))
+    b = (y // 2 + (noise(770, 8) * 5).astype(int)) ; img = ramp(.5 + .55 * (noise(771, 64)[:, :1].repeat(N, 1) - .5) + .45 * (fbm(772, 5, 3) - .5), '2e241a 42342 5'.replace('42342 5', '423425') + ' 57452f 6d583d', .5); img = blend(img, np.broadcast_to(hexes('211911')[0], img.shape), (noise(773, 24)[:, :] > .88)); save('crate_wood', moss_over(img, 774, .16, 4))
+    save('terracotta', blend(peel(780, '4f2a1c 663826 7d4a32 8e5a3e', 1.1), ramp(fbm(783, 8, 2), '8b8266 9c9478'), fbm(784, 6, 3) > .80))
+    save('label', blend(ramp(.5 + .6 * (fbm(790, 8, 3) - .5), '7d7353 91875f a89c74'), np.broadcast_to(hexes('5a2c22')[0], (N, N, 3)), (y % 8 < 2) | ((y % 8 == 5) & (x % 7 < 5))))
+
+
+props_()

@@ -34,6 +34,9 @@ public class Spot : MonoBehaviour
 
     public bool Near(Vector3 p, Vector3 look, out float d)
     {
-        var v = transform.position - p; float up = v.y; v.y = 0; d = v.magnitude; if (done || d > reach || Mathf.Abs(up) > 2) return false; d += Vector3.Angle(look, v) / 180; return d < .7f || Vector3.Angle(look, v) < 100;
+        var v = transform.position - p;
+        // The place to stand lies a step in front of a clock, but it can be used all the way up to the clock itself, whichever way the camera looks from there
+        if (kind == "clock") { var f = transform.forward; float along = Mathf.Clamp(Vector3.Dot(p - transform.position, f), 0, 1.15f); var q = transform.position + f * along - p; q.y = 0; d = q.magnitude; if (d > reach || Mathf.Abs(v.y) > 2) return false; var to = transform.position + f * 1.5f - p; to.y = 0; bool close = d < .9f; d += Vector3.Angle(look, to) / 180; return close || Vector3.Angle(look, to) < 110; }
+        float up = v.y; v.y = 0; d = v.magnitude; if (done || d > reach || Mathf.Abs(up) > 2) return false; bool by = d < .9f; d += Vector3.Angle(look, v) / 180; return by || Vector3.Angle(look, v) < 100;
     }
 }

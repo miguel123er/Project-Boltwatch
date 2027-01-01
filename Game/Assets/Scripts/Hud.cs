@@ -15,13 +15,13 @@ public class Hud : MonoBehaviour
         flasks = Label(heroRow.transform, new Vector2(0, 1), new Vector2(64, -106), 46, TextAnchor.UpperLeft, 600);
         bossRow = Row("boss"); foeHp = Bar(bossRow, new Vector2(.5f, 0), new Vector2(-420, 104), 840, 18, Blood, out foeLag); foeStrain = Bar(bossRow, new Vector2(.5f, 0), new Vector2(-420, 80), 840, 8, Steel, out var full2); full2.enabled = false; Box("name back", bossRow.transform, new Vector2(.5f, 0), new Vector2(-120, 141), new Vector2(240, 44), Ink); foeName = Label(bossRow.transform, new Vector2(.5f, 0), new Vector2(0, 142), 36, TextAnchor.MiddleCenter, 900); foeName.text = "The Mason";
         promptBack = Box("prompt back", root, new Vector2(.5f, 0), new Vector2(-380, 229), new Vector2(760, 64), Ink); prompt = Label(root, new Vector2(.5f, 0), new Vector2(0, 230), 42, TextAnchor.MiddleCenter, 1400);
-        Ring();
+        Ring(); Purse();
         for (int i = 0; i < small.Length; i++) { var g1 = Row("small"); var s1 = Bar(g1, Vector2.zero, Vector2.zero, 130, 8, Blood, out var l1); var s2 = Bar(g1, Vector2.zero, new Vector2(0, -12), 130, 5, Steel, out var l2); l1.enabled = l2.enabled = false; small[i] = g1; smallHp[i] = s1; smallStrain[i] = s2; g1.SetActive(false); }
         noteBack = Box("note", root, new Vector2(1, .5f), new Vector2(-780, 40), new Vector2(710, 460), new Color(.80f, .76f, .64f, .96f)); noteHead = Label(noteBack.transform, new Vector2(.5f, 1), new Vector2(0, -56), 50, TextAnchor.MiddleCenter, 620); noteBody = Label(noteBack.transform, new Vector2(0, 1), new Vector2(46, -108), 44, TextAnchor.UpperLeft, 618); foreach (var t1 in new[] { noteHead, noteBody }) { t1.color = new Color(.14f, .16f, .15f); t1.GetComponent<Shadow>().enabled = false; } noteBody.lineSpacing = 1.1f; noteBack.gameObject.SetActive(false);
         veil = Box("veil", root, new Vector2(.5f, .5f), Vector2.zero, Vector2.zero, Color.black); Fill(veil.rectTransform);
         var g = new GameObject("card", typeof(RectTransform)); g.transform.SetParent(root, false); card = g.AddComponent<CanvasGroup>(); Fill((RectTransform)g.transform); title = Label(g.transform, new Vector2(.5f, .5f), new Vector2(0, 150), 110, TextAnchor.MiddleCenter, 1700); sub = Label(g.transform, new Vector2(.5f, .5f), new Vector2(0, -120), 44, TextAnchor.MiddleCenter, 1500); sub.lineSpacing = 1.25f; ((RectTransform)sub.transform).sizeDelta = new Vector2(1500, 420);
         caption = Label(root, new Vector2(.5f, 0), new Vector2(0, 150), 50, TextAnchor.MiddleCenter, 1500);
-        // The punch card: four rows of holes, one for every bolt
+        // The punch card: four rows of holes, one for every level
         punch = Box("punch card", root, new Vector2(.5f, .5f), new Vector2(-520, 20), new Vector2(1040, 720), new Color(.80f, .76f, .64f, 1)).gameObject; var ink = new Color(.14f, .16f, .15f); Text Ink1(Vector2 a, Vector2 at, int size, TextAnchor al, float w) { var t = Label(punch.transform, a, at, size, al, w); t.color = ink; t.GetComponent<Shadow>().enabled = false; return t; }
         Box("stripe", punch.transform, new Vector2(0, 1), new Vector2(0, -60), new Vector2(1040, 104), new Color(.31f, .47f, .43f)); punchHead = Ink1(new Vector2(0, 1), new Vector2(44, -28), 56, TextAnchor.UpperLeft, 600); punchHead.color = Lime; punchHead.text = "Night shift"; punchFree = Ink1(new Vector2(1, 1), new Vector2(-230, -58), 40, TextAnchor.MiddleCenter, 400); punchFree.color = Lime;
         for (int i = 0; i < Traits.Count; i++)
@@ -29,7 +29,7 @@ public class Hud : MonoBehaviour
             rows[i] = Box("row", punch.transform, new Vector2(0, 1), new Vector2(24, -176 - 92 * i), new Vector2(992, 84), Color.clear); var t = Ink1(new Vector2(0, 1), new Vector2(48, -152 - 92 * i), 46, TextAnchor.UpperLeft, 400); t.text = Traits.Names[i];
             for (int j = 0; j < Traits.Max; j++) { Box("hole edge", punch.transform, new Vector2(0, 1), new Vector2(520 + 92 * j, -176 - 92 * i), new Vector2(56, 56), new Color(.52f, .49f, .40f)); holes[i, j] = Box("hole", punch.transform, new Vector2(0, 1), new Vector2(526 + 92 * j, -176 - 92 * i), new Vector2(44, 44), ink); }
         }
-        punchSays = Ink1(new Vector2(0, 1), new Vector2(48, -546), 44, TextAnchor.UpperLeft, 944); punchKeys = Label(punch.transform, new Vector2(.5f, 0), new Vector2(0, -44), 38, TextAnchor.MiddleCenter, 1400); punch.SetActive(false);
+        punchSays = Ink1(new Vector2(0, 1), new Vector2(48, -540), 42, TextAnchor.UpperLeft, 944); punchCost = Ink1(new Vector2(0, 1), new Vector2(48, -652), 44, TextAnchor.UpperLeft, 944); punchKeys = Label(punch.transform, new Vector2(.5f, 0), new Vector2(0, -44), 38, TextAnchor.MiddleCenter, 1400); punch.SetActive(false);
         foreach (var t in GetComponentsInChildren<Graphic>(true)) t.raycastTarget = false;
     }
 
@@ -64,7 +64,22 @@ public class Hud : MonoBehaviour
         float to = h.coil / 100; coilShown = to < coilShown ? to : Mathf.MoveTowards(coilShown, to, dt * 1.6f); coil.fillAmount = coilShown; bool full = h.coil >= 100; if (full && !coilFull) coilPop = 1; coilFull = full; coilPop = Mathf.Max(0, coilPop - dt * 2.4f);
         var bright = Color.Lerp(new Color(.62f, .90f, .84f), Color.white, .5f + .5f * Mathf.Sin(Time.time * 5)); coil.color = full ? bright : new Color(.42f, .62f, .57f); coilBolt.color = full ? bright : new Color(.38f, .46f, .44f); ring.localScale = Vector3.one * (1 + .22f * coilPop * coilPop); ring.anchoredPosition = new Vector2(136 + (h.Dud > 0 ? Mathf.Sin(Time.time * 70) * 9 * h.Dud / .4f : 0), 136); coilKey.text = $"<color=#8FC9B6>{JoltKey}</color>  Jolt";
     }
-    Image aimed; Image noteBack; Text noteHead, noteBody, punchHead, punchFree, punchSays, punchKeys; GameObject punch; readonly GameObject[] small = new GameObject[8]; readonly Image[] smallHp = new Image[8], smallStrain = new Image[8], rows = new Image[Traits.Count]; readonly Image[,] holes = new Image[Traits.Count, Traits.Max];
+    /// The hero's bolts, top right, with what has just come in beside them.
+    GameObject purse; Image nut; Text purseN, purseUp; float shownBolts, upT, hop; int up; bool counted;
+    void Purse()
+    {
+        string[] hex = { "...######...", "..########..", ".##########.", ".###....###.", "###......###", "###......###", "###......###", "###......###", ".###....###.", ".##########.", "..########..", "...######..." }; var t = new Texture2D(12, 12, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; for (int y = 0; y < 12; y++) for (int x = 0; x < 12; x++) t.SetPixel(x, 11 - y, hex[y][x] != '#' ? Color.clear : y < 2 || y < 5 && x < 2 ? new Color(1, .93f, .74f) : y > 9 || x > 10 ? new Color(.60f, .46f, .28f) : new Color(.86f, .70f, .44f)); t.Apply();
+        purse = Row("purse"); Box("back", purse.transform, Vector2.one, new Vector2(-236, -66), new Vector2(172, 60), Ink); nut = Box("nut", purse.transform, Vector2.one, new Vector2(-204, -66), new Vector2(36, 36), Color.white); nut.rectTransform.pivot = Vector2.one / 2; nut.sprite = Sprite.Create(t, new Rect(0, 0, 12, 12), Vector2.one / 2, 1);
+        purseN = Label(purse.transform, Vector2.one, new Vector2(-176, -43), 46, TextAnchor.UpperLeft, 300); purseUp = Label(purse.transform, Vector2.one, new Vector2(-176, -104), 38, TextAnchor.UpperLeft, 300);
+    }
+    /// Another few have arrived at the hero's belt.
+    public void Gain(int n) { up = upT > 0 ? up + n : n; upT = 1.8f; hop = 1; }
+    public void Bolts(bool on, int n, float dt)
+    {
+        purse.SetActive(on); if (!on) { upT = 0; return; } if (!counted) { counted = true; shownBolts = n; } shownBolts = Mathf.MoveTowards(shownBolts, n, dt * Mathf.Max(60, Mathf.Abs(n - shownBolts) * 7)); upT -= dt; hop = Mathf.Max(0, hop - dt * 5);
+        purseN.text = Mathf.RoundToInt(shownBolts).ToString(); nut.rectTransform.localScale = Vector3.one * (1 + .25f * hop); nut.rectTransform.localRotation = Quaternion.Euler(0, 0, -30 * hop); purseUp.text = upT > 0 ? "+" + up : ""; purseUp.color = new Color(.93f, .76f, .44f, Mathf.Clamp01(upT * 2));
+    }
+    Image aimed; Image noteBack; Text noteHead, noteBody, punchCost, punchHead, punchFree, punchSays, punchKeys; GameObject punch; readonly GameObject[] small = new GameObject[8]; readonly Image[] smallHp = new Image[8], smallStrain = new Image[8], rows = new Image[Traits.Count]; readonly Image[,] holes = new Image[Traits.Count, Traits.Max];
     /// Little bars over the heads of small robots that are awake.
     public void Small(Camera cam, Small[] all, bool on)
     {
@@ -80,10 +95,10 @@ public class Hud : MonoBehaviour
         for (; n < small.Length; n++) small[n].SetActive(false);
     }
     public void Note(string head, string body, float dt) { bool on = head != ""; if (on) { noteHead.text = head; noteBody.text = body; noteBack.rectTransform.sizeDelta = new Vector2(710, noteBody.cachedTextGeneratorForLayout.GetPreferredHeight(body, noteBody.GetGenerationSettings(new Vector2(606, 0))) / noteBody.pixelsPerUnit + 158); } if (noteBack.gameObject.activeSelf != on) noteBack.gameObject.SetActive(on); }
-    public void Clock(int pick, int[] fitted, int free, string says, string keys)
+    public void Clock(int pick, int[] fitted, int[] before, int free, int cost, string says, string keys)
     {
-        bool on = pick >= 0; if (punch.activeSelf != on) punch.SetActive(on); if (!on) return; punchFree.text = free == 1 ? "1 bolt to fit" : free + " bolts to fit"; punchSays.text = says; punchKeys.text = keys;
-        for (int i = 0; i < Traits.Count; i++) { rows[i].color = i == pick ? new Color(.90f, .87f, .76f) : Color.clear; for (int j = 0; j < Traits.Max; j++) holes[i, j].color = j < fitted[i] ? Patina : new Color(.14f, .16f, .15f); }
+        bool on = pick >= 0; if (punch.activeSelf != on) punch.SetActive(on); if (!on) return; punchFree.text = free == 1 ? "1 bolt" : free + " bolts"; punchSays.text = says; bool full = fitted[pick] >= Traits.Max; punchCost.text = full ? "This row is full." : free >= cost ? $"The next level costs {cost} bolts." : $"The next level costs {cost} bolts. {cost - free} more to go."; punchCost.color = !full && free >= cost ? new Color(.16f, .38f, .32f) : new Color(.48f, .20f, .15f); punchKeys.text = keys;
+        for (int i = 0; i < Traits.Count; i++) { rows[i].color = i == pick ? new Color(.90f, .87f, .76f) : Color.clear; for (int j = 0; j < Traits.Max; j++) holes[i, j].color = j < before[i] ? Patina : j < fitted[i] ? new Color(.84f, .62f, .26f) : i == pick && j == fitted[i] && free >= cost ? Color.Lerp(new Color(.14f, .16f, .15f), new Color(.44f, .40f, .28f), .5f + .5f * Mathf.Sin(Time.time * 5)) : new Color(.14f, .16f, .15f); }
     }
     Text caption; /// A line of the story, low in the picture while the game goes on.
     public void Caption(string s, float alpha) { caption.text = s; caption.color = new Color(.90f, .87f, .78f, alpha); caption.GetComponent<Shadow>().effectColor = new Color(0, 0, 0, .85f * alpha); }

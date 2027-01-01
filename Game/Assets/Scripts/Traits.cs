@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-/// The four stats and everything they change. All numbers for builds live here; with no bolts fitted the hero is exactly the one of the first fight.
+/// The four stats and everything they change. All numbers for builds live here; without a level the hero is exactly the one of the first fight.
 public static class Traits
 {
     public const int Count = 4, Max = 5;
@@ -10,7 +10,10 @@ public static class Traits
     static int Str => Fitted[0]; static int End => Fitted[1]; static int Dex => Fitted[2]; static int Int => Fitted[3];
     public static int Total => Str + End + Dex + Int;
 
-    public static float Health => 100 + 4 * Total;                     // every bolt helps a little
+    /// What the next level costs in bolts, after this many.
+    public static int Cost(int levels) => 40 + 20 * levels;
+
+    public static float Health => 100 + 4 * Total;                     // every level helps a little
     public static float Damage => 1 + .08f * Str;
     public static float Strain => 1 + .06f * Str;
     public static float Stamina => 100 + 10 * End;
@@ -37,18 +40,22 @@ public static class Traits
     }
 }
 
-/// What a run remembers. Written when you clock in, find something or open something for good.
+/// What a run remembers. Written when you clock in, find something, break a robot or open something for good.
 [Serializable]
 public class Save
 {
-    public const int Version = 1;
-    public int version = Version, place, bolts, falls; public float seconds; public int[] fitted = new int[Traits.Count]; public string[] done = { };
+    public const int Version = 2;
+    public int version = Version, place, bolts, falls, pile; public float px, py, pz, seconds; public int[] fitted = new int[Traits.Count]; public string[] done = { };
     public static Save Now = new Save(); public static bool OnDisk = true;         // the test bot keeps it in memory
     public static string Folder;      // the test bot sets its own
     static string File => System.IO.Path.Combine(Folder ?? Application.persistentDataPath, "save.json");
 
     public bool Has(string what) => Array.IndexOf(done, what) >= 0;
     public void Add(string what) { if (Has(what)) return; Array.Resize(ref done, done.Length + 1); done[done.Length - 1] = what; }
+    /// Falling leaves every bolt where it happened. What still lay somewhere from the time before is halved and lies there too.
+    public void Drop(Vector3 at) { pile = bolts + pile / 2; bolts = 0; px = at.x; py = at.y; pz = at.z; }
+    /// Before 0.8 a bolt was a level. Each one not yet fitted turns into what its level costs now.
+    void Change() { int had = bolts, at = 0; foreach (int f in fitted) at += f; bolts = 0; for (int i = 0; i < had; i++) bolts += Traits.Cost(at + i); version = Version; }
     public static bool Exists => OnDisk && System.IO.File.Exists(File);
     /// A new game keeps the old save beside the new one.
     public static void Keep() { if (!Exists) return; try { System.IO.File.Copy(File, File + ".before", true); } catch (Exception e) { Debug.LogWarning("Old save not kept: " + e.Message); } }
@@ -58,7 +65,7 @@ public class Save
     {
         if (unsaved && OnDisk) { Traits.Fitted = Now.fitted; return; }       // the disk was full or locked: what is in memory is newer
         Fresh(); if (!Exists) return;
-        try { var s = JsonUtility.FromJson<Save>(System.IO.File.ReadAllText(File)); if (s == null || s.version < 1 || s.version > Version) { Aside(); return; } if (s.fitted == null || s.fitted.Length != Traits.Count) Array.Resize(ref s.fitted, Traits.Count); if (s.done == null) s.done = new string[0]; for (int i = 0; i < s.done.Length; i++) if (s.done[i] == "CityBolt_cradle") s.done[i] = "CityBolt_home"; Now = s; Traits.Fitted = s.fitted; }
+        try { var s = JsonUtility.FromJson<Save>(System.IO.File.ReadAllText(File)); if (s == null || s.version < 1 || s.version > Version) { Aside(); return; } if (s.fitted == null || s.fitted.Length != Traits.Count) Array.Resize(ref s.fitted, Traits.Count); if (s.done == null) s.done = new string[0]; for (int i = 0; i < s.done.Length; i++) if (s.done[i] == "CityBolt_cradle") s.done[i] = "CityBolt_home"; if (s.version < 2) s.Change(); Now = s; Traits.Fitted = s.fitted; }
         catch (Exception e) { Debug.LogWarning("Save not readable: " + e.Message); Aside(); }
     }
     /// A save this version can't read is kept beside the new one instead of being written over.

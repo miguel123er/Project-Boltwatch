@@ -114,8 +114,9 @@ def walls():
     for k in range(SIDES):
         out, tan, a = side(k); door = k in (0, 4)
         def fn(u, v): x = (u - .5) * 2 * half; h = -.5 + v * (SPRING + 4.2); p = out * (WALL + .02) + tan * x + Ua * h; return p, (x + 4, h)
-        gaps = hole_cells(k); dh = lambda u, v: (int(u * NU), int(v * NV)) not in gaps and not (door and abs((u - .5) * 2 * half) < 1.35 and -.5 + v * (SPRING + 4.2) < 3.35 - 0 * u)
+        gaps = hole_cells(k); dh = lambda u, v: (int(u * NU), int(v * NV)) not in gaps and not (door and abs((u - .5) * 2 * half) < DX and -.5 + v * (SPRING + 4.2) < DZ)
         keep(face_to(grid('wall', fn, NU, NV, 'limestone_wall', dh), (0, 0, 3))); recess(out, tan, a, gaps)
+        if door: doorway(out, tan)
         if door:                     # the way in from the lab and the way out to the square: openings as wide as their doors
             for s in (-1, 1): L = half + .4 - 1.45; solid((L, .8, 12), out * (WALL + .4) + tan * s * (1.45 + L / 2) + Ua * 5.4, a)
             solid((3, .8, 8), out * (WALL + .4) + Ua * 7.4, a)
@@ -123,7 +124,7 @@ def walls():
             for d, w in ((10.25, .62), (10.88, .58)): stone((1.5, w, .40), out * d + Ua * -.215, 'limestone_plain', a + d, bev=.04); solid((1.6, .66, .40), out * d + Ua * -.215, a)
         else: solid((2 * half + .8, .8, 12), out * (WALL + .4) + Ua * 5.4, a)
         # Solid ground behind the facing, so no daylight leaks through a joint
-        for x0, x1, z0, z1 in (((-half - .9, -1.5, -.6, 8.2), (1.5, half + .9, -.6, 8.2), (-1.5, 1.5, 3.45, 8.2)) if door else ((-half - .9, half + .9, -.6, 8.2),)):
+        for x0, x1, z0, z1 in (((-half - .9, -1.5, -.6, 8.2), (1.5, half + .9, -.6, 8.2), (-1.5, 1.5, 5.75, 8.2)) if door else ((-half - .9, half + .9, -.6, 8.2),)):
             back = lambda u, v: (out * (WALL + .78) + tan * (x0 + (x1 - x0) * u) + Ua * (z0 + (z1 - z0) * v), (x0 + (x1 - x0) * u, z0 + (z1 - z0) * v)); keep(face_to(grid('back', back, 2, 2, 'wall_core'), (0, 0, 3)))
         # plinth, string course and a tall blind Gothic arch
         for h, d, z in ((.55, .34, .0), (.20, .26, 1.45), (.30, .40, SPRING)):
@@ -145,6 +146,18 @@ def walls():
                 d = np.array([cos(rad(yaw)), sin(rad(yaw)), sin(rad(tip))]); m = aim(aa, 0) * rr + Ua * -.13; keep(lathe('drum', [(.22, 0), (.31, .05), (.31, L - .06), (.20, L)], m - d * L / 2, d, 'limestone_plain', 20, 32)); solid((L if abs(cos(rad(yaw))) > .7 else .7, .7 if abs(cos(rad(yaw))) > .7 else L, .6), m, 0)
         else: keep(place(sh, c * (R0 - .62) + Ua * .70, a))
         solid((1.25, 1.1, 8), c * (R0 - .45) + Ua * 3.5, a + 22.5)
+
+
+DX, DZ = 2 * half / NU * 4, -.5 + HIGH / NV * 15      # the facing stops at these grid lines around a doorway
+def doorway(out, tan):
+    """The facing around a doorway, cut to the same pointed arch as its moulding."""
+    R = 3.08
+    def fn(u, v):
+        j = u * 14; s = -1 if u < .5 else 1; i = min(j, 14 - j)
+        if i <= 2: a, b = (s * 1.46, -.5 + 3.5 * i / 2), (s * DX, -.5 + 3.5 * i / 2)
+        else: k = (i - 2) / 5; th = k * math.acos(1.62 / R); a = (s * (R * cos(th) - 1.62), 3 + R * sin(th)); b = (s * DX, 3 + (DZ - 3) * k / .6) if k <= .6 else (s * DX * (1 - (k - .6) / .4), DZ)
+        x, h = a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v; return out * (WALL + .02) + tan * x + Ua * h, (x + 4, h)
+    keep(face_to(grid('wall', fn, 14, 2, 'limestone_wall'), (0, 0, 3)))
 
 
 def arch(out, tan, a, W, base, top, t, mat):
@@ -174,7 +187,7 @@ def make_door(out, tan, a, name):
     o = bpy.data.objects.new('em', me); bpy.context.collection.objects.link(o); me.materials.append(material('emblem')); keep(face_to(o, (0, 0, 2)))
     g = parts[before:]; del parts[before:]; j = join(g, name); leaves.append(j)
     # a dark passage behind, so nothing bright leaks past the door
-    for s, at in (((.4, 4.4, 7), tan * 2.3 + Ua * 2.6), ((.4, 4.4, 7), tan * -2.3 + Ua * 2.6), ((5, 4.4, .4), Ua * 6.2), ((5, 4.4, .4), Ua * -.22), ((5, .4, 7), out * 2.2 + Ua * 2.6))[:4]: stone(s, out * (WALL + 2.35) + at, 'limestone_wall', a, bev=0)
+    for s, at in (((.4, 4.4, 7), tan * 2.3 + Ua * 2.6), ((.4, 4.4, 7), tan * -2.3 + Ua * 2.6), ((5, 4.4, .4), Ua * 6.2), ((5, 4.4, .4), Ua * -.22), ((5, .4, 7), out * 2.2 + Ua * 2.6))[3:4]: stone(s, out * (WALL + 2.35) + at, 'limestone_wall', a, bev=0)
     stone((3.4, 1.4, .36), out * (WALL - .25) + Ua * -.20, 'limestone_trim', a, bev=.04, cut=1); solid((3.4, 1.6, .36), out * (WALL - .3) + Ua * -.20, a)
 
 

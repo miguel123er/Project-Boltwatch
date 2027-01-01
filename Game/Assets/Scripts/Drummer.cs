@@ -73,7 +73,7 @@ public class Drummer : Small
         if (wave < 0) return; float was = wave; wave += Speed * dt; float fade = 1 - wave / Far; if (fade <= 0) { wave = -1; ring.enabled = false; return; }
         ring.enabled = true; ring.widthMultiplier = .22f + .30f * fade; var c = new Color(.92f, .88f, .74f, .15f + .55f * fade); ring.startColor = ring.endColor = c; for (int i = 0; i < ring.positionCount; i++) { float a = i * Mathf.PI * 2 / ring.positionCount; ring.SetPosition(i, middle + new Vector3(Mathf.Cos(a) * wave, .05f, Mathf.Sin(a) * wave)); }
         for (int i = 0; i < 5; i++) { float a = Random.value * Mathf.PI * 2; FX.Ripple(middle + new Vector3(Mathf.Cos(a) * wave, .06f, Mathf.Sin(a) * wave), new Vector3(Mathf.Cos(a), .5f, Mathf.Sin(a)) * 2.2f); }
-        if (spent || hero.Dead) return; var to = Flat(hero.Pos - middle); float d = to.magnitude; if (d > wave + .25f || d < was - .45f || Mathf.Abs(hero.Pos.y - middle.y) > .75f || Physics.Linecast(middle + Vector3.up * .5f, hero.Pos + Vector3.up * .5f, 1 << 6)) return;
+        Breakable.Ring(middle, was, wave); if (spent || hero.Dead) return; var to = Flat(hero.Pos - middle); float d = to.magnitude; if (d > wave + .25f || d < was - .45f || Mathf.Abs(hero.Pos.y - middle.y) > .75f || Physics.Linecast(middle + Vector3.up * .5f, hero.Pos + Vector3.up * .5f, 1 << 6)) return;
         spent = true; if (Ending || Loose) { hero.TakeHit(20, middle, 26, true, false); if (hero.Dead) Felled(); return; } Deliver(20, 26, true, false);
     }
 

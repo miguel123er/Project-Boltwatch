@@ -80,26 +80,26 @@ public partial class Bot
     void Gaps()
     {
         var c = g.rig.cam; var tr = c.transform; var at0 = tr.position; var q0 = tr.rotation; var flags = c.clearFlags; var bg = c.backgroundColor; float fov = c.fieldOfView; var hud = g.hud.GetComponent<Canvas>(); hud.enabled = false; c.clearFlags = CameraClearFlags.SolidColor; c.backgroundColor = new Color(1, 0, 1); c.fieldOfView = 75; Shader.SetGlobalVector("_HeroAt", Vector4.zero);
-        var small = new RenderTexture(192, 108, 24, RenderTextureFormat.ARGB32); var t = new Texture2D(192, 108, TextureFormat.RGB24, false); int shown = 0;
+        var small = new RenderTexture(192, 108, 24, RenderTextureFormat.ARGB32); var t = new Texture2D(192, 108, TextureFormat.RGB24, false); int shown = 0; var gateAt = g.gate.position; g.gate.position += Vector3.up * 6.1f; // as it stands once the Mason is down
         int Count(out Vector2 where) { c.targetTexture = small; c.Render(); RenderTexture.active = small; t.ReadPixels(new Rect(0, 0, 192, 108), 0, 0); int n = 0; where = Vector2.zero; var px = t.GetPixels32(); for (int i = 0; i < px.Length; i++) if (px[i].r > 110 && px[i].b > 110 && px[i].g < 70) { n++; where += new Vector2(i % 192, i / 192); } if (n > 0) where /= n; return n; }
         foreach (var r in g.world.rooms)
         {
-            if (r.outside || r.name == "Way") continue;
+            bool airy = r.outside || r.name == "Way"; if (r.name == "City") continue;
             int looks = 0, bad = 0, worst = 0, leaks = 0, leak = 0; string sample = "", hole = "", lacks = "";
             for (int ix = 0; ix < 4; ix++) for (int iz = 0; iz < 5; iz++)
             {
-                var b = r.space; var p = new Vector3(Mathf.Lerp(b.min.x + 1.2f, b.max.x - 1.2f, ix / 3f), 0, Mathf.Lerp(b.min.z + 1.2f, b.max.z - 1.2f, iz / 4f)); if (!Physics.Raycast(new Vector3(p.x, r.name == "Hall" ? 4 : Mathf.Min(b.max.y - .2f, -.9f + (r.name == "Stairs" ? 4 : 0)), p.z), Vector3.down, out var hit, 12, 1 << 6) || r.name != "Hall" && r.name != "Stairs" && hit.point.y > -5.2f) continue; p.y = hit.point.y + 1.8f; if (Physics.CheckSphere(p, .25f, 1 << 6) || g.world.At(p) != r || r.name == "Hall" && new Vector2(p.x, p.z).magnitude > 11) continue;
+                var b = r.space; var p = new Vector3(Mathf.Lerp(b.min.x + 1.2f, b.max.x - 1.2f, ix / 3f), 0, Mathf.Lerp(b.min.z + 1.2f, b.max.z - 1.2f, iz / 4f)); if (!Physics.Raycast(new Vector3(p.x, airy ? 5.9f : r.name == "Hall" ? 4 : Mathf.Min(b.max.y - .2f, -.9f + (r.name == "Stairs" ? 4 : 0)), p.z), Vector3.down, out var hit, 12, 1 << 6) || airy && r.outside && hit.point.y > 4.7f || !airy && r.name != "Hall" && r.name != "Stairs" && hit.point.y > -5.2f) continue; p.y = hit.point.y + 1.8f; if (Physics.CheckSphere(p, .25f, 1 << 6) || g.world.At(p) != r || r.name == "Hall" && new Vector2(p.x, p.z).magnitude > 11) continue;
                 for (int y = 0; y < 8; y++)
                 {
-                    looks++; tr.SetPositionAndRotation(p, Quaternion.Euler(y % 2 == 0 ? 4 : -14, y * 45, 0)); foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(true); int all = Count(out var w0); foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(q == r || Array.IndexOf(r.sees, q.name) >= 0); int some = Count(out var w1);
-                    if (all > leak && r.name != "Hall") { if (all > 15 && shown < 12) { shown++; c.targetTexture = null; foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(true); Shoot($"hole_{r.name}"); } leak = all; var ray = c.ViewportPointToRay(new Vector3(w0.x / 192, w0.y / 108, 0)); hole = $"from {p} towards {ray.direction}"; } if (all > 0) leaks++;
+                    looks++; tr.SetPositionAndRotation(p, Quaternion.Euler(y % 2 == 0 ? 4 : -14, y * 45, 0)); foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(true); int all = Count(out var w0); foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(World.Seen(r, q, true)); int some = Count(out var w1);
+                    if (all > leak && r.name != "Hall" && !airy) { if (all > 15 && shown < 12) { shown++; c.targetTexture = null; foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(true); Shoot($"hole_{r.name}"); } leak = all; var ray = c.ViewportPointToRay(new Vector3(w0.x / 192, w0.y / 108, 0)); hole = $"from {p} towards {ray.direction}"; } if (all > 0) leaks++;
                     if (some <= all + 3) continue; bad++; foreach (var q in g.world.rooms) if (q.root && !q.root.activeSelf) { q.root.SetActive(true); if (Count(out _) < some - 3 && !lacks.Contains(q.name)) lacks += q.name + " "; q.root.SetActive(false); }
-                    if (some - all > worst) { worst = some - all; sample = $"from {p}, turned {y * 45}"; if (shown < 12 && worst > 60) { shown++; foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(q == r || Array.IndexOf(r.sees, q.name) >= 0); c.targetTexture = null; Shoot($"gap_{r.name}"); } }
+                    if (some - all > worst) { worst = some - all; sample = $"from {p}, turned {y * 45}"; if (shown < 12 && worst > 60) { shown++; foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(World.Seen(r, q, true)); c.targetTexture = null; Shoot($"gap_{r.name}"); } }
                 }
             }
             log.AppendLine($"gaps in {r.name}: {looks} looks, {bad} show a hidden room (worst {worst * 100f / (192 * 108):0.0}% of the picture {sample}), missing in its list: {(lacks == "" ? "none" : lacks)}; {leaks} looks see outside even with everything shown, worst {leak} of 20736 points {hole}");
         }
-        RenderTexture.active = null; c.targetTexture = null; c.clearFlags = flags; c.backgroundColor = bg; c.fieldOfView = fov; hud.enabled = true; tr.SetPositionAndRotation(at0, q0);
+        g.gate.position = gateAt; RenderTexture.active = null; c.targetTexture = null; c.clearFlags = flags; c.backgroundColor = bg; c.fieldOfView = fov; hud.enabled = true; tr.SetPositionAndRotation(at0, q0);
     }
 
     /// Pictures of every room from fixed places, with everything shown.

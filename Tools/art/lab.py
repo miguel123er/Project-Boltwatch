@@ -34,7 +34,8 @@ def col(size, at, yaw=0, pitch=0, name='COL_box'): o = box(name, size, (0, 0, 0)
 
 # ------------------------------------------------------------------ building parts
 def wall(p, q, z0, z1, inside, opens=(), mat='limestone_wall', plinth=True, course=None, thick=.5, reveal=True):
-    """Wall from p to q. opens: (from, to, height) in metres along it."""
+    """Wall from p to q. opens: (from, to, height[, rise]) in metres along it. Every opening is a pointed arch: two jambs, a ring of cut blocks, no lintel. Without a rise of its own it stands .35 m higher than asked, so that there is as much room at its sides as a square one would leave."""
+    opens = [(o[0], o[1], o[2] + .35, (o[1] - o[0]) / 2 * 1.15) if len(o) == 3 else o for o in opens]
     p, q = np.array(p, float), np.array(q, float); L = np.linalg.norm(q - p); t = (q - p) / L; n = np.array([-t[1], t[0]]); n = n if (np.array(inside) - p) @ n > 0 else -n
     T, N = np.array([*t, 0]), np.array([*n, 0]); O = np.array([*p, 0]); yaw = math.degrees(math.atan2(-n[0], -n[1])); k = rng.uniform(0, 4)
     def panel(s0, s1, a, b):
@@ -43,21 +44,24 @@ def wall(p, q, z0, z1, inside, opens=(), mat='limestone_wall', plinth=True, cour
         col((s1 - s0, thick, b - a), O + T * (s0 + s1) / 2 - N * thick / 2 + Ua * (a + b) / 2, yaw)
     def strip(d, h, z, m='limestone_trim'):
         s = 0.0
-        for a, b, top in [*sorted(opens), (L, L, 0)]:
+        for a, b, top, _ in [*sorted(opens), (L, L, 0, 0)]:
             if z < z0 + top + .15 or b == L == a:
                 if a - s > .1: stone((a - s, d, h), O + T * (s + a) / 2 + N * (d / 2 - .03) + Ua * z, m, yaw, cut=max(1, int((a - s) / 1.2)))
                 s = b
     s = 0.0
-    for a, b, top in sorted(opens):
-        panel(s, a, z0, z1); panel(a, b, z0 + top, z1); s = b
-        c = O + T * (a + b) / 2
+    for a, b, top, rise in sorted(opens):
+        panel(s, a, z0, z1); panel(a, b, z0 + top, z1); s = b; c = O + T * (a + b) / 2; hw = (b - a) / 2; spring = top - rise; f = arc(hw, rise); M = lambda x, h, d=0.0: O + T * ((a + b) / 2 + x) + Ua * (z0 + spring + h) + N * d
+        def fill(u, v): x, h, _ = f(u * 2 - 1); h += (rise - h) * v; return M(x, h), ((a + b) / 2 + x + k, z0 + spring + h)
+        keep(face_to(grid('w', fill, 20, 3, mat), c + N * 3 + Ua * (z0 + top)))
+        for s_ in (-1, 1):
+            for i in range(3): h0 = f(s_ * (i + 1) / 3)[1] if i < 2 else 0; x0, x1 = f(s_ * i / 3)[0], f(s_ * (i + 1) / 3)[0]; col((abs(x1 - x0) + .02, thick, rise - f(s_ * i / 3 if i else s_ * 1e-6)[1] * .5 - h0 * .5), M((x0 + x1) / 2, (rise + (f(s_ * i / 3 if i else s_ * 1e-6)[1] + h0) / 2) / 2, -thick / 2), yaw)
+        ring(lambda x, h: M(x, h, .05), hw, rise, T, N)
         # the reveal: the wall has thickness in every doorway
         for e, w in ((a, 1), (b, -1)):
             if not reveal: break
-            f = lambda u, v, e=e: (O + T * e - N * thick * 2 * u + Ua * (z0 + top * v), (thick * 2 * u, top * v)); keep(face_to(grid('r', f, 1, 3, 'limestone_plain'), c + Ua * (z0 + top / 2)))
-        for e, w in ((a, 1), (b, -1)): stone((.26, .24, top + .1), O + T * (e - w * .10) + N * .05 + Ua * (z0 + top / 2 + .05), yaw=yaw, bev=.04, cut=1)
-        if reveal: keep(face_to(grid('r', lambda u, v: (O + T * (a + (b - a) * u) - N * thick * 2 * v + Ua * (z0 + top), ((b - a) * u, thick * 2 * v)), 2, 1, 'limestone_plain'), c + Ua * (z0 + .5)))
-        stone((b - a + .62, .30, .32), c + N * .06 + Ua * (z0 + top + .15), yaw=yaw, bev=.05, cut=1)
+            g_ = lambda u, v, e=e: (O + T * e - N * thick * 2 * u + Ua * (z0 + spring * v), (thick * 2 * u, spring * v)); keep(face_to(grid('r', g_, 1, 3, 'limestone_plain'), c + Ua * (z0 + spring / 2)))
+        for e, w in ((a, 1), (b, -1)): stone((.26, .24, spring + .02), O + T * (e - w * .10) + N * .05 + Ua * (z0 + spring / 2), yaw=yaw, bev=.04, cut=1); col((.26, .24, spring), O + T * (e - w * .10) + N * .05 + Ua * (z0 + spring / 2), yaw)
+        if reveal: keep(face_to(grid('r', lambda u, v: (M(*f(u * 2 - 1)[:2], -thick * 2 * v), (spring + 2.3 * rise * u, thick * 2 * v)), 20, 1, 'limestone_plain'), c + Ua * (z0 + .5) - N * thick))
     panel(s, L, z0, z1)
     if plinth: strip(.16, .34, z0 + .17); strip(.10, .10, z0 + 1.35, 'patina') if plinth == 'rail' else None
     if course: strip(.24, .20, course)
@@ -69,6 +73,67 @@ def arc(w, r):
     def f(u):
         s = -1 if u < 0 else 1; a = th * (1 - abs(u)); n = np.array([-s * cos(a), -sin(a) / k]); n /= np.linalg.norm(n); return s * (w - R + R * cos(a)), R * sin(a) * k, (n[0], n[1])
     return f
+
+
+def block(p, q, T, size, mat='limestone_trim', bev=.045):
+    """A cut block from p to q; T says which way its depth points."""
+    d = q - p; l = np.linalg.norm(d); d = d / l; o = box('rib', (size[0], size[1], l + .04), (0, 0, 0), mat, bev=bev, density=32, seg=2); B = np.column_stack([np.cross(T, d), T, d]); W = np.eye(4); W[:3, :3] = ROT @ B @ ROT.T; W[:3, 3] = ROT @ ((p + q) / 2); o.data.transform(Matrix(W.tolist())); o.data.update(); return keep(o)
+
+
+def ring(at, hw, rise, T, N, size=(.26, .24), n=6, mat='limestone_trim'):
+    """Wedge-shaped blocks around an arch, and its keystone. at(x, h): a point in the plane of the opening."""
+    f = arc(hw + size[0] / 2 - .03, rise + size[0] / 2)
+    for s in (-1, 1):
+        q = [at(*f(s * (1 - i / n) if i < n else s * 1e-6)[:2]) for i in range(n + 1)]; [block(a, b, N, size, mat, .035) for a, b in zip(q, q[1:])]
+    k = at(0, rise + .16); block(k - Ua * .19, k + Ua * .19, N, (size[0] * 1.15, size[1] * 1.5), mat, .05)
+
+
+def inset(w, spring, rise, h):
+    """How far the wall of a tunnel has come in at a height."""
+    if h <= spring: return 0.0
+    H_ = 1.12 * w; R = (w * w + H_ * H_) / (2 * w); return R - R * cos(math.asin(min(1, (h - spring) * H_ / rise / R)))
+
+
+def tunnel(p, q, w, spring, rise, base=lambda s: 0.0, ribs=(), mat='limestone_wall', rib=.26, z=0.0, step=.7, rail=False):
+    """A passage that is one pointed arch from floor to floor: the walls themselves curve over. spring(s): where they begin to, above the floor; base(s): the floor along the way."""
+    p, q = np.array(p, float), np.array(q, float); L = np.linalg.norm(q - p); t = (q - p) / L; T, S = np.array([*t, 0]), np.array([t[1], -t[0], 0]); O = np.array([*p, z]); f = arc(w, rise); sp = spring if callable(spring) else (lambda s: spring)
+    g = [f(u) for u in np.linspace(-1, 1, 25)]; run = [0.0]; [run.append(run[-1] + math.hypot(b[0] - a[0], b[1] - a[1])) for a, b in zip(g, g[1:])]; legs = 3; rows = [-.3] + [None] * 0
+    def prof(j, s):                        # j: 0..legs-1 up the left wall, then over the arch, then down
+        if j < legs: h = -.3 + (sp(s) + .3) * j / legs; return -w, h, h
+        if j > legs + 24: k = legs - (j - legs - 24); h = -.3 + (sp(s) + .3) * k / legs; return w, h, h
+        i = j - legs; return g[i][0], sp(s) + g[i][1], sp(s) + min(run[i], run[-1] - run[i])
+    n = legs * 2 + 24; m = max(2, round(L / step))
+    def fn(u, v): x, h, c = prof(int(round(u * n)), v * L); return O + T * v * L + S * x + Ua * (base(v * L) + h), (v * L, c)
+    mid = lambda a: O + T * a + Ua * (base(a) + sp(a) * .9)
+    def inwards(o):
+        me = o.data; bm = bmesh.new(); bm.from_mesh(me); out = [k for k in bm.faces if (lambda c: (ROT.T @ np.array(k.normal)) @ (mid(min(max((c - O) @ T, 0), L)) - c))(ROT.T @ np.array(k.calc_center_median())) < 0]; bmesh.ops.reverse_faces(bm, faces=out); bm.to_mesh(me); bm.free(); return o
+    keep(inwards(grid('v', fn, n, m, mat))); cols.append(inwards(grid('COL_vault', fn, n, m, 'col')))
+    for s in ribs:
+        for e in (-1, 1):
+            a = [np.array([e * w, -.05 + (sp(s) + .05) * i / 2]) for i in range(3)] + [np.array([f(e * (1 - i / 7) if i < 7 else e * 1e-6)[0], sp(s) + f(e * (1 - i / 7) if i < 7 else e * 1e-6)[1]]) for i in range(1, 8)]; w3 = [O + T * s + S * x[0] + Ua * (x[1] + base(s)) for x in a]; [block(c, d, T, (.30, rib)) for c, d in zip(w3, w3[1:])]
+            block(w3[0] - Ua * .05, w3[0] + Ua * .34, T, (.44, rib + .14))
+        k = O + T * s + Ua * (base(s) + sp(s) + rise - .05); block(k - Ua * .2, k + Ua * .2, T, (.34, rib + .12), bev=.07)
+    return lambda s, h: w - inset(w, sp(s), rise, h)
+
+
+def mouth(y, sgn, z, w, spring, rise, hole=(1.46, 3.0, 2.62), deep=.34):
+    """Closes a tunnel against the Mason's hall: a wall across it with an arch as large as the hall's own doorway. sgn: which way the hall lies."""
+    a_, b_ = arc(w + .05, rise + .05), arc(hole[0], hole[2])
+    def P(f, sp, u):                       # u 0..1 once around, from floor to floor
+        j = u * 12; return (-1, j / 3) if j <= 3 else (1, (12 - j) / 3) if j >= 9 else f((j - 6) / 3 if abs(j - 6) > 1e-6 else 1e-6)[:2]
+    def pt(f, hw, sp, u): j = u * 12; return (-hw, -.3 + (sp + .3) * j / 3) if j <= 3 else (hw, -.3 + (sp + .3) * (12 - j) / 3) if j >= 9 else (lambda q: (q[0], sp + q[1]))(f((j - 6) / 3 if abs(j - 6) > 1e-6 else 1e-6))
+    def fn(u, v): a, b = pt(a_, w + .05, spring, u), pt(b_, hole[0], hole[1], u); x, h = a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v; return np.array([x, y, z + h]), (x, h)
+    keep(face_to(grid('w', fn, 48, 1, 'limestone_wall'), (0, y - sgn * 5, z + 2))); keep(face_to(grid('r', lambda u, v: (lambda q: (np.array([q[0], y + sgn * deep * v, z + q[1]]), (8 * u, deep * v)))(pt(b_, hole[0], hole[1], u)), 48, 1, 'limestone_plain'), (0, y, z + 2)))
+    ring(lambda x, h: np.array([x, y - sgn * .05, z + hole[1] + h]), hole[0], hole[2], Xa, Fa)
+    for s in (-1, 1): stone((.26, .24, hole[1]), (s * (hole[0] + .10), y - sgn * .05, z + hole[1] / 2), bev=.04, cut=1); col((.5, .5, hole[1] + 1), (s * (hole[0] + .22), y + sgn * .12, z + hole[1] / 2 + .5))
+
+
+def leaf(hinge, yaw, hw, top, rise, side, mat='patina', t=.10):
+    """Half of a pointed double door, standing open. hinge: foot of its jamb; yaw: where its inner face looks; side -1 or 1: which half."""
+    f = arc(hw, rise); sp = top - rise; q = [(0.0, .02)] + [(hw - abs(f(1 - i / 8 if i < 8 else 1e-6)[0]), sp + f(1 - i / 8 if i < 8 else 1e-6)[1] - .03) for i in range(9)] + [(hw - .02, .02)]; G = turn(hinge, yaw); n = len(q)
+    o = mesh_obj('leaf', [G(-side * x, y, h) for y in (-t / 2, t / 2) for x, h in q], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)], mat, 32, False); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); keep(o)
+    col((hw, t + .06, sp + rise * .5), G(-side * hw / 2, 0, (sp + rise * .5) / 2), yaw, name='COL_wood')
+    for h in (.3, sp * .62, sp - .05): part((hw - .06, t + .05, .12), G(-side * hw / 2, 0, h), 'steel', yaw, bev=.02)
 
 
 def vault(p, q, w, zs, r, ribs=(), mat='limestone_wall', gone=None, slope=None, rib=.30):
@@ -214,7 +279,7 @@ def toppled(at, yaw):
 def little_tree(at):
     """The only tree any of them has sat under."""
     a = np.array(at, float); keep(lathe('ring', [(.92, 0), (.98, .03), (.98, .36), (1.02, .40), (1.02, .47), (.80, .47), (.78, .36)], a, Ua, 'limestone_plain', 40, 32)); keep(lathe('soil', [(.79, .30), (.79, .40), (.5, .45), (.1, .48)], a, Ua, 'moss', 28, 32)); col((1.45, 1.45, .5), a + Ua * .25); col((1.45, 1.45, .5), a + Ua * .25, 45)
-    pts = [a + np.array(p) for p in ((0, 0, .40), (.05, .02, .85), (-.03, .08, 1.25), (.06, .05, 1.62))]; [keep(rod('trunk', p, q, r, 'leather', r * .82, 10)) for p, q, r in zip(pts, pts[1:], (.085, .07, .058))]; top = pts[-1]
+    pts = [a + np.array(p) for p in ((0, 0, .40), (.05, .02, .85), (-.03, .08, 1.25), (.06, .05, 1.62))]; [keep(rod('trunk', p, q, r, 'leather', r * .82, 10)) for p, q, r in zip(pts, pts[1:], (.085, .07, .058))]; top = pts[-1]; col((.24, .24, 1.3), a + Ua * 1.05)
     for i in range(7):
         b = top + aim(51 * i + 10, 28 + 14 * (i % 3)) * rng.uniform(.45, .75); keep(rod('branch', top - Ua * .1 * (i % 3), b, .032, 'leather', .012, 8)); card(f'ivy{i % 2}', b + Ua * .28, aim(51 * i + 100, 0), -Ua + aim(51 * i + 10, 0) * .35, 1.05, .95, aim(51 * i + 10, 0) * .12)
     for i in range(5): card(f'ivy{i % 2}', top + Ua * .72 + aim(72 * i, 0) * .1, aim(72 * i + 90, 0), -Ua + aim(72 * i, 0) * .8, 1.1, .95, aim(72 * i, 0) * .14)
@@ -379,13 +444,13 @@ def hatch(at, yaw, name='Hatch'):
 
 def corridor():
     x0, x1, y = CC[0] + CR + 1.0, -6.0, CC[1]; hs = 2.5
-    for s in (-1, 1): wall((x0, y + s * 1.5), (x1, y + s * 1.5), Z, Z + hs, (0, y), course=Z + hs - .05, plinth='rail')
-    vault((x0, y), (x1, y), 1.5, Z + hs, .95, (.05, 1.9), rib=.22); floor(x0 - 1.0, x1 + 1.0, y - 1.5, y + 1.5)
+    for s in (-1, 1): col((x1 - x0, .5, 4), P3((x0 + x1) / 2, y + s * 1.75, 2)); stone((x1 - x0, .14, .34), P3((x0 + x1) / 2, y + s * 1.46, .17), cut=3)
+    tunnel((x0, y), (x1, y), 1.5, 1.7, 1.75, ribs=(.2, 1.9), rib=.22, z=Z); floor(x0 - 1.0, x1 + 1.0, y - 1.5, y + 1.5)
     wall((x0, y - 1.5), (x0, y + 1.5), Z, Z + 3.6, (0, y), [(.7, 2.3, 2.5)], plinth=False, reveal=False); hatch(P3(x0 - .55, y), 90)
     wall((x1, y - 1.5), (x1, y + 1.5), Z, Z + 3.6, (-20, y), [(.5, 2.5, 2.55)], plinth=False, reveal=False)
-    for h, r, m in ((2.28, .09, 'patina'), (2.05, .05, 'steel_rust')): run_pipe(P3(x0, y + 1.36, h), P3(x1, y + 1.36, h), r, m)
-    run_pipe(P3(x0, y - 1.38, 2.2), P3(x1, y - 1.38, 2.2), .05, 'rust'); wall_lamp(P3((x0 + x1) / 2, y - 1.47, 1.75), 180, 'lamp', power=1.2, reach=5, kind='flicker', tube='Tube_corridor')
-    wall_marks((x0, y + 1.5), (x1, y + 1.5), (0, -1, 0), Z + .3, Z + 2.2, 3); wall_marks((x0, y - 1.5), (x1, y - 1.5), (0, 1, 0), Z + .3, Z + 2.2, 2); patch(x0, x1, y - 1.1, y + 1.1, 3); fern_at(P3(x0 + .4, y + 1.2), .5, rng); moss_pad(P3(x1 - .5, y - 1.3), .28, 4, .5)
+    for h, r, m in ((1.50, .09, 'patina'), (1.27, .05, 'steel_rust')): run_pipe(P3(x0, y + 1.36, h), P3(x1, y + 1.36, h), r, m)
+    run_pipe(P3(x0, y - 1.38, .95), P3(x1, y - 1.38, .95), .05, 'rust'); wall_lamp(P3((x0 + x1) / 2, y - 1.43, 1.68), 180, 'lamp', power=1.2, reach=5, kind='flicker', tube='Tube_corridor')
+    wall_marks((x0, y + 1.5), (x1, y + 1.5), (0, -1, 0), Z + .1, Z + 1.7, 3); wall_marks((x0, y - 1.5), (x1, y - 1.5), (0, 1, 0), Z + .1, Z + 1.7, 2); patch(x0, x1, y - 1.1, y + 1.1, 3); fern_at(P3(x0 + .4, y + 1.2), .5, rng); moss_pad(P3(x1 - .5, y - 1.3), .28, 4, .5)
     finish('Corridor', (x0 - 1.1, y - 2, Z - 1), (x1 + 1.1, y + 2, Z + 4))
     spot('hatch', P3(x0 - .55 - 1.47, y), 90, name='Hatch')
 
@@ -427,7 +492,7 @@ def gallery():
     wall_marks((-GX, GY0), (-GX, GY1), (1, 0, 0), Z + .4, Z + 3, 7); wall_marks((GX, GY0), (GX, GY1), (-1, 0, 0), Z + .4, Z + 3, 7); wall_marks((-GX, GY0), (GX, GY0), (0, 1, 0), Z + .5, Z + 3, 3); wall_marks((-GX, GY1), (-1.6, GY1), (0, -1, 0), Z + .5, Z + 3, 2)
     for _ in range(7): s = rng.choice((-1, 1)); fern_at(P3(s * (GX - .35), rng.uniform(GY0 + 1, GY1 - 1)), rng.uniform(.45, .8), rng)
     patch(-3.6, 3.6, GY0 + 1, GY1 - 1, 20, .5, (1.2, 2.3)); patch(2, 4.4, by - 2, by + 2, 4, 0)
-    for s in (-1, 1): x = s * 1.25; leaf = len(H.parts); part((1.08, .10, 2.74), (0, 0, 1.39), 'patina', bev=.03, density=32); [part((.96, .15, .12), (0, 0, z), 'steel', bev=.02) for z in (.3, 1.4, 2.5)]; o = join(H.parts[leaf:], 'leaf'); del H.parts[leaf:]; keep(place(o, P3(s * 1.34, GY1 - .55, 0), s * 78)); col((.14, 1.0, 2.7), P3(s * 1.30, GY1 - .55, 1.35))
+    for s in (-1, 1): leaf(P3(s * 1.18, GY1 - .04), s * 78 + 180, 1.1, 3.15, 1.265, s); pass
     note(P3(1.0, GY0 + .50, .92), 180, "The gallery is lost. The polishers came down in the night, and they won't go round you. Hit one until it buckles, pull its bolt, and it stays down. The seedlings are safe with us. Leave the rest to grow.", 'Garden book')
     finish('Gallery', (-GX - 1, GY0 - 1, Z - 1), (GX + 1, GY1 + .5, Z + 7.5))
 
@@ -478,7 +543,7 @@ def canteen():
         d = .95 * math.sqrt(rng.random()); k_ = rng.uniform(.26, .58); stone((k_, k_ * .7, k_ * .6), P3(-KX + .75, KY1 - .8) + aim(rng.uniform(0, 360), 0) * d + Ua * (k_ * .22 + .28 * max(0, 1 - d) * (i % 2)), ('limestone_plain', 'limestone_trim')[i % 2], rng.uniform(0, 180), rng.normal(0, 14), rng.normal(0, 14), .05)
     col((1.3, 1.3, .7), P3(-KX + .75, KY1 - .8, .3)); fern_at(P3(-KX + 1.5, KY1 - 1.3), .6, rng); moss_pad(P3(-KX + 1.1, KY1 - 1.6, .02), .4, 5, .45)
     for x, y in ((-KX + .8, KY1 - .7), (KX - .6, -32.3), (-2.9, KY0 + .5)): roots(P3(x, y, KH + .75), 1.7, 5, .25); [card(f'ivy{j % 2}', P3(x + rng.normal(0, .25), y + rng.normal(0, .25), KH + .5), aim(rng.uniform(0, 180), 0), -Ua, 1.0, rng.uniform(.7, 1.5)) for j in range(3)]
-    f = P3(.2, -34.3, .2); q = body(50, 84, 0); keep(lathe('st', [(.20, 0), (.20, .02), (.03, .05), (.03, .42), (.17, .44), (.19, .47), (.17, .51), (.04, .52)], f, unit(aim(50, 4)), 'leather', 20))
+    f = P3(.2, -34.3, .2); q = body(50, 84, 0); col((.42, .55, .4), P3(.4, -34.1, .2), 50); keep(lathe('st', [(.20, 0), (.20, .02), (.03, .05), (.03, .42), (.17, .44), (.19, .47), (.17, .51), (.04, .52)], f, unit(aim(50, 4)), 'leather', 20))
     a, b = P3(1.9, -33.6, KH + 1.15), P3(1.45, -33.2, 1.95); pts = [a + (b - a) * (i / 7) + Xa * .10 * math.sin(i * 1.3) for i in range(8)]; [keep(rod('torn', u_, v_, .016, 'pupil', seg=6)) for u_, v_ in zip(pts, pts[1:])]; lamp(b, [1, .74, .42], 0, 4.5, 'spark')
     finish('Canteen', (-KX - 1, KY0 - .5, Z - 1), (KX + 1, KY1 + .5, Z + 5))
 
@@ -493,14 +558,15 @@ def stairs():
         a = math.degrees(math.atan2(2.7, n * go)); L = math.hypot(2.7, n * go); col((2 * SX + .2, L + .1, .4), np.array([0, y0 + n * go / 2, z0 + 1.35 + .03]) - body(0, a, 0)[:, 2] * .0 - np.array([0, -sin(rad(a)), cos(rad(a))]) * .2, 0, -a)
     ly = SY0 + n * go; floor(-SX, SX, ly, ly + land, 2.7, 'flagstone_new'); floor(-SX, SX, KY1 + .9, SY0 + .02)
     for s in (-1, 1):                       # walls that climb with the steps
-        O = lambda u, v: (np.array([s * SX, (KY1 + 1) + (SY1 - KY1 - 1) * u, level((KY1 + 1) + (SY1 - KY1 - 1) * u) - .3 + 3.3 * v]), ((SY1 - KY1 - 1) * u, level((KY1 + 1) + (SY1 - KY1 - 1) * u) + 3.3 * v)); keep(face_to(grid('w', O, 26, 5, 'limestone_wall'), (0, (SY0 + SY1) / 2, -2))); col((.5, SY1 - KY1 + 1, 11), (s * (SX + .25), (SY1 + KY1) / 2, -1.5))
+        O = lambda u, v: (np.array([s * SX, (KY1 + 1) + (SY1 - KY1 - 1) * u, level((KY1 + 1) + (SY1 - KY1 - 1) * u) - .3 + 3.3 * v]), ((SY1 - KY1 - 1) * u, level((KY1 + 1) + (SY1 - KY1 - 1) * u) + 3.3 * v)); col((.5, SY1 - KY1 + 1, 11), (s * (SX + .25), (SY1 + KY1) / 2, -1.5))
         pts = [np.array([s * (SX - .11), y, level(y) + .95]) for y in (SY0 + .05, ly, ly + land, SY1 - .05)]; [keep(rod('rail', p, q, .035, 'patina', seg=10)) for p, q in zip(pts, pts[1:])]
         for p, q in zip(pts, pts[1:]): keep(rod('br', (p + q) / 2, (p + q) / 2 + [s * .12, 0, -.06], .02, 'steel', seg=8))
-    top = lambda s: level(KY1 + 1 + s) + 5.4; vault((0, KY1 + 1), (0, SY1), SX, Z + 2.7, 1.1, (.2, 2.6, 5.55, 7.3, 9.7, SY1 - KY1 - 1.2), slope=top, rib=.24)
-    wall((-SX, KY1 + 1), (SX, KY1 + 1), Z, Z + 3.9, (0, -20), [(SX - 1.2, SX + 1.2, 2.7)], plinth=False, reveal=False)
-    wall((-2.3, SY1), (2.3, SY1), 0, 6.2, (0, -14), [(.5, 4.1, 3.2)], plinth=False); floor(-2.1, 2.1, SY1 - .02, -12.0, 5.395 - .0)
-    wall_lamp((-SX + .02, ly + 1, -2.7 + 2.0), 270, 'lamp', power=1.3, reach=5.5, kind='flicker', tube='Tube_stairs'); wall_lamp((SX - .02, SY0 + .5, Z + 2.0), 90, 'lamp_dead', False); wall_lamp((SX - .02, SY1 - 1.0, 1.55), 90, 'lamp', power=.95, reach=5.5); lamp((0, -14.4, 3.2), PALE, .8, 5)
-    for _ in range(14): y = rng.uniform(SY0 + 1, SY1 - 1); s = rng.choice((-1, 1)); decal((s * SX, y, level(y) + 1.6), (-s, 0, 0), rng.uniform(.9, 1.4), int(rng.integers(3)) if rng.random() < .6 else f'crack_decal{rng.integers(2)}', rng.integers(4) * 90)
+    # the whole way up is one arch, which opens out towards the hall's tall doorway
+    SE = -12.36; LT = SE - KY1 - 1; spr = lambda s: 1.25 + 1.75 * s / LT; at_ = tunnel((0, KY1 + 1), (0, SE), SX, spr, 2.7, lambda s: level(KY1 + 1 + s), (.2, 2.6, 5.0, 7.4, 9.8, 12.4, LT - .2)); mouth(SE, 1, 0, SX, 3.0, 2.7); on = lambda y, h: at_(y - KY1 - 1, h)
+    wall((-SX, KY1 + 1), (SX, KY1 + 1), Z, Z + 4.1, (0, -20), [(SX - 1.2, SX + 1.2, 2.7)], plinth=False, reveal=False)
+    [col((.5, 4.4, 7), (s * (SX + .25), -14.4, 2.6)) for s in (-1, 1)]; floor(-2.1, 2.1, SY1 - .02, -12.0, 5.395 - .0)
+    wall_lamp((-on(ly + 1, 1.9) + .02, ly + 1, -2.7 + 1.6), 270, 'lamp', power=1.3, reach=5.5, kind='flicker', tube='Tube_stairs'); wall_lamp((on(SY0 + .5, 1.8) - .02, SY0 + .5, Z + 1.55), 90, 'lamp_dead', False); wall_lamp((SX - .02, SY1 + 1.0, 1.75), 90, 'lamp', power=.95, reach=5.5); lamp((0, -14.4, 3.2), PALE, .8, 5)
+    for _ in range(14): y = rng.uniform(SY0 + 1, SY1 - 1); s = rng.choice((-1, 1)); decal((s * SX, y, level(y) + .85), (-s, 0, 0), rng.uniform(.9, 1.4), int(rng.integers(3)) if rng.random() < .6 else f'crack_decal{rng.integers(2)}', rng.integers(4) * 90)
     fern_at(np.array([1.5, ly + .5, -2.7]), .55, rng); finish('Stairs', (-3, KY1 + .5, Z - 1), (3, -12, 7))
 
 
@@ -511,7 +577,7 @@ def lid():
 
 def build():
     material('col'); home(); corridor(); gallery(); store(); canteen(); stairs(); l = lid()
-    info['foes'] += [dict(kind='Polisher', at=[.6, -51.2, Z], yaw=200, room='Gallery', post='work'), dict(kind='Polisher', at=[-1.8, -43.2, Z], yaw=30, room='Gallery', post='work'), dict(kind='Polisher', at=[8.9, -49.6, Z], yaw=90, room='Store', post='work'), dict(kind='Courier', at=[1.5, -39.2, Z], yaw=180, room='Gallery', post='work')]
+    info['foes'] += [dict(kind='Polisher', at=[.6, -51.2, Z], yaw=200, room='Gallery', post='work'), dict(kind='Polisher', at=[-1.8, -43.2, Z], yaw=30, room='Gallery', post='work'), dict(kind='Polisher', at=[8.9, -49.6, Z], yaw=90, room='Store', post='work'), dict(kind='Courier', at=[3.2, -43.0, Z], yaw=180, room='Gallery', post='work')]
     info['route'] = [[-14.4, -55.85, Z], [-11.6, -54.1, Z], [-7.5, -53.95, Z], [-3, -53.95, Z], [1.2, -49.65, Z], [5.5, -49.65, Z], [9.6, -49.7, Z], [5.5, -49.65, Z], [1.2, -48, Z], [0, -43, Z], [0, -38.5, Z], [0, -34, Z], [0.9, -30.4, Z], [0, -28.5, Z], [0, -22.2, -2.7], [0, -16, 0], [0, -11, 0]]
     return rooms + H.pieces, l
 

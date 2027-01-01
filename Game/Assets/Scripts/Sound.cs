@@ -12,7 +12,7 @@ public class Sound : MonoBehaviour
     public void Init(Vector3 speaker)
     {
         me = this; foreach (var c in Resources.LoadAll<AudioClip>("Audio")) clips[c.name] = c; AudioListener.volume = Mute ? 0 : Options.Master;
-        pool = new AudioSource[20]; for (int i = 0; i < pool.Length; i++) { pool[i] = Source("voice", 1); pool[i].minDistance = 3; pool[i].maxDistance = 40; pool[i].dopplerLevel = 0; }
+        pool = new AudioSource[28]; for (int i = 0; i < pool.Length; i++) { pool[i] = Source("voice", 1); pool[i].minDistance = 3; pool[i].maxDistance = 40; pool[i].dopplerLevel = 0; }
         air = Loop("air", 0, .35f); hum = Loop("static", 1, .30f); hum.transform.position = speaker; hum.minDistance = 2; hum.maxDistance = 22; dread = Loop("dread", 0, 0); gale = Loop("wind", 0, 0); far = Source("far", 0);
         ui = Source("menu", 0); ui.ignoreListenerPause = true; theme = Loop("jazz", 0, 0); radios.Clear(); if (theme.clip) { var old = theme.gameObject.AddComponent<AudioLowPassFilter>(); old.cutoffFrequency = 1900; }      // an old speaker somewhere in the city
         first = Loop("fight_a", 0, 0, false); second = Loop("fight_b", 0, 0, false); Mood("dread");

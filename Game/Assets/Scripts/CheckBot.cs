@@ -13,7 +13,7 @@ public partial class Bot
     /// True while the ordinary fight code should press the buttons.
     bool Check(float dt, out Pad p)
     {
-        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : part == 10 ? Trap() : part == 11 ? Jolts() : part == 12 ? Drums() : part == 13 ? Notes(g.hero) : part == 14 ? Frames() : part == 15 ? Posts() : part == 16 ? Words() : part == 17 ? Pulls() : Photos(); scene++; }
+        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : part == 9 ? Walls() : part == 10 ? Trap() : part == 11 ? Jolts() : part == 12 ? Drums() : part == 13 ? Notes(g.hero) : part == 14 ? Frames() : part == 15 ? Posts() : part == 16 ? Words() : part == 17 ? Pulls() : part == 18 ? Wishes() : Photos(); scene++; }
         if ((limit += Time.deltaTime) > (part == 10 ? 1200 : 400)) { Is(false, $"part {part} scene {scene} came to an end", $"state {g.state}, hero at {g.hero.Pos}"); Close(); return false; }
         fighting = false; if (!script.MoveNext()) { Close(); return false; } p = script.Current; return fighting && g.state == Game.State.Play;
     }
@@ -53,6 +53,26 @@ public partial class Bot
     int Asleep { get { int n = 0; foreach (var x in g.robots) if (!x.awake && !x.Ending && x.health >= x.maxHealth && x.isActiveAndEnabled) n++; return n; } }
     void Calm() { foreach (var x in g.robots) x.Return(); }
 
+    /// Part 18: what Miguel found in 0.7. Both clocks from every place in front of them and every way the camera can look, robots while the card is in the clock, and the pause menu.
+    IEnumerator<Pad> Wishes()
+    {
+        foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; Calm();
+        foreach (var title in new[] { "Canteen", "Tram stop" })
+        {
+            var c = Spot1("clock", title); int asked = 0, no = 0; string where = ""; var q = c.transform;
+            for (float along = -.4f; along < 1.1f; along += .15f) for (float side = -.6f; side < .7f; side += .3f)
+            {
+                var p = q.position + q.forward * along + q.right * side + Vector3.up * .05f; if (Physics.CheckCapsule(p + Vector3.up * .5f, p + Vector3.up * 1.4f, .34f, 1 << 6)) continue; h.Place(p, q.eulerAngles.y);
+                for (int yaw = 0; yaw < 360; yaw += 45) { g.rig.yaw = yaw; g.rig.Snap(); yield return new Pad(); yield return new Pad(); float off = Mathf.Abs(Mathf.DeltaAngle(yaw, q.eulerAngles.y)); if (off > 91 && along < .2f) continue; asked++; if (g.Near != c) { no++; if (where.Length < 200) where += $" {along:0.0} {side:0.0} {yaw}"; } }
+            }
+            Is(asked > 40 && no == 0, $"the clock \"{title}\" is offered from everywhere in front of it", $"{no} of {asked} not{where}");
+        }
+        foreach (var x in Clock()) yield return x; var r = g.robots[3]; var at = r.Pos; r.Wake(); float had = h.health; foreach (var x in Wait(6)) yield return x; Is(Vector3.Distance(at, r.Pos) < .01f && h.health == had, "no robot moves while the card is in the clock", $"moved {Vector3.Distance(at, r.Pos):0.00} m"); yield return Press(b => b.p.use = true); foreach (var x in Wait(.5f)) yield return x;
+        Calm(); var into = Spot1("clock").transform.position; h.Place(into + Vector3.up * .04f, 180); foreach (var x in Wait(5)) yield return x; Is(!r.awake, "nobody notices the hero in the canteen"); foreach (var x in Wait(.2f)) yield return x;
+        yield return Press(b => b.p.pause = true); yield return new Pad(); Is(g.state == Game.State.Paused, "the game pauses", $"{g.state}"); for (int i = 0; i < 20; i++) yield return new Pad(); yield return Press(b => { b.p.pause = true; b.p.back = true; }); yield return new Pad(); yield return new Pad(); Is(g.state == Game.State.Play && !g.menu.Shown, "Escape goes back to the game", $"{g.state}");
+        foreach (var x in Wait(.5f)) yield return x; yield return Press(b => b.p.pause = true); for (int i = 0; i < 20; i++) yield return new Pad(); Is(g.menu.Picked == "Continue", "Continue is the first choice", g.menu.Picked); yield return Press(b => { b.p.ok = true; b.p.light = true; b.p.any = true; }); yield return new Pad(); yield return new Pad(); Is(g.state == Game.State.Play && !h.Busy, "no swing after Continue", $"{g.state}, {(h.cur != null ? h.cur.name : "nothing")}");
+    }
+
     /// Takes a city bolt the way a player does.
     IEnumerable<Pad> Take(Spot s)
     {
@@ -80,9 +100,9 @@ public partial class Bot
             var hatch = Spot1("hatch"); h.Place(hatch.transform.position - hatch.transform.forward * .3f + Vector3.up * .04f, hatch.transform.eulerAngles.y); g.rig.yaw = hatch.transform.eulerAngles.y; foreach (var x in Wait(.3f)) yield return x; Is(g.Near == hatch, "the hatch is offered"); yield return Press(b => b.p.use = true); foreach (var x in Wait(5)) yield return x; Is(hatch.done && !h.Busy && SaveText.Contains(hatch.title), "the hatch opens and the hero is free again", $"done {hatch.done}, busy {h.Busy}");
             foreach (var s in g.spots) if (s.kind == "bolt" && s.transform.position.y < 0) foreach (var x in Take(s)) yield return x;
             foreach (var s in g.spots) if (s.kind == "note" && s.transform.position.y < 0) { Calm(); foreach (float d in new[] { .8f, 1.2f, 1.6f }) if (Put(new Vector3(s.transform.position.x, -5.4f, s.transform.position.z), d)) { for (int i = 0; i < 15; i++) yield return new Pad(); if (g.Near == s) break; } Is(g.Near == s, $"note \"{s.title}\" can be reached", $"from {h.Pos}"); yield return Press(b => b.p.use = true); foreach (var x in Wait(.3f)) yield return x; Shoot("read_" + s.title.Replace(" ", "_")); yield return Press(b => b.p.use = true); }
-            // One broken, one pulled, one hurt: all have to be back after clocking in
-            Calm(); g.robots[0].Struck(999, 0, h.Pos, false, "plate"); g.robots[1].Unbolt(); g.robots[2].Struck(20, 0, h.Pos, false, "plate"); foreach (var x in Wait(3)) yield return x; h.health = 40; h.flasks = 0; g.robots[2].Return(); g.robots[3].Return(); int before = Asleep; int had = Save.Now.bolts; foreach (var x in Clock()) yield return x;
-            Is(before == g.robots.Length - 2 && Asleep == g.robots.Length, "clocking in brings all polishers back", $"{before} before, {Asleep} after"); Is(h.health == 100 && h.flasks == 3 && Save.Now.place == 1, "clocking in heals, refills and saves the place", $"health {h.health}, tonics {h.flasks}, place {Save.Now.place}");
+            // One broken, one pulled, one hurt: only the hurt one is mended by clocking in, the others stay down
+            Calm(); g.robots[0].Struck(999, 0, h.Pos, false, "plate"); g.robots[1].Unbolt(); g.robots[2].Struck(20, 0, h.Pos, false, "plate"); foreach (var x in Wait(3)) yield return x; h.health = 40; h.flasks = 0; g.robots[3].Return(); int before = Asleep; int had = Save.Now.bolts; foreach (var x in Clock()) yield return x;
+            Is(Asleep == g.robots.Length - 2 && g.robots[0].Gone && g.robots[1].Gone && g.robots[2].health == g.robots[2].maxHealth, "broken robots stay down after clocking in", $"{before} before, {Asleep} after"); Is(h.health == 100 && h.flasks == 3 && Save.Now.place == 1, "clocking in heals, refills and saves the place", $"health {h.health}, tonics {h.flasks}, place {Save.Now.place}");
             for (int i = 0; i < Traits.Count; i++)
             {
                 yield return Press(b => b.p.more = true); foreach (var x in Wait(.1f)) yield return x; Shoot("card_" + Traits.Names[i]); bool inn = Save.Now.fitted[i] == 1 && Save.Now.bolts == had - 1 && Traits.Total == 1 && h.maxHealth == 104 && h.health == 104; string got = $"fitted {string.Join(" ", Save.Now.fitted)}, free {Save.Now.bolts}, health {h.health}, stamina {h.stamina}, damage x{Traits.Damage}, sprint {Traits.Sprint}";
