@@ -13,7 +13,7 @@ public class Hero : Actor
     float rest, blockT, charge, stepPhase, blend; Vector3 vel, rollDir; bool landed, healed; int combo; float counterT; Vector3 lastA, lastB; TrailRenderer trail;
     Vector2 blendDir;
 
-    public override bool FeetFree => act == Act.Roll || act == Act.Dead || cur != null && cur.name == "knockdown";
+    public override bool FeetFree => act == Act.Roll || act == Act.Dead || cur != null && (cur.name == "knockdown" || cur.name == "backstep" && t > .04f && t < .30f);
     public bool Busy => act != Act.Move && act != Act.Block;
     public bool Unbolting => act == Act.Unbolt; public bool Drinking => act == Act.Heal && !healed; public bool CounterReady => counterT > 0;
     public void Shove(Vector3 v) { if (!Dead) push = v; }
