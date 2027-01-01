@@ -30,6 +30,30 @@
    "speed": 1.087719298245614
   },
   {
+   "name": "jog",
+   "length": 0.62,
+   "loop": true,
+   "speed": 3.293010752688172
+  },
+  {
+   "name": "jog_back",
+   "length": 0.62,
+   "loop": true,
+   "speed": 2.8225806451612905
+  },
+  {
+   "name": "jog_left",
+   "length": 0.6,
+   "loop": true,
+   "speed": 2.916666666666667
+  },
+  {
+   "name": "jog_right",
+   "length": 0.6,
+   "loop": true,
+   "speed": 2.916666666666667
+  },
+  {
    "name": "run",
    "length": 0.66,
    "loop": true,
@@ -221,6 +245,11 @@
     1.1
    ],
    "pop": 1.2,
+   "move": [
+    1.24,
+    1.7,
+    -0.9
+   ],
    "free": 1.85
   },
   {

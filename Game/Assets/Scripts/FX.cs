@@ -1,0 +1,36 @@
+using UnityEngine;
+
+/// Small pooled particle effects, all square pixels in the city's muted colours.
+public class FX : MonoBehaviour
+{
+    public static readonly Color Dust = new Color(.66f, .64f, .55f), Foam = new Color(.66f, .80f, .78f);
+    public Material soft, pixel; static FX me; ParticleSystem puff, spark, chip, steam;
+    public static Material Soft => me.soft;
+
+    void Awake()
+    {
+        me = this; puff = Make("puff", soft, .9f, -.02f, 2.2f, true, 3); spark = Make("spark", pixel, .22f, 1.2f, .5f, false, 0); chip = Make("chip", pixel, .8f, 2.2f, 1, false, 0); steam = Make("steam", soft, 1.3f, -.12f, 2.6f, true, 2);
+        var r = spark.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = .035f; r.lengthScale = 1;
+    }
+
+    ParticleSystem Make(string n, Material m, float life, float gravity, float grow, bool fade, float drag)
+    {
+        var g = new GameObject(n); g.transform.SetParent(transform, false); var p = g.AddComponent<ParticleSystem>(); p.Stop(); var main = p.main; main.loop = false; main.playOnAwake = false; main.startLifetime = life; main.gravityModifier = gravity; main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = 600; main.startSpeed = 0;
+        var e = p.emission; e.enabled = false; var s = p.shape; s.enabled = false; var size = p.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 1, 1, fade ? grow : 0));
+        if (fade) { var c = p.colorOverLifetime; c.enabled = true; var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(.55f, 0), new GradientAlphaKey(.35f, .3f), new GradientAlphaKey(0, 1) }); c.color = gr; }
+        if (drag > 0) { var l = p.limitVelocityOverLifetime; l.enabled = true; l.drag = drag; l.limit = 100; }
+        var r = g.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; p.Play(); return p;
+    }
+
+    static void Emit(ParticleSystem p, Vector3 at, Vector3 v, Color c, float size, float life) { var e = new ParticleSystem.EmitParams { position = at, velocity = v, startColor = c, startSize = size, startLifetime = life, rotation = 0 }; p.Emit(e, 1); }
+
+    public static void Puff(Vector3 at, Color c, int n, float speed) { if (!me) return; for (int i = 0; i < n; i++) { var d = Random.insideUnitCircle; Emit(me.puff, at + new Vector3(d.x, 0, d.y) * .2f, new Vector3(d.x * speed, Random.value * speed * .35f, d.y * speed), c * Random.Range(.85f, 1.05f), Random.Range(.14f, .34f), Random.Range(.5f, 1.1f)); } }
+    public static void Sparks(Vector3 at, int n) { if (!me) return; for (int i = 0; i < n; i++) Emit(me.spark, at, Random.onUnitSphere * Random.Range(2, 6.5f) + Vector3.up, new Color(.90f, .98f, .95f), Random.Range(.018f, .04f), Random.Range(.10f, .24f)); }
+    public static void Chips(Vector3 at, int n) { if (!me) return; for (int i = 0; i < n; i++) { var d = Random.insideUnitSphere; Emit(me.chip, at + Vector3.up * .05f, new Vector3(d.x * 3, 1.6f + Random.value * 3, d.z * 3), new Color(.60f, .58f, .49f) * Random.Range(.7f, 1.1f), Random.Range(.03f, .09f), Random.Range(.4f, .8f)); } }
+    public static void Steam(Mason m)
+    {
+        if (!me) return; Sound.At("steam", m.Pos, .6f);
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 12; i++) { var b = m.Bone("chest"); Emit(me.steam, b.position + b.up * 1.38f - m.transform.forward * .5f + m.transform.right * .26f * s, b.up * Random.Range(1.5f, 4.5f) + Random.insideUnitSphere * .5f, new Color(.82f, .86f, .84f), Random.Range(.12f, .26f), Random.Range(.6f, 1.4f)); }
+    }
+    public static void Burst(Vector3 at) { Sparks(at, 26); Chips(at, 8); if (me) for (int i = 0; i < 16; i++) Emit(me.steam, at, Random.onUnitSphere * Random.Range(1, 4), new Color(.82f, .86f, .84f), .22f, 1); }
+}

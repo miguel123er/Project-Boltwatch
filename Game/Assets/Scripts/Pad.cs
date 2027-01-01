@@ -1,0 +1,38 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// Everything the player can ask for in one frame. The test bot fills the same struct.
+public struct Pad
+{
+    public Vector2 move, look; public bool light, heavy, heavyHeld, block, roll, sprint, heal, use, lockOn, pause, any; public bool usingPad;
+    static bool lastPad; static float rollHeld;
+
+    public static Pad Read(float dt)
+    {
+        var p = new Pad(); var k = Keyboard.current; var m = Mouse.current; var g = Gamepad.current;
+        if (k != null)
+        {
+            p.move = new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0), (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0));
+            p.roll = k.spaceKey.wasPressedThisFrame; p.sprint = k.leftShiftKey.isPressed; p.heal = k.rKey.wasPressedThisFrame; p.use = k.eKey.wasPressedThisFrame;
+            p.lockOn = k.qKey.wasPressedThisFrame; p.pause = k.escapeKey.wasPressedThisFrame; p.heavy = k.fKey.wasPressedThisFrame; p.heavyHeld = k.fKey.isPressed; p.any = k.anyKey.wasPressedThisFrame;
+            if (p.any || p.move != Vector2.zero) lastPad = false;
+        }
+        if (m != null)
+        {
+            p.look = m.delta.ReadValue() * .085f; p.light = m.leftButton.wasPressedThisFrame; p.block = m.rightButton.isPressed; p.lockOn |= m.middleButton.wasPressedThisFrame; p.any |= p.light;
+            if (p.light || p.block) lastPad = false;
+        }
+        if (g != null)
+        {
+            var s = g.leftStick.ReadValue(); var r = g.rightStick.ReadValue(); if (s.magnitude > .2f) { p.move = s; lastPad = true; }
+            if (r.magnitude > .15f) { p.look += new Vector2(r.x * 190, r.y * 120) * dt; lastPad = true; }
+            p.light |= g.rightShoulder.wasPressedThisFrame; p.heavy |= g.rightTrigger.wasPressedThisFrame; p.heavyHeld |= g.rightTrigger.isPressed; p.block |= g.leftShoulder.isPressed;
+            // A tap rolls, holding sprints
+            bool e = g.buttonEast.isPressed; rollHeld = e ? rollHeld + dt : rollHeld; if (g.buttonEast.wasReleasedThisFrame) { p.roll |= rollHeld < .25f; rollHeld = 0; } p.sprint |= e && rollHeld >= .25f;
+            p.heal |= g.buttonWest.wasPressedThisFrame; p.use |= g.buttonNorth.wasPressedThisFrame || g.buttonSouth.wasPressedThisFrame; p.lockOn |= g.rightStickButton.wasPressedThisFrame; p.pause |= g.startButton.wasPressedThisFrame;
+            bool b = g.buttonSouth.wasPressedThisFrame || g.buttonEast.wasPressedThisFrame || g.buttonWest.wasPressedThisFrame || g.buttonNorth.wasPressedThisFrame || g.rightShoulder.wasPressedThisFrame || g.startButton.wasPressedThisFrame;
+            if (b || p.block && g.leftShoulder.isPressed) lastPad = true; p.any |= b;
+        }
+        p.move = Vector2.ClampMagnitude(p.move, 1); p.usingPad = lastPad; return p;
+    }
+}

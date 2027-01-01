@@ -13,3 +13,7 @@ TestOutput/
 .vs/
 .vscode/
 .idea/
+
+# Made by the build step
+Game/Assets/Generated/
+Game/Assets/Generated.meta

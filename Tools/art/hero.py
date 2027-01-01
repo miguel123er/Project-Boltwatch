@@ -91,6 +91,11 @@ CLIPS = [
     Clip('walk_back', 1.0, fn=gait(rig, .70, .09, 180, .016, .02, 3, 4, .60), loop=True, speed=.70 / .60),
     Clip('walk_left', .95, fn=gait(rig, .62, .08, -90, .016, .02, 3, 2, .60), loop=True, speed=.62 / .60 / .95),
     Clip('walk_right', .95, fn=gait(rig, .62, .08, 90, .016, .02, 3, 2, .60), loop=True, speed=.62 / .60 / .95),
+    # Quick guarded steps while watching an enemy
+    Clip('jog', .62, fn=gait(rig, .98, .15, 0, .022, .018, 7, 6, .48), loop=True, speed=.98 / .48 / .62),
+    Clip('jog_back', .62, fn=gait(rig, .84, .13, 180, .020, .018, 4, 5, .48), loop=True, speed=.84 / .48 / .62),
+    Clip('jog_left', .60, fn=gait(rig, .84, .12, -90, .020, .018, 6, 2, .48), loop=True, speed=.84 / .48 / .60),
+    Clip('jog_right', .60, fn=gait(rig, .84, .12, 90, .020, .018, 6, 2, .48), loop=True, speed=.84 / .48 / .60),
     Clip('run', .66, fn=gait(rig, 1.05, .22, 0, .030, .015, 9, 9, .40, runx), loop=True, speed=1.05 / .40 / .66),
     Clip('sprint', .54, fn=gait(rig, 1.18, .30, 0, .040, .010, 14, 11, .36, sprintx), loop=True, speed=1.18 / .36 / .54),
     # Three light swings: right to left, left to right, overhead
@@ -118,7 +123,7 @@ CLIPS = [
     Clip('heal', 1.45, [(.30, 'io', dict(lg=0, cp=16, hp=22, ly=-8, lp=-52, ld=.30, ry=55, rp=-60, rd=.46, wy=140, wp=-20, py=10, cy=8)), (.55, 'io', dict(cp=18, ly=18, lp=-32, ld=.27)), (.80, 'io', dict(ly=22, lp=-38)), (.95, 'io', dict(cp=4, hp=-8, ly=12, lp=-28)), (1.45, 'io', dict(S))], heal=.72, free=1.3),
     # Wrenching a part loose: clamp, three heaves, then it gives
     Clip('unbolt', 2.1, [(.25, 'io', dict(cy=0, py=6, cp=10, ry=6, rp=18, rd=.50, wy=0, wp=18, lg=1, Lf=.24, Rf=-.30, hp=-8)), (.38, 'snap', dict(rd=.55, wp=14)), (.55, 'io', dict(cp=-6, cr=16, px=.03, ry=18, wp=12, pu=-.12)), (.68, 'io', dict(cp=10, cr=-4, ry=2)), (.82, 'io', dict(cp=-9, cr=20, ry=22, pu=-.14)), (.95, 'io', dict(cp=8, cr=-4, ry=2)), (1.10, 'io', dict(cp=-14, cr=22, ry=24, pu=-.17)),
-                         (1.24, 'snap', dict(cp=-22, cr=10, ry=40, rp=40, wy=60, wp=62, pf=-.16, hp=-12, Rf=-.46, pu=-.14)), (1.55, 'io', dict(cp=4)), (2.1, 'io', dict(S))], heaves=[.55, .82, 1.10], pop=1.20, free=1.85),
+                         (1.24, 'snap', dict(cp=-22, cr=10, ry=40, rp=40, wy=60, wp=62, pf=-.16, hp=-12, Rf=-.46, pu=-.14)), (1.55, 'io', dict(cp=4)), (2.1, 'io', dict(S))], heaves=[.55, .82, 1.10], pop=1.20, move=[1.24, 1.7, -.9], free=1.85),
     Clip('death', 2.6, [(.15, 'out', dict(cp=-14, hp=-20, rp=-35, lg=0, ly=-60, lp=-40)), (.65, 'io', dict(pu=-.44, cp=24, hp=30, Rp=45, Rf=-.34, Ru=.05, Lf=.18, rp=-66, wp=-16, wy=40, lp=-70)), (1.15, 'io', dict(cp=30, hp=40)), (1.75, 'in', dict(tp=84, tu=-.585, cp=6, hp=-4, hy=30, pp=2, Lp=40, Lf=-.06, Lr=-.08, Rf=-.02, Rr=.08, Rp=40, Ru=0, ry=60, rp=30, lp=35, ly=-50, pu=-.14, wy=60, wp=18, py=0, cy=0)), (1.9, 'out', dict(tp=82)), (2.6, 'lin', dict(tp=84))]),
 ]
 

@@ -1,0 +1,71 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+/// Runs one fight: title, play, pause, loss and win.
+public class Game : MonoBehaviour
+{
+    public Hero hero; public Mason mason; public Rig rig; public Hud hud; public Sound sound; public Transform gate, speaker; public Color ambSky, ambSide, ambGround;
+    public enum State { Title, Play, Paused, Lost, Won } [HideInInspector] public State state; [HideInInspector] public float time; public static int tries = 1; static bool seenTitle;
+    public Bot bot; float since, lockHint = 6; bool usingPad; Vector3 gateShut;
+
+    void Awake()
+    {
+        Shader.SetGlobalColor("_AmbSky", ambSky); Shader.SetGlobalColor("_AmbSide", ambSide); Shader.SetGlobalColor("_AmbGround", ambGround);
+        Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; hero.foe = mason; hero.rig = rig; hero.view = rig.transform; mason.hero = hero; mason.rig = rig; rig.hero = hero; rig.foe = mason; gateShut = gate.position;
+        Bot.Setup(this); sound.Init(speaker.position); mason.Happened += On; state = seenTitle || bot ? State.Play : State.Title; seenTitle = true; Sound.Mood(.5f, 1, 0); Cursor.lockState = bot ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = false;
+    }
+
+    void On(string e)
+    {
+        if (bot) bot.Note(e);
+        if (e == "awake") { Sound.Mood(0, .35f, .55f); hero.locked = true; }
+        if (e == "final") Sound.Mood(0, .35f, 0);
+        if (e == "dead") { state = State.Won; since = 0; Sound.Mood(.35f, 1, 0); Sound.At("gate", gate.position, .9f); }
+    }
+
+    void Update()
+    {
+        float dt = Mathf.Min(Time.deltaTime, .05f); var pad = bot ? bot.Think(dt) : Pad.Read(dt); usingPad = pad.usingPad; since += Time.unscaledDeltaTime;
+        if (state == State.Paused)
+        {
+            if (pad.pause) Pause(false); var k = Keyboard.current; var g = Gamepad.current;
+            if (k != null && k.minusKey.wasPressedThisFrame || g != null && g.dpad.down.wasPressedThisFrame) Sound.Master -= .1f; if (k != null && k.equalsKey.wasPressedThisFrame || g != null && g.dpad.up.wasPressedThisFrame) Sound.Master += .1f;
+            if (k != null && k.tKey.wasPressedThisFrame || g != null && g.buttonNorth.wasPressedThisFrame) { Pause(false); Again(false); return; }
+            if (k != null && k.xKey.wasPressedThisFrame || g != null && g.selectButton.wasPressedThisFrame) { Application.Quit(); return; }
+            hud.Card("Paused", $"{K("Esc", "Start")}  Continue        {K("T", "Y")}  Start the fight again        {K("X", "Back")}  Quit\n\nVolume  {Mathf.RoundToInt(Sound.Master * 100)}%        {K("-  and  =", "D-pad down and up")}\n\n{Controls()}", 1); hud.Veil(.72f); return;
+        }
+        if (pad.pause && (state == State.Play || state == State.Title)) { Pause(true); return; }
+        if (state == State.Title)
+        {
+            hud.Veil(Mathf.Lerp(1, .55f, since / 1.5f)); hud.Card("The Mason", $"First fight test\n\n{Controls()}\n\n{K("Press any key", "Press any button")}", Mathf.Clamp01(since - .3f)); if (pad.any && since > .6f) { state = State.Play; since = 0; }
+            pad = new Pad();
+        }
+        else if (state == State.Play)
+        {
+            if (!mason.Gone && mason.awake && !hero.Dead) time += dt; hud.Veil(Mathf.Clamp01(1 - since * 1.4f) * (tries > 1 ? 1 : .55f)); hud.Card("", "", 0);
+            if (hero.Dead) { state = State.Lost; since = 0; Sound.Mood(0, .35f, 0); Sound.At("lost", hero.Pos, .7f); if (bot) bot.Note("lost"); }
+        }
+        else if (state == State.Lost) { pad.move = Vector2.zero; float a = Mathf.Clamp01((since - 1.6f) / 1.2f); hud.Veil(a * .8f); hud.Card("You fell", $"The Mason goes back to its paving.\n\n{K("Space", "A")}  Try again", a); if (since > 1.8f && (pad.any || pad.roll)) { Again(true); return; } }
+        else if (state == State.Won)
+        {
+            gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 3.6f, dt * .7f); float a = Mathf.Clamp01((since - 1.5f) / 1.5f) * Mathf.Clamp01((16 - since) / 2);
+            hud.Card("The floor is quiet", $"Time  {(int)time / 60}:{(int)time % 60:00}        Tries  {tries}        Perfect blocks  {hero.parries}        Hits taken  {hero.hitsTaken}\n\n{K("T", "Y")}  Fight again", a); var k = Keyboard.current; if (!bot && since > 2 && (k != null && k.tKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { Again(false); return; }
+        }
+        if (pad.lockOn) hero.locked = !hero.locked && !mason.Dead && !mason.Gone; hero.pad = state == State.Lost ? new Pad() : pad; hero.Tick(dt); mason.Tick(dt); rig.Tick(pad, dt);
+        hud.Tick(hero, mason, mason.awake && !mason.Gone, state == State.Play, Line(dt), dt);
+    }
+
+    string Line(float dt)
+    {
+        if (state != State.Play) return ""; if (hero.CanUnbolt) return $"{K("E", "A")}  Put the wrench on the bolt"; if (mason.Loose) return "It has buckled. Get in front of it.";
+        if (mason.awake && !hero.locked && !mason.Gone && (lockHint -= dt) > 0) return $"{K("Q", "Right stick")}  Lock on"; return "";
+    }
+    string K(string key, string pad) => usingPad ? pad : key;
+    string Controls() => usingPad ? "Left stick  Move        B  Roll, hold to sprint        RB  Light swing        RT  Heavy swing, hold to charge\nLB  Block, tap just before a hit for a perfect block        X  Drink tonic        Right stick click  Lock on"
+        : "WASD  Move        Space  Roll        Shift  Sprint        Left mouse  Light swing        F  Heavy swing, hold to charge\nRight mouse  Block, tap just before a hit for a perfect block        R  Drink tonic        Q  Lock on";
+
+    State before; void Pause(bool on) { if (on) before = state; state = on ? State.Paused : before; Time.timeScale = on ? 0 : 1; AudioListener.pause = on; if (!on) { hud.Veil(0); hud.Card("", "", 0); } }
+    void Again(bool lost) { tries = lost ? tries + 1 : 1; Time.timeScale = 1; AudioListener.pause = false; SceneManager.LoadScene(0); }
+    void OnApplicationFocus(bool f) { if (bot) return; if (f) Cursor.lockState = CursorLockMode.Locked; else if (state == State.Play && !Application.isEditor) Pause(true); }
+}

@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// Plays the fight by itself for silent tests. Only runs when the game is started with -autotest.
+/// Game.exe -batchmode -autotest careful|average|careless|block -runs 5 -out folder [-shots]
+public class Bot : MonoBehaviour
+{
+    static string style, outDir; static int runs, run; static bool shots; static readonly StringBuilder log = new StringBuilder(); static bool on, parsed;
+    Game g; float react, decide, clock, shotT, held, handled = -9; string plan = ""; Clip seen; System.Random r; int frame, errors; readonly List<string> events = new List<string>(); RenderTexture rt; HashSet<string> taken = new HashSet<string>(); float minSlam = 9, maxGap;
+
+    public static void Setup(Game game)
+    {
+        if (!parsed)
+        {
+            parsed = true; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-autotest"); on = i >= 0; if (!on) return; style = a[i + 1]; runs = Arg(a, "-runs", 3); outDir = Text(a, "-out", "."); shots = Array.IndexOf(a, "-shots") >= 0; Directory.CreateDirectory(outDir);
+            Sound.Mute = true; Application.logMessageReceived += (m, s, t) => { if (t == LogType.Error || t == LogType.Exception) log.AppendLine("ERROR " + m + " " + s); };
+        }
+        if (!on) return; Time.captureDeltaTime = 1f / 60; var b = game.gameObject.AddComponent<Bot>(); b.g = game; b.r = new System.Random(run * 77 + 5); game.mason.Seed(run * 31 + 7); UnityEngine.Random.InitState(run + 1); game.bot = b; b.react = style == "careful" ? .24f : style == "block" ? .15f : .34f;
+    }
+    static int Arg(string[] a, string n, int d) { int i = Array.IndexOf(a, n); return i >= 0 ? int.Parse(a[i + 1]) : d; }
+    static string Text(string[] a, string n, string d) { int i = Array.IndexOf(a, n); return i >= 0 ? a[i + 1] : d; }
+
+    public void Note(string e) { events.Add($"{clock:0.0}s {e} (hero {g.hero.health:0}, mason {g.mason.health:0})"); }
+
+    public Pad Think(float dt)
+    {
+        QualitySettings.vSyncCount = 0; clock += dt; frame++; var p = new Pad(); var h = g.hero; var m = g.mason; if (shots) Watch();
+        var tip = m.Along("weapon", 1.35f).y; if (m.cur != null && m.cur.name == "slam" && m.t > 1.26f && m.t < 1.45f) minSlam = Mathf.Min(minSlam, tip);
+        if (clock > 300 || g.state == Game.State.Won && clock > 0 && End(4) || g.state == Game.State.Lost && End(3)) { Finish(); return p; }
+        if (g.state != Game.State.Play) return p;
+        var to = m.Pos - h.Pos; to.y = 0; float d = to.magnitude; if (!h.locked && m.awake) p.lockOn = true;
+        if (!m.awake) { var f = g.rig.transform.forward; f.y = 0; var l = Quaternion.Inverse(Quaternion.LookRotation(f)) * to.normalized; p.move = new Vector2(l.x, l.z); return p; }
+        if (h.CanUnbolt) { p.use = true; return p; }
+        float inc = m.Incoming; bool near = d < 5.2f || m.cur != null && m.cur.name.StartsWith("charge");
+        if (m.cur != seen) { seen = m.cur; handled = -9; double x = r.NextDouble(); plan = style == "careless" ? "none" : style == "block" ? (m.Unblockable ? "roll" : "block") : x < (style == "careful" ? .93 : .72) ? "roll" : x < .96 ? "block" : "none"; }
+        bool danger = inc >= 0 && near && !m.Recovering;
+        if (danger && plan != "none" && handled < 0)
+        {
+            float lead = plan == "roll" ? .12f : .11f; lead += (float)(r.NextDouble() - .5) * (style == "careful" ? .08f : .18f);
+            if (inc <= lead) { handled = clock; if (plan == "roll") { p.roll = true; float s = m.cur.name == "sweep" ? -1 : 1; p.move = m.cur.name.StartsWith("charge") || m.cur.name == "slam" ? new Vector2(s, .2f) : m.cur.name == "stomp" ? new Vector2(0, -1) : new Vector2(s * .4f, 1); return p; } held = .45f; }
+        }
+        if (held > 0) { held -= dt; p.block = true; return p; }
+        if (style != "careless" && h.health < 45 && h.flasks > 0 && (!m.Attacking || m.Recovering) && d > 2) { p.heal = frame % 20 == 0; p.move = new Vector2(0, -1); return p; }
+        float reach = m.Loose ? 2.4f : 2.05f; if (m.Loose) { var spot = m.Pos + m.transform.forward * 2.1f - h.Pos; spot.y = 0; var f = g.rig.transform.forward; f.y = 0; var l = Quaternion.Inverse(Quaternion.LookRotation(f)) * spot; p.move = new Vector2(l.x, l.z).normalized; return p; }
+        bool open = m.Recovering || !m.Attacking; decide -= dt;
+        if (d > reach + .25f) { if (!danger || style == "careless") p.move = new Vector2(0, 1); else if (d < 4.5f) p.move = new Vector2(.5f, .3f); }
+        else if ((open || style == "careless") && h.stamina > (style == "careless" ? 2 : 38) && decide <= 0) { if (m.Recovering && m.cur.name == "slam" && m.t < 1.6f && r.NextDouble() < .5) { p.heavy = true; } else p.light = true; decide = style == "careless" ? .3f : .36f + (float)r.NextDouble() * .2f; }
+        p.heavyHeld = false; return p;
+    }
+    float endT; bool End(float s) => (endT += Time.deltaTime) > s;
+
+    void Watch()
+    {
+        var m = g.mason; var h = g.hero; string key = null; if (clock > .5f) key = "00_entrance"; if (clock > 2 && taken.Contains("00_entrance")) key = "01_approach";
+        if (m.cur != null && m.awake) { if (m.cur.active.Length == 2 && m.t > m.cur.active[0] - .12f && m.t < m.cur.active[0]) key = "windup_" + m.cur.name; if (m.cur.active.Length == 2 && m.t > m.cur.active[1] - .03f && m.t < m.cur.active[1] + .05f) key = "strike_" + m.cur.name; if (m.cur.name == "charge") key = "strike_charge"; if (m.cur.name == "notice" && m.t > 1) key = "02_notice"; if (m.cur.name == "enrage" && m.t > 1) key = "enrage"; if (m.cur.name == "kneel") key = "kneel"; if (m.cur.name == "death" && m.t > 3.3f) key = "zz_fallen"; }
+        if (h.cur != null) { if (h.cur.name == "unbolt") key = h.t > 1.2f ? "unbolt_c" : h.t > .8f ? "unbolt_b" : h.t > .45f ? "unbolt_a" : key; else if (h.cur.active.Length == 2 && h.t > h.cur.active[0] + .05f && h.t < h.cur.active[1]) key = "hero_" + h.cur.name; else if ((h.cur.name == "roll" || h.cur.name == "parry" || h.cur.name == "knockdown" || h.cur.name == "block_hit") && h.t > .18f) key = "hero_" + h.cur.name; }
+        if (g.state == Game.State.Won && endT > 3.5f) key = "zz_won"; if (key != null && taken.Add(key)) Shoot(key + "_" + run);
+    }
+
+    void Shoot(string n)
+    {
+        if (!rt) rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32); var c = g.rig.cam; var canvas = g.hud.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = c; canvas.planeDistance = .5f; c.targetTexture = rt; Canvas.ForceUpdateCanvases(); c.Render(); c.targetTexture = null; canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        var old = RenderTexture.active; RenderTexture.active = rt; var t = new Texture2D(1280, 720, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); t.Apply(); RenderTexture.active = old; File.WriteAllBytes(Path.Combine(outDir, n + ".png"), t.EncodeToPNG()); Destroy(t);
+    }
+
+    bool done;
+    void Finish()
+    {
+        if (done) return; done = true; var h = g.hero; var m = g.mason; var hits = new StringBuilder(); for (int i = 0; i < Mason.Names.Length; i++) if (m.landed[i] > 0) hits.Append($"{Mason.Names[i]} {m.landed[i]} ");
+        log.AppendLine($"run {run} {style}: {(g.state == Game.State.Won ? "WON" : g.state == Game.State.Lost ? "LOST" : "TIMEOUT")} after {g.time:0.0}s, hero {h.health:0}, mason {m.health:0}, phase {m.phase}, hits taken {h.hitsTaken} ({hits.ToString().Trim()}), perfect blocks {h.parries}, rolls {h.rolls}, landed {h.lightsLanded} light {h.heaviesLanded} heavy, flasks left {h.flasks}, lowest slam head height {minSlam:0.00}, hero y {h.Pos.y:0.00}, mason y {m.Pos.y:0.00}"); foreach (var e in events) log.AppendLine("   " + e);
+        File.WriteAllText(Path.Combine(outDir, style + ".txt"), log.ToString()); run++; if (run >= runs) { Application.Quit(0); return; } SceneManager.LoadScene(0);
+    }
+}
