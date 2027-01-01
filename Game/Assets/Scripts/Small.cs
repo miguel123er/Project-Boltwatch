@@ -21,7 +21,7 @@ public abstract class Small : Foe
     public override bool Ending => mind == Mind.Dying || mind == Mind.Dead;
     public override bool Gone => mind == Mind.Dead;
     public override bool Attacking => mind == Mind.Attack;
-    public override float Bulk => .95f; public override float Grip => 1.55f; public override float Lying => 0; public override bool FeetFree => true;
+    public override float Bulk => .95f; public override float Grip => 1.55f; public override float Aside => .14f; public override float Lying => 0; public override bool FeetFree => true;
     public bool Pulled { get; private set; }
 
     protected override void Awake()
