@@ -85,8 +85,8 @@ def model():
     for o in plate: rigid(o, arm, 'chest')
     plate = join(plate, 'ChestPlate')
     me = bpy.data.meshes.new('Emblem'); q = [(-.17, .712, .27), (.17, .712, .27), (.17, .712, .64), (-.17, .712, .64)]
-    me.from_pydata([tuple(ROT @ (chest + np.array(v))) for v in q], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(name='UVMap')
-    for i, c in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]): uv.data[i].uv = c
+    me.from_pydata([tuple(ROT @ (chest + np.array(v))) for v in q], [], [(3, 2, 1, 0)]); uv = me.uv_layers.new(name='UVMap')
+    for i, c in enumerate([(1, 1), (0, 1), (0, 0), (1, 0)]): uv.data[i].uv = c
     em = bpy.data.objects.new('Emblem', me); bpy.context.collection.objects.link(em); me.materials.append(material('emblem')); rigid(em, arm, 'chest')
     return arm, P
 
@@ -155,4 +155,4 @@ if __name__ == '__main__':
             shots.append((n, lambda c=c, t=float(b[1]): set_pose(arm, rig, P, c.sample(rig, t)), (float(b[2]), 10) if len(b) > 2 else None))
         preview(sys.argv[1], shots, size=int(sys.argv[3]) if len(sys.argv) > 3 else 300, target=(0, 0, 1.6), dist=8.5)
     else:
-        bake(arm, rig, P, CLIPS); A = os.path.join(TEX, '..'); export(os.path.join(A, 'Characters', 'Mason.fbx')); write_events(os.path.join(A, 'Characters', 'MasonClips.json'), CLIPS)
+        contact([o for o in bpy.data.objects if o.type == 'MESH' and o.name in ('Mason', 'ChestPlate')]); bake(arm, rig, P, CLIPS); A = os.path.join(TEX, '..'); export(os.path.join(A, 'Characters', 'Mason.fbx')); write_events(os.path.join(A, 'Characters', 'MasonClips.json'), CLIPS)

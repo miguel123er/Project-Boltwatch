@@ -45,10 +45,11 @@ public class Bot : MonoBehaviour
         }
         if (held > 0) { held -= dt; p.block = true; return p; }
         if (style != "careless" && h.health < 45 && h.flasks > 0 && (!m.Attacking || m.Recovering) && d > 2) { p.heal = frame % 20 == 0; p.move = new Vector2(0, -1); return p; }
+        if (style == "average" && !m.Loose && clock % 14 > 11) { if (!danger) p.move = new Vector2(.2f, -1); return p; }      // backs off now and then, to draw a charge
         float reach = m.Loose ? 2.4f : 2.05f; if (m.Loose) { var spot = m.Pos + m.transform.forward * 2.1f - h.Pos; spot.y = 0; var f = g.rig.transform.forward; f.y = 0; var l = Quaternion.Inverse(Quaternion.LookRotation(f)) * spot; p.move = new Vector2(l.x, l.z).normalized; return p; }
         bool open = m.Recovering || !m.Attacking; decide -= dt;
         if (d > reach + .25f) { if (!danger || style == "careless") p.move = new Vector2(0, 1); else if (d < 4.5f) p.move = new Vector2(.5f, .3f); }
-        else if ((open || style == "careless") && h.stamina > (style == "careless" ? 2 : 38) && decide <= 0) { if (m.Recovering && m.cur.name == "slam" && m.t < 1.6f && r.NextDouble() < .5) { p.heavy = true; } else p.light = true; decide = style == "careless" ? .3f : .36f + (float)r.NextDouble() * .2f; }
+        else if ((open || style == "careless") && h.stamina > (style == "careless" ? 2 : 38) && decide <= 0) { if (m.Recovering && m.cur.name == "slam" && m.t < 1.6f && r.NextDouble() < .7 || m.Recovering && style == "average" && r.NextDouble() < .3) { p.heavy = true; } else p.light = true; decide = style == "careless" ? .3f : .36f + (float)r.NextDouble() * .2f; }
         p.heavyHeld = false; return p;
     }
     float endT; bool End(float s) => (endT += Time.deltaTime) > s;
@@ -56,8 +57,8 @@ public class Bot : MonoBehaviour
     void Watch()
     {
         var m = g.mason; var h = g.hero; string key = null; if (clock > .5f) key = "00_entrance"; if (clock > 2 && taken.Contains("00_entrance")) key = "01_approach";
-        if (m.cur != null && m.awake) { if (m.cur.active.Length == 2 && m.t > m.cur.active[0] - .12f && m.t < m.cur.active[0]) key = "windup_" + m.cur.name; if (m.cur.active.Length == 2 && m.t > m.cur.active[1] - .03f && m.t < m.cur.active[1] + .05f) key = "strike_" + m.cur.name; if (m.cur.name == "charge") key = "strike_charge"; if (m.cur.name == "notice" && m.t > 1) key = "02_notice"; if (m.cur.name == "enrage" && m.t > 1) key = "enrage"; if (m.cur.name == "kneel") key = "kneel"; if (m.cur.name == "death" && m.t > 3.3f) key = "zz_fallen"; }
-        if (h.cur != null) { if (h.cur.name == "unbolt") key = h.t > 1.2f ? "unbolt_c" : h.t > .8f ? "unbolt_b" : h.t > .45f ? "unbolt_a" : key; else if (h.cur.active.Length == 2 && h.t > h.cur.active[0] + .05f && h.t < h.cur.active[1]) key = "hero_" + h.cur.name; else if ((h.cur.name == "roll" || h.cur.name == "parry" || h.cur.name == "knockdown" || h.cur.name == "block_hit") && h.t > .18f) key = "hero_" + h.cur.name; }
+        if (m.cur != null && m.awake) { if (m.cur.active.Length == 2 && m.t > m.cur.active[0] - .12f && m.t < m.cur.active[0]) key = "windup_" + m.cur.name; if (m.cur.active.Length == 2 && m.t > m.cur.active[1] - .03f && m.t < m.cur.active[1] + .05f) key = "strike_" + m.cur.name; if (m.cur.name == "charge" && m.t > .25f) key = "strike_charge"; if (m.cur.name == "notice" && m.t > 1) key = "02_notice"; if (m.cur.name == "enrage" && m.t > 1) key = "enrage"; if (m.cur.name == "kneel") key = "kneel"; if (m.cur.name == "death" && m.t > 3.3f) key = "zz_fallen"; }
+        if (h.cur != null) { if (h.cur.name == "unbolt") key = h.t > 1.2f ? "unbolt_c" : h.t > .8f ? "unbolt_b" : h.t > .45f ? "unbolt_a" : key; else if (h.cur.active.Length == 2 && h.t > h.cur.active[0] + .05f && h.t < h.cur.active[1]) key = "hero_" + h.cur.name; else if ((h.cur.name == "roll" || h.cur.name == "parry" || h.cur.name == "knockdown" || h.cur.name == "heal" || h.cur.name == "guard_break" || h.cur.name == "heavy_charge" || h.cur.name == "hit" || h.cur.name == "block_hit") && h.t > .18f) key = "hero_" + h.cur.name; }
         if (g.state == Game.State.Won && endT > 3.5f) key = "zz_won"; if (key != null && taken.Add(key)) Shoot(key + "_" + run);
     }
 

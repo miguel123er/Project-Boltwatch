@@ -15,12 +15,18 @@ public class Rig : MonoBehaviour
         var want = hero.Pos + Vector3.up * 1.42f; if (!ready) { pivot = want; ready = true; }
         pivot = new Vector3(Mathf.Lerp(pivot.x, want.x, 1 - Mathf.Exp(-13 * dt)), Mathf.Lerp(pivot.y, want.y, 1 - Mathf.Exp(-7 * dt)), Mathf.Lerp(pivot.z, want.z, 1 - Mathf.Exp(-13 * dt)));
         float aim = distance;
-        if (hero.locked)
+        if (hero.locked && !hero.Unbolting && !foe.Ending)
         {
             var to = foe.Pos - pivot; to.y = 0; float d = to.magnitude; float ty = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
             yaw = Mathf.LerpAngle(yaw, ty, 1 - Mathf.Exp(-7.5f * dt)); pitch = Mathf.Lerp(pitch, Mathf.Lerp(3, 11, Mathf.InverseLerp(1.5f, 7, d)), 1 - Mathf.Exp(-4 * dt)); aim = Mathf.Lerp(4.9f, 4.4f, Mathf.InverseLerp(2, 6, d));
         }
-        else { yaw += pad.look.x; pitch = Mathf.Clamp(pitch - pad.look.y, -32, 62); }
+        if (hero.Unbolting && hero.t < 1.75f)
+        {
+            // Swing round to the side so the pull is in plain view
+            var to = foe.Pos - hero.Pos; yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + 52, 1 - Mathf.Exp(-9 * dt)); pitch = Mathf.Lerp(pitch, 7, 1 - Mathf.Exp(-6 * dt)); aim = 4.4f;
+        }
+        else if (foe.Ending) { yaw += pad.look.x; pitch = Mathf.Clamp(pitch - pad.look.y, -32, 62); aim = 5.6f; }
+        else if (!hero.locked) { yaw += pad.look.x; pitch = Mathf.Clamp(pitch - pad.look.y, -32, 62); }
         var rot = Quaternion.Euler(pitch, yaw, 0); Vector3 shoulder = pivot + rot * new Vector3(hero.locked ? .55f : .35f, .25f, 0), back = rot * Vector3.back;
         float clear = Physics.SphereCast(shoulder, .22f, back, out var h, aim, walls, QueryTriggerInteraction.Ignore) ? Mathf.Max(.6f, h.distance) : aim;
         dist = clear < dist ? clear : Mathf.Lerp(dist, clear, 1 - Mathf.Exp(-5 * dt));

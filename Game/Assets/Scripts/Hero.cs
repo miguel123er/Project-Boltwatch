@@ -14,6 +14,8 @@ public class Hero : Actor
     Vector2 blendDir;
 
     public bool Busy => act != Act.Move && act != Act.Block;
+    public bool Unbolting => act == Act.Unbolt;
+    public void Shove(Vector3 v) { if (!Dead) push = v; }
     public bool Blocking => act == Act.Block;
     public bool Safe => act == Act.Unbolt || act == Act.Dead || cur != null && Busy && cur.Safe(t);
     public bool CanUnbolt => act == Act.Move && foe.Loose && Flat(foe.Pos - Pos).magnitude < 3.1f && Vector3.Dot(foe.transform.forward, Flat(Pos - foe.Pos).normalized) > .25f;
@@ -146,7 +148,7 @@ public class Hero : Actor
         {
             if (blockT < .20f && cur.name == "block")
             {
-                parries++; stamina = Mathf.Min(100, stamina + 12); Do("parry", .03f); act = Act.Hurt; freeze = .12f; Blink(new Color(.25f, .3f, .28f)); rig.Shake(.25f); rig.Punch(5);
+                parries++; stamina = Mathf.Min(100, stamina + 12); Do("parry", .03f); act = Act.Hurt; freeze = .12f; Blink(new Color(.16f, .19f, .18f)); rig.Shake(.25f); rig.Punch(5);
                 Sound.At("parry", Pos, 1); FX.Sparks(Along("weapon", .5f), 22); return Result.Parried;
             }
             stamina -= weight; rest = .8f; health -= dmg * .12f; FX.Sparks(Along("weapon", .3f), 8); Sound.At("clank", Pos, .9f, Random.Range(.9f, 1.05f)); rig.Shake(.22f); freeze = .07f;
@@ -154,7 +156,7 @@ public class Hero : Actor
             if (stamina > 0) { Do("block_hit", .03f); return Result.Blocked; }
             stamina = 0; rest = 1.3f; act = Act.Hurt; Do("guard_break", .04f); Sound.At("break", Pos, .9f); return Result.Broken;
         }
-        hitsTaken++; health -= dmg; Blink(new Color(.5f, .10f, .08f)); rig.Shake(knock ? .7f : .4f); freeze = .09f; Sound.At("hurt", Pos, .9f, Random.Range(.95f, 1.05f)); FX.Puff(Pos + Vector3.up, FX.Dust, 8, 1.2f); vel = Vector3.zero;
+        hitsTaken++; health -= dmg; Blink(new Color(.24f, .03f, .025f)); rig.Shake(knock ? .7f : .4f); freeze = .09f; Sound.At("hurt", Pos, .9f, Random.Range(.95f, 1.05f)); FX.Puff(Pos + Vector3.up, FX.Dust, 8, 1.2f); vel = Vector3.zero;
         if (health <= 0) { Die(); return Result.Hit; }
         transform.rotation = Quaternion.LookRotation(dir); act = Act.Hurt; Do(knock ? "knockdown" : "hit", .04f); return Result.Hit;
     }

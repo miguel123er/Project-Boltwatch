@@ -100,10 +100,10 @@ save('rag', ramp(0.5 + 0.5 * (fbm(18, 5, 4) - 0.5), '6b2f2c 7c3a34 8d473e', 0.4)
 
 # Robot enamel: cream 1950s paint with worn patches down to grey primer and broad muted rust.
 v = 0.55 + 0.5 * (fbm(20, 3, 4) - 0.5)
-img = ramp(v, '8f8b78 a5a08a b7b29b c6c1aa d2cdb8', 0.5)
+img = ramp(v, '77745f 8e8a74 a5a089 b6b19a c3beaa', 0.5)
 w = fbm(23, 4, 4)
-img = blend(img, ramp(fbm(25, 8, 3), '4b4f4c 5a5e59 696c65'), w > 0.74)
-img = blend(img, ramp(fbm(27, 8, 3), RUST), w > 0.83)
+img = blend(img, ramp(fbm(25, 8, 3), '4b4f4c 5a5e59 696c65'), w > 0.68)
+img = blend(img, ramp(fbm(27, 8, 3), RUST), w > 0.79)
 save('enamel', img)
 
 

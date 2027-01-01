@@ -151,4 +151,4 @@ if __name__ == '__main__':
             shots.append((n, lambda c=c, t=float(b[1]): set_pose(arm, rig, P, c.sample(rig, t)), (float(b[2]), 8) if len(b) > 2 else None))
         preview(sys.argv[1], shots, size=int(sys.argv[3]) if len(sys.argv) > 3 else 260, cols=min(6, len(names)), target=(0, 0, .9), dist=4.2)
     else:
-        bake(arm, rig, P, CLIPS); A = os.path.join(TEX, '..'); export(os.path.join(A, 'Characters', 'Hero.fbx')); write_events(os.path.join(A, 'Characters', 'HeroClips.json'), CLIPS)
+        contact([o for o in bpy.data.objects if o.type == 'MESH']); bake(arm, rig, P, CLIPS); A = os.path.join(TEX, '..'); export(os.path.join(A, 'Characters', 'Hero.fbx')); write_events(os.path.join(A, 'Characters', 'HeroClips.json'), CLIPS)

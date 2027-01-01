@@ -340,6 +340,15 @@ def export(path, anim=True):
                              bake_anim_simplify_factor=0.0, mesh_smooth_type='OFF', use_mesh_modifiers=True, colors_type='LINEAR', path_mode='STRIP', use_armature_deform_only=False)
 
 
+def contact(objs, distance=.45, samples=24):
+    """Bakes soft contact shadow into vertex colour."""
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.render.bake.target = 'VERTEX_COLORS'; w = bpy.data.worlds.new('ao'); sc.world = w; w.light_settings.distance = distance
+    for o in objs:
+        at = o.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); o.data.color_attributes.active_color = at; o.data.color_attributes.render_color_index = 0
+        for x in bpy.context.selected_objects: x.select_set(False)
+        o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+
+
 def write_events(path, clips):
     rows = [{'name': c.name, 'length': c.length, 'loop': c.loop, **c.events} for c in clips]
     with open(path, 'w') as f: json.dump({'clips': rows}, f, indent=1)

@@ -26,7 +26,12 @@ public static class Build
         EditorSettings.serializationMode = SerializationMode.ForceText; Directory.CreateDirectory(Gen); Pipeline(); AssetDatabase.SaveAssets(); Debug.Log("SETUP DONE");
     }
 
-    static T Save<T>(T a, string name) where T : UnityEngine.Object { var p = Gen + name; AssetDatabase.DeleteAsset(p); AssetDatabase.CreateAsset(a, p); return a; }
+    static T Save<T>(T a, string name) where T : UnityEngine.Object
+    {
+        // Updates in place where it can, so references from the repository stay valid
+        var p = Gen + name; var old = AssetDatabase.LoadAssetAtPath<T>(p); if (old && (a is Material || a is ScriptableObject && !(a is VolumeProfile))) { a.name = old.name; EditorUtility.CopySerialized(a, old); EditorUtility.SetDirty(old); return old; }
+        AssetDatabase.DeleteAsset(p); AssetDatabase.CreateAsset(a, p); return a;
+    }
 
     static void Pipeline()
     {
@@ -38,13 +43,16 @@ public static class Build
 
     static readonly Dictionary<string, Color> Plain = new Dictionary<string, Color> { { "pupil", new Color(.03f, .028f, .026f) }, { "eye", new Color(.03f, .10f, .05f) }, { "core", new Color(.16f, .03f, .03f) }, { "lamp", new Color(.62f, .68f, .62f) }, { "col", Color.magenta }, { "eyewhite", new Color(.75f, .74f, .70f) }, { "mouth", new Color(.44f, .29f, .27f) } };
 
+    // Character paints that carry baked contact shadow
+    static readonly HashSet<string> Skin = new HashSet<string> { "enamel", "patina", "steel", "steel_rust", "limestone_plain", "rust", "cloth_coat", "cloth_trousers", "leather", "skin", "hair", "rag" };
+
     static Dictionary<string, Material> Materials()
     {
         var all = new Dictionary<string, Material>(); var sh = Shader.Find("Boltwatch/PixelLit"); if (!sh) throw new Exception("PixelLit shader missing"); var names = Directory.GetFiles("Assets/Art/Textures", "*.png").Select(Path.GetFileNameWithoutExtension).Concat(Plain.Keys);
         foreach (var n in names)
         {
             var m = new Material(sh) { name = n }; if (Plain.TryGetValue(n, out var c)) m.SetColor("_Color", c); else m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/" + n + ".png"));
-            if (n == "emblem" || n.StartsWith("moss_decal")) { m.SetFloat("_Cutoff", .5f); m.renderQueue = 2450; } if (n == "lamp") m.SetColor("_Emission", new Color(.75f, .95f, .88f) * .9f); if (n == "eye") m.SetColor("_Emission", new Color(.06f, 1, .3f) * 1.7f); all[n] = Save(m, n + ".mat");
+            if (n == "emblem" || n.StartsWith("moss_decal")) { m.SetFloat("_Cutoff", .5f); m.renderQueue = 2450; } if (n == "lamp") m.SetColor("_Emission", new Color(.75f, .95f, .88f) * .9f); if (n == "eye") m.SetColor("_Emission", new Color(.005f, 1, .045f) * 1.25f); if (Skin.Contains(n)) Save(new Material(m) { name = n + "_worn" }, n + "_worn.mat").SetFloat("_Baked", 1); all[n] = Save(m, n + ".mat");
         }
         var w = new Material(Shader.Find("Boltwatch/Water")) { name = "water" }; all["water"] = Save(w, "water.mat"); return all;
     }
@@ -75,7 +83,7 @@ public static class Build
     {
         var g = new GameObject(who); g.SetActive(false); g.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); var cc = g.AddComponent<CharacterController>(); cc.radius = radius; cc.height = height; cc.center = Vector3.up * (height / 2 + .02f); cc.stepOffset = .45f; cc.slopeLimit = 60; cc.skinWidth = .03f; cc.minMoveDistance = 0;
         var v = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Who + who + ".fbx")); v.transform.SetParent(g.transform, false); var an = v.GetComponent<Animator>(); if (!an) an = v.AddComponent<Animator>(); an.runtimeAnimatorController = rc; an.applyRootMotion = false;
-        foreach (var s in v.GetComponentsInChildren<SkinnedMeshRenderer>()) { s.updateWhenOffscreen = true; s.quality = SkinQuality.Bone4; } var a = g.AddComponent<T>(); a.anim = an; a.maxHealth = health; a.clipData = AssetDatabase.LoadAssetAtPath<TextAsset>(Who + who + "Clips.json"); g.SetActive(true); return a;
+        foreach (var s in v.GetComponentsInChildren<SkinnedMeshRenderer>()) { s.sharedMaterials = s.sharedMaterials.Select(m => Skin.Contains(m.name) ? AssetDatabase.LoadAssetAtPath<Material>(Gen + m.name + "_worn.mat") : m).ToArray(); s.updateWhenOffscreen = true; s.quality = SkinQuality.Bone4; } var a = g.AddComponent<T>(); a.anim = an; a.maxHealth = health; a.clipData = AssetDatabase.LoadAssetAtPath<TextAsset>(Who + who + "Clips.json"); g.SetActive(true); return a;
     }
 
     static Material Effect(string name, Texture2D tex, Color c, bool add, bool shaft = false) { var m = new Material(Shader.Find("Boltwatch/Glow")) { name = name }; if (tex) m.SetTexture("_MainTex", tex); m.SetColor("_Color", c); m.SetFloat("_Dst", add ? 1 : 10); m.SetFloat("_Shaft", shaft ? 1 : 0); return Save(m, name + ".mat"); }
@@ -103,20 +111,19 @@ public static class Build
         if (!gate) throw new Exception("No gate in the hall");
 
         var down = -new Vector3(.38f, 1, .15f).normalized; var sun = new GameObject("Daylight").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.rotation = Quaternion.LookRotation(down); sun.color = new Color(1, .945f, .84f); sun.intensity = 1.9f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 1; sun.shadowBias = .03f; sun.shadowNormalBias = .3f;
-        foreach (float a in new[] { 45f, 135f, 225f, 315f }) Lamp("Wall lamps", Quaternion.Euler(0, a, 0) * new Vector3(0, 2.7f, 10.3f), new Color(.66f, .90f, .84f), 3.2f, 7.5f);
-        Lamp("Bounce", new Vector3(0, 1.8f, 0), new Color(1, .95f, .82f), 2.0f, 10);
+        foreach (float a in new[] { 45f, 135f, 225f, 315f }) Lamp("Wall lamps", Quaternion.Euler(0, a, 0) * new Vector3(0, 2.7f, 10.3f), new Color(.84f, .92f, .88f), 2.1f, 7.5f);
         var shaft = new GameObject("Shaft"); shaft.AddComponent<MeshFilter>().sharedMesh = Shaft(down); var sr = shaft.AddComponent<MeshRenderer>(); sr.sharedMaterial = Effect("Shaft_light", null, new Color(.93f, .95f, .84f, .085f), true, true); sr.shadowCastingMode = ShadowCastingMode.Off;
         RenderSettings.skybox = Save(new Material(Shader.Find("Boltwatch/Sky")), "Sky.mat"); RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogColor = new Color(.20f, .27f, .27f); RenderSettings.fogDensity = .017f; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.sun = sun;
 
         var dot = new Texture2D(8, 8, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = "Puff" }; for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) { float d = new Vector2(x - 3.5f, y - 3.5f).magnitude; dot.SetPixel(x, y, new Color(1, 1, 1, d < 2.4f ? 1 : d < 3.4f ? .6f : d < 4.1f ? .25f : 0)); } dot.Apply(); Save(dot, "Puff.asset");
         var fx = new GameObject("Effects").AddComponent<FX>(); fx.soft = Effect("Soft", dot, new Color(1, 1, 1, .75f), false); fx.pixel = Effect("Pixel", null, Color.white, false);
-        var mason = Spawn<Mason>("Mason", Vector3.zero, 18, .85f, 3.0f, Controller("Mason"), 360); var hero = Spawn<Hero>("Hero", new Vector3(0, .03f, -8.9f), 0, .30f, 1.68f, Controller("Hero"), 100); mason.leash = new GameObject("Centre").transform; foreach (var r in mason.GetComponentsInChildren<Renderer>()) { if (r.name == "ChestPlate") mason.plate = r; if (r.name == "Emblem") mason.emblem = r; } if (!mason.plate || !mason.emblem) throw new Exception("Mason's chest plate or emblem is missing");
+        var mason = Spawn<Mason>("Mason", Vector3.zero, 18, 1.1f, 3.0f, Controller("Mason"), 520); var hero = Spawn<Hero>("Hero", new Vector3(0, .03f, -8.9f), 0, .30f, 1.68f, Controller("Hero"), 100); mason.leash = new GameObject("Centre").transform; foreach (var r in mason.GetComponentsInChildren<Renderer>()) { if (r.name == "ChestPlate") mason.plate = r; if (r.name == "Emblem") mason.emblem = r; } if (!mason.plate || !mason.emblem) throw new Exception("Mason's chest plate or emblem is missing");
 
         var cam = new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>(); cam.nearClipPlane = .08f; cam.farClipPlane = 120; cam.allowHDR = true; cam.gameObject.AddComponent<AudioListener>(); cam.GetUniversalAdditionalCameraData().renderPostProcessing = true; cam.transform.position = new Vector3(0, 2, -11); var rig = cam.gameObject.AddComponent<Rig>(); rig.cam = cam; rig.walls = 1 << Solid;
         var prof = Save(ScriptableObject.CreateInstance<VolumeProfile>(), "Look.asset"); T Add<T>() where T : VolumeComponent { var c = prof.Add<T>(true); AssetDatabase.AddObjectToAsset(c, prof); return c; }
         Add<Tonemapping>().mode.value = TonemappingMode.Neutral; var bl = Add<Bloom>(); bl.intensity.value = .35f; bl.threshold.value = 1.05f; bl.scatter.value = .6f; var vg = Add<Vignette>(); vg.intensity.value = .25f; vg.smoothness.value = .45f; var ca = Add<ColorAdjustments>(); ca.postExposure.value = .15f; ca.contrast.value = 8; ca.saturation.value = 4; EditorUtility.SetDirty(prof); var vol = new GameObject("Look").AddComponent<Volume>(); vol.isGlobal = true; vol.sharedProfile = prof;
 
-        var game = new GameObject("Game").AddComponent<Game>(); game.hero = hero; game.mason = mason; game.rig = rig; game.gate = gate; game.sound = new GameObject("Sound").AddComponent<Sound>(); game.hud = new GameObject("Interface", typeof(RectTransform)).AddComponent<Hud>(); game.hud.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/Jersey15.ttf"); var sp = new GameObject("Speaker").transform; sp.position = Quaternion.Euler(0, 135, 0) * new Vector3(0, 4.5f, 11); game.speaker = sp; game.ambSky = new Color(.33f, .41f, .42f); game.ambSide = new Color(.23f, .28f, .28f); game.ambGround = new Color(.17f, .16f, .13f);
+        var game = new GameObject("Game").AddComponent<Game>(); game.hero = hero; game.mason = mason; game.rig = rig; game.gate = gate; game.sound = new GameObject("Sound").AddComponent<Sound>(); game.hud = new GameObject("Interface", typeof(RectTransform)).AddComponent<Hud>(); game.hud.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/Jersey15.ttf"); var sp = new GameObject("Speaker").transform; sp.position = Quaternion.Euler(0, 135, 0) * new Vector3(0, 4.5f, 11); game.speaker = sp; game.ambSky = new Color(.31f, .37f, .38f); game.ambSide = new Color(.25f, .285f, .28f); game.ambGround = new Color(.23f, .215f, .175f);
         EditorSceneManager.SaveScene(scene, Gen + "Fight.unity"); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Gen + "Fight.unity", true) }; AssetDatabase.SaveAssets(); Debug.Log("SCENE DONE");
     }
 

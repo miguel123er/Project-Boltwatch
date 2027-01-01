@@ -26,7 +26,7 @@ public class Game : MonoBehaviour
 
     void Update()
     {
-        float dt = Mathf.Min(Time.deltaTime, .05f); var pad = bot ? bot.Think(dt) : Pad.Read(dt); usingPad = pad.usingPad; since += Time.unscaledDeltaTime;
+        float dt = Mathf.Min(Time.deltaTime, .05f); var pad = bot ? bot.Think(dt) : Pad.Read(dt); usingPad = pad.usingPad; since += bot ? dt : Time.unscaledDeltaTime;
         if (state == State.Paused)
         {
             if (pad.pause) Pause(false); var k = Keyboard.current; var g = Gamepad.current;
@@ -52,14 +52,14 @@ public class Game : MonoBehaviour
             gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 3.6f, dt * .7f); float a = Mathf.Clamp01((since - 1.5f) / 1.5f) * Mathf.Clamp01((16 - since) / 2);
             hud.Card("The floor is quiet", $"Time  {(int)time / 60}:{(int)time % 60:00}        Tries  {tries}        Perfect blocks  {hero.parries}        Hits taken  {hero.hitsTaken}\n\n{K("T", "Y")}  Fight again", a); var k = Keyboard.current; if (!bot && since > 2 && (k != null && k.tKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { Again(false); return; }
         }
-        if (pad.lockOn) hero.locked = !hero.locked && !mason.Dead && !mason.Gone; hero.pad = state == State.Lost ? new Pad() : pad; hero.Tick(dt); mason.Tick(dt); rig.Tick(pad, dt);
+        if (pad.lockOn) hero.locked = !hero.locked && !mason.Ending; hero.pad = state == State.Lost ? new Pad() : pad; hero.Tick(dt); mason.Tick(dt); rig.Tick(pad, dt);
         hud.Tick(hero, mason, mason.awake && !mason.Gone, state == State.Play, Line(dt), dt);
     }
 
     string Line(float dt)
     {
         if (state != State.Play) return ""; if (hero.CanUnbolt) return $"{K("E", "A")}  Put the wrench on the bolt"; if (mason.Loose) return "It has buckled. Get in front of it.";
-        if (mason.awake && !hero.locked && !mason.Gone && (lockHint -= dt) > 0) return $"{K("Q", "Right stick")}  Lock on"; return "";
+        if (mason.awake && !hero.locked && !mason.Ending && (lockHint -= dt) > 0) return $"{K("Q", "Right stick")}  Lock on"; return "";
     }
     string K(string key, string pad) => usingPad ? pad : key;
     string Controls() => usingPad ? "Left stick  Move        B  Roll, hold to sprint        RB  Light swing        RT  Heavy swing, hold to charge\nLB  Block, tap just before a hit for a perfect block        X  Drink tonic        Right stick click  Lock on"
