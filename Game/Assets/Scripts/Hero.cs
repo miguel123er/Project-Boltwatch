@@ -121,6 +121,8 @@ public class Hero : Actor
         if (strafe != wasLocked) { wasLocked = strafe; anim.CrossFadeInFixedTime(strafe ? "Strafe" : "Move", .15f); }
         if (strafe) { Turn(foe.Pos - Pos, 540 * dt); var l = transform.InverseTransformDirection(vel); blendDir = Vector2.Lerp(blendDir, new Vector2(l.x, l.z), 1 - Mathf.Exp(-14 * dt)); anim.SetFloat("X", blendDir.x); anim.SetFloat("Z", blendDir.y); }
         else { Turn(wish, (run ? 480 : 620) * dt); blend = Mathf.Lerp(blend, vel.magnitude, 1 - Mathf.Exp(-14 * dt)); anim.SetFloat("Speed", blend); blendDir = new Vector2(0, blend); }
+        // Steps never fall behind the ground: beyond the fastest gait, the legs turn over quicker
+        float fast = strafe ? clips["jog"].speed : clips["sprint"].speed; anim.SetFloat("Pace", Mathf.Clamp(vel.magnitude / fast, 1, 1.25f));
         return vel;
     }
 
