@@ -57,7 +57,7 @@ public class Hud : MonoBehaviour
         }
         for (; n < small.Length; n++) small[n].SetActive(false);
     }
-    public void Note(string head, string body, float dt) { bool on = head != ""; if (on) { noteHead.text = head; noteBody.text = body; noteBack.rectTransform.sizeDelta = new Vector2(710, noteBody.preferredHeight + 158); } if (noteBack.gameObject.activeSelf != on) noteBack.gameObject.SetActive(on); }
+    public void Note(string head, string body, float dt) { bool on = head != ""; if (on) { noteHead.text = head; noteBody.text = body; noteBack.rectTransform.sizeDelta = new Vector2(710, noteBody.cachedTextGeneratorForLayout.GetPreferredHeight(body, noteBody.GetGenerationSettings(new Vector2(606, 0))) / noteBody.pixelsPerUnit + 158); } if (noteBack.gameObject.activeSelf != on) noteBack.gameObject.SetActive(on); }
     public void Clock(int pick, int[] fitted, int free, string says, string keys)
     {
         bool on = pick >= 0; if (punch.activeSelf != on) punch.SetActive(on); if (!on) return; punchFree.text = free == 1 ? "1 bolt to fit" : free + " bolts to fit"; punchSays.text = says; punchKeys.text = keys;

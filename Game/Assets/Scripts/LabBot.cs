@@ -5,12 +5,13 @@ using UnityEngine;
 /// The test bot's walk from the cradle to the Mason: follows the route, fights what wakes up, opens, collects, clocks in and fits its bolts.
 public partial class Bot
 {
-    public static bool Lab => on && style == "lab"; public static bool Square => on && style == "square"; static bool Mine(string view) => view.StartsWith("sq_") == Square; int step, kinds; float stillT, rollT, swingT2, readT; Vector3 still; bool viewed, read; string room = ""; readonly HashSet<string> seenMoves = new HashSet<string>(); float roomT; int fights;
+    public static bool Lab => on && style == "lab"; public static bool Square => on && style == "square"; static bool Mine(string view) => view.StartsWith("sq_") == Square; int step, kinds; float stillT, rollT, swingT2, readT; Vector3 still; bool viewed, read; string room = ""; readonly HashSet<string> seenMoves = new HashSet<string>(); float roomT, strollT; int fights;
 
     Pad Walk(float dt)
     {
         var p = new Pad(); var h = g.hero; if (!viewed && frame == 5) { viewed = true; if (Square) { step = g.squareFrom; g.hero.Place(new Vector3(0, .03f, 9.5f), 0); g.rig.yaw = 0; g.rig.Snap(); } if (shots && run == 0) { Views(); Costs(); Gaps(); g.world.Jump(); g.world.Tick(g.hero.Pos, 0); } }
         if (g.world.now != null && g.world.now.name != room) { room = g.world.now.name; roomT = clock; Note("enters " + room); } if (shots && roomT > 0 && clock > roomT + 1.2f) { roomT = -1; Shoot($"walk_{room}_{run}"); }
+        if (Square && shots && g.state == Game.State.Play && clock > strollT + 1.4f) { strollT = clock; Shoot($"stroll_{(int)(clock * 10):0000}"); }
         if (h.Pos.y < -6.2f) { log.AppendLine($"ERROR fell through the floor at {still}"); Finish(); return p; }
         if (g.state == Game.State.Clock) { kinds++; if (kinds == 20) Shoot("menu_clock_" + run); if (kinds == 30 && Save.Now.bolts > 0) { p.more = true; kinds = Save.Now.bolts > 1 ? 28 : 31; } if (kinds > 60) p.use = true; return p; }
         if (g.state != Game.State.Play) return p; rollT -= dt; swingT2 -= dt;
@@ -76,7 +77,7 @@ public partial class Bot
     void Views()
     {
         foreach (var q in g.world.rooms) if (q.root) q.root.SetActive(true); var c = g.rig.cam.transform; var a = c.position; var t = c.rotation;
-        for (int i = 0; i < g.viewNames.Length; i++) { if (!Mine(g.viewNames[i])) continue; c.position = g.viewFrom[i]; c.LookAt(g.viewTo[i]); g.world.Jump(); g.world.Peek(g.viewFrom[i]); Shoot("view_" + g.viewNames[i]); }
+        for (int i = 0; i < g.viewNames.Length; i++) { if (!Mine(g.viewNames[i])) continue; c.position = g.viewFrom[i]; c.LookAt(g.viewTo[i]); g.world.Jump(); g.world.Peek(g.viewFrom[i]); if (Square) Bare("view_" + g.viewNames[i]); else Shoot("view_" + g.viewNames[i]); }
         c.SetPositionAndRotation(a, t); g.hud.Veil(.70f); g.hud.Card("Boltwatch", g.TitleText(), 1); Shoot("menu_title"); g.hud.Veil(0); g.hud.Card("", "", 0);
         g.world.Jump(); g.world.Tick(g.hero.Pos, 0);      // the room has to be known again before anything asks for it
     }

@@ -140,7 +140,7 @@ public static class Build
     /// The places around the hall: the lab below it and the square above. Both come as a model and a list of what belongs in it.
     static void Areas(Game game, GameObject hall, Dictionary<Material, Material> baked, Light sun)
     {
-        var world = game.gameObject.AddComponent<World>(); game.world = world; world.sun = sun; var rooms = new List<Room>(); string[] open = { "Way", "Terrace", "Arcade", "Tram", "Square", "City" }; var sees = new Dictionary<string, string[]> { { "Cradle", new[] { "Corridor", "Gallery" } }, { "Corridor", new[] { "Cradle", "Gallery", "Store" } }, { "Gallery", new[] { "Corridor", "Store", "Canteen", "Stairs", "Cradle" } }, { "Store", new[] { "Gallery", "Corridor" } }, { "Canteen", new[] { "Gallery", "Stairs", "Hall" } }, { "Stairs", new[] { "Canteen", "Gallery", "Hall" } }, { "Way", open.Append("Hall").ToArray() } };
+        var world = game.gameObject.AddComponent<World>(); game.world = world; world.sun = sun; var rooms = new List<Room>(); string[] open = { "Way", "Terrace", "Arcade", "Tram", "Square", "City" }; var sees = new Dictionary<string, string[]> { { "Cradle", new[] { "Corridor", "Gallery" } }, { "Corridor", new[] { "Cradle", "Gallery", "Store" } }, { "Gallery", new[] { "Corridor", "Store", "Canteen", "Stairs", "Cradle" } }, { "Store", new[] { "Gallery", "Corridor" } }, { "Canteen", new[] { "Gallery", "Stairs", "Hall" } }, { "Stairs", new[] { "Canteen", "Gallery", "Hall", "Terrace" } }, { "Way", open.Append("Hall").ToArray() } };
         var spots = new List<Spot>(); var route = new List<Vector3>(); var names = new List<string>(); var from = new List<Vector3>(); var to = new List<Vector3>(); var small = new List<Polisher>(); var rc = Controller("Polisher"); int n = 0;
         foreach (var (path, called) in new[] { (Below, "Lab"), (Above, "Square") })
         {
@@ -167,7 +167,7 @@ public static class Build
             route.AddRange(data.route.Select(x => V3(x.at))); names.AddRange(data.views.Select(x => (up ? "sq_" : "") + x.name)); from.AddRange(data.views.Select(x => V3(x.eye))); to.AddRange(data.views.Select(x => V3(x.look)));
             small.AddRange(data.foes.Select(x => { var p = Spawn<Polisher>("Polisher", V3(x.at) + Vector3.up * .03f, x.yaw, .42f, 1.85f, rc, 75); p.transform.SetParent(lab.transform, true); return p; }));
         }
-        var hb = new Bounds(); hb.SetMinMax(new Vector3(-13, -1.5f, -12.1f), new Vector3(13, 20, 12.1f)); rooms.Add(new Room { name = "Hall", space = hb, root = hall, sees = new[] { "Stairs", "Way" }, sunny = true, sky = C(.165f, .205f, .215f), side = C(.135f, .16f, .165f), ground = C(.125f, .12f, .10f), haze = RenderSettings.fogColor, thick = RenderSettings.fogDensity }); world.rooms = rooms.ToArray();
+        var hb = new Bounds(); hb.SetMinMax(new Vector3(-13, -1.5f, -12.1f), new Vector3(13, 20, 12.1f)); rooms.Add(new Room { name = "Hall", space = hb, root = hall, sees = new[] { "Stairs", "Way", "Terrace" }, sunny = true, sky = C(.165f, .205f, .215f), side = C(.135f, .16f, .165f), ground = C(.125f, .12f, .10f), haze = RenderSettings.fogColor, thick = RenderSettings.fogDensity }); world.rooms = rooms.ToArray();
         game.spots = spots.ToArray(); game.route = route.ToArray(); game.viewNames = names.ToArray(); game.viewFrom = from.ToArray(); game.viewTo = to.ToArray(); game.polishers = small.ToArray();
     }
     static Color C(float r, float g, float b) => new Color(r, g, b);

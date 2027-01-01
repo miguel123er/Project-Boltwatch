@@ -7,6 +7,26 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: awning
+    second: {fileID: 2100000, guid: 7af923a2ac0827449b5e6a09e19ffc53, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: banner0
+    second: {fileID: 2100000, guid: 974ef8c397bc56d44a03eedeae14eb17, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: banner1
+    second: {fileID: 2100000, guid: 561a4438879be7a40a82cd80c8e5881e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: bunting
+    second: {fileID: 2100000, guid: a8e5eb479d8ca0d4b86a22e0c7ddc685, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: cloth_coat
     second: {fileID: 2100000, guid: 91687c7315eec304981f1bff27588149, type: 2}
   - first:
@@ -152,8 +172,28 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: palm
+    second: {fileID: 2100000, guid: 8a5f8d69d9fdd6842870a4850d77310f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: patina
     second: {fileID: 2100000, guid: 67492a29761342e49b2cf45abe059ebf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: plaster_rose
+    second: {fileID: 2100000, guid: a38c0903317840a459c878dbf12f2ed9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: plaster_sand
+    second: {fileID: 2100000, guid: 466609a813d5af24d9a596f7304c2dd8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: plaster_sea
+    second: {fileID: 2100000, guid: f20f5c8dafce0bc46b83841c774750e2, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -174,6 +214,46 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: rust_decal
     second: {fileID: 2100000, guid: 7a0e98555b98cef44b647f2f6f9b2531, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: seal_decal
+    second: {fileID: 2100000, guid: 98ddd0c6be54e5d47ba115a3e584a339, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: setts
+    second: {fileID: 2100000, guid: 7e44df5c118c509479a5c572900d4b32, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: sign_cakes
+    second: {fileID: 2100000, guid: 19a27fa8825edfd4398537e2aced3142, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: sign_hall
+    second: {fileID: 2100000, guid: 1ce2b258330184f419cac6f7591314e9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: sign_photo
+    second: {fileID: 2100000, guid: baa3bcee0d955c949aac8cd782a59740, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: sign_stop
+    second: {fileID: 2100000, guid: f5b9b7e2af722954ba4eabbc09deee0c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: sign_toys
+    second: {fileID: 2100000, guid: 3664b42a1a332e84680654ff3a6eb0de, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: sign_tram
+    second: {fileID: 2100000, guid: 7da83a9f0206b8946b5b208f2fbcee48, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -199,6 +279,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: water
     second: {fileID: 2100000, guid: 75f90454113d8994897a800d25c26e76, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: wood
+    second: {fileID: 2100000, guid: b30c46922ea8f1a498fecff99cee722a, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0

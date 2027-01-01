@@ -45,13 +45,17 @@ public class Mason : Foe
 
     void Start()
     {
-        cur = clips["work"]; var g = new GameObject("trail"); g.transform.SetParent(Bone("weapon"), false); g.transform.position = Along("weapon", 1.35f); trail = g.AddComponent<TrailRenderer>();
+        if (mind != Mind.Dead) cur = clips["work"]; var g = new GameObject("trail"); g.transform.SetParent(Bone("weapon"), false); g.transform.position = Along("weapon", 1.35f); trail = g.AddComponent<TrailRenderer>();
         var feet = gameObject.AddComponent<Feet>(); feet.Init(this, .27f, 1.9f, .28f); feet.Landed = p => { Sound.At("tread", p, .30f, Random.Range(1.0f, 1.15f)); FX.Puff(p, FX.Dust, 3, .6f); };
         trail.time = .2f; trail.minVertexDistance = .08f; trail.widthCurve = AnimationCurve.Linear(0, .6f, 1, 0); trail.sharedMaterial = FX.Soft; trail.startColor = new Color(.80f, .82f, .74f, .28f); trail.endColor = new Color(.7f, .72f, .66f, 0); trail.emitting = false;
     }
 
     /// Already beaten on an earlier day: it lies where it fell.
-    public void Down() { transform.SetPositionAndRotation(leash.position + Vector3.up * .03f, Quaternion.Euler(0, 18, 0)); Do("death", 0, 1, clips["death"].length - .02f); mind = Mind.Dead; awake = false; health = 0; glow = glowTo = 0; plate.enabled = emblem.enabled = false; trail.emitting = false; }
+    public void Down() { homeAt = transform.position; homeTurn = transform.rotation; transform.SetPositionAndRotation(leash.position + Vector3.up * .03f, Quaternion.Euler(0, 18, 0)); Do("death", 0, 1, clips["death"].length - .02f); mind = Mind.Dead; awake = false; health = 0; glow = glowTo = 0; plate.enabled = emblem.enabled = false; if (trail) trail.emitting = false; }
+
+    /// Back at work for a new game or a fight on its own, after Down.
+    public void Up() { cc.enabled = false; transform.SetPositionAndRotation(homeAt, homeTurn); cc.enabled = true; health = maxHealth; mind = Mind.Work; glow = glowTo = 1; plate.enabled = emblem.enabled = true; Do("work", 0); }
+    Vector3 homeAt; Quaternion homeTurn;
 
     public override void Tick(float dt)
     {

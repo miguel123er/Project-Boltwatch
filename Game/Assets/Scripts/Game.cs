@@ -20,7 +20,7 @@ public class Game : MonoBehaviour
     /// Puts everything in place for one of the two ways to play.
     void Enter(Mode m)
     {
-        mode = m; story = m == Mode.Story; hero.foe = rig.foe = mason; hero.locked = false; lab.SetActive(story); if (!story) { Traits.Fitted = new int[Traits.Count]; world.Tick(hero.Pos, 0); hero.Rest(); hero.Place(new Vector3(0, .03f, -8.9f), 0); rig.yaw = 0; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0); Sound.Mood("dread"); return; }
+        mode = m; story = m == Mode.Story; if (mason.Gone) { mason.Up(); gate.position = gateShut; } hero.foe = rig.foe = mason; hero.locked = false; lab.SetActive(story); if (!story) { Traits.Fitted = new int[Traits.Count]; world.Tick(hero.Pos, 0); hero.Rest(); hero.Place(new Vector3(0, .03f, -8.9f), 0); rig.yaw = 0; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0); Sound.Mood("dread"); return; }
         Traits.Fitted = Save.Now.fitted; var at = Save.Now.place == 0 ? Of("wake") : Of("clock", Save.Now.place == 2 ? "Tram stop" : "Canteen"); if (Save.Now.Has("Mason")) { mason.Down(); gate.position = gateShut + Vector3.up * 3.6f; } float yaw = at.transform.eulerAngles.y; hero.Place(at.transform.position + Vector3.up * .03f, yaw); hero.Rest(); rig.yaw = yaw + (at.kind == "clock" ? 30 : 0); rig.pitch = 12; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0);
         foreach (var s in spots) { s.done = (s.kind == "hatch" || s.kind == "bolt") && Save.Now.Has(s.title); if (s.thing) s.thing.SetActive(!s.done); if (s.kind == "radio" && !s.voice) s.voice = Sound.Radio(s.transform); } Sound.Mood("lab");
     }
@@ -112,7 +112,7 @@ public class Game : MonoBehaviour
         else if (state == State.Won)
         {
             float stay = story ? 9 : 16, a = Mathf.Clamp01((since - 1.5f) / 1.5f) * Mathf.Clamp01((stay - since) / 2); hud.Veil(a * .74f);
-            hud.Card("The floor is quiet", (story ? "The gate to the city is open.\n" + (first ? "You take two city bolts from its chest.\n\n" : "\n") : "") + $"Time  {(int)time / 60}:{(int)time % 60:00}        Tries  {tries}        Perfect blocks  {hero.parries}        Hits taken  {hero.hitsTaken}" + (story ? "" : $"\n\n{K("T", "Y")}  Fight again"), a); if (story && since > stay && !bot) { state = State.Play; since = 5; } var k = Keyboard.current; if (!bot && !story && since > 2 && (k != null && k.tKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { Again(false); return; }
+            hud.Card("The floor is quiet", (story ? "The gate to the city is open.\n" + (first ? "You take two city bolts from its chest.\n\n" : "\n") : "") + $"Time  {(int)time / 60}:{(int)time % 60:00}        Tries  {tries}        Perfect blocks  {hero.parries}        Hits taken  {hero.hitsTaken}" + (story ? "" : $"\n\n{K("T", "Y")}  Fight again"), a); if (story && since > stay && (!bot || Bot.Checks)) { state = State.Play; since = 5; } var k = Keyboard.current; if (!bot && !story && since > 2 && (k != null && k.tKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { Again(false); return; }
         }
         if (mason.Gone) gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 3.6f, dt * .7f);
         Target(); if (story && state == State.Play) Around(pad, dt);

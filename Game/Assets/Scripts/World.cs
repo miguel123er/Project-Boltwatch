@@ -19,7 +19,7 @@ public class World : MonoBehaviour
         Shader.SetGlobalColor("_AmbSky", a); Shader.SetGlobalColor("_AmbSide", b); Shader.SetGlobalColor("_AmbGround", c); RenderSettings.fogColor = h; RenderSettings.fogDensity = d; FX.Floor(r.name == "Hall" ? 0 : hero.y);
     }
     /// The light of the room around a point, without hiding the others.
-    public void Peek(Vector3 p) { var r = At(p); Shader.SetGlobalColor("_AmbSky", r.sky); Shader.SetGlobalColor("_AmbSide", r.side); Shader.SetGlobalColor("_AmbGround", r.ground); RenderSettings.fogColor = r.haze; RenderSettings.fogDensity = r.thick; now = null; }
+    public void Peek(Vector3 p) { var r = At(p); Shader.SetGlobalColor("_AmbSky", r.sky); Shader.SetGlobalColor("_AmbSide", r.side); Shader.SetGlobalColor("_AmbGround", r.ground); RenderSettings.fogColor = r.haze; RenderSettings.fogDensity = r.thick; sun.enabled = r.sunny; now = null; }
     static readonly Vector4[] under = new Vector4[8];
     /// Soft dark spots on the floor: one below the body, one below each foot, one below every small robot.
     public static void Ground(Hero h, Polisher[] small)

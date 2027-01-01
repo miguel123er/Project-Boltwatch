@@ -19,7 +19,7 @@ def steps(c, yaw, width, n, rise, go, z0, mat='limestone_plain', worn=True):
     """Steps that climb along yaw from c, with a smooth slope to walk on."""
     d, t = aim(yaw, 0), aim(yaw + 90, 0); c = np.array([c[0], c[1], 0], float)
     for i in range(n): stone((width, go + .05, rise * (i + 1) if n < 10 else rise + .12), c + d * (i + .5) * go + Ua * (z0 + (rise * (i + 1) / 2 if n < 10 else (i + .5) * rise - .06)), mat if not worn or i % 4 else 'limestone_trim', yaw, bev=.02, cut=2)
-    h, l = n * rise, n * go; a = math.degrees(math.atan2(h, l)); up = np.array([-d[0] * sin(rad(a)), -d[1] * sin(rad(a)), cos(rad(a))]); col((width, math.hypot(h, l) + .05, .4), c + d * l / 2 + Ua * (z0 + h / 2 + .02) - up * .2, yaw, a)
+    h, l = n * rise, n * go; a = math.degrees(math.atan2(h, l)); up = np.array([-d[0] * sin(rad(a)), -d[1] * sin(rad(a)), cos(rad(a))]); col((width, math.hypot(h, l) + .05, .4), c + d * l / 2 + Ua * (z0 + h / 2 + .02) - up * .2, yaw, -a)
 
 
 def flat(tex, c, n, w, h, name=None):
@@ -160,6 +160,8 @@ def terrace():
         stone((w, 5, h), (0, FY - .9, z_ + h / 2), 'limestone_wall', bev=.12, cut=3); stone((w + .5, 5.5, .35), (0, FY - .9, z_ + h), bev=.10, cut=3); [stone((.55, .5, h + 1.4), (s * (w / 2 - .1), FY + 1.55, z_ + h / 2 + .5), 'limestone_plain', bev=.12, taper=.7) for s in (-1, 1)]; [part((.5, .12, h * .6), (x, FY + 1.62, z_ + h * .5), 'pupil', bev=.02, density=32) for x in (-w * .22, 0, w * .22)]
     rail((-TX, TY), (-3.6, TY), T); rail((3.6, TY), (TX - .3, TY), T); steps((0, TY + 2.45), 180, 7.0, 7, (T - S) / 7, .35, S); stone((7.4, .5, .12), (0, TY - .1, T - .055), bev=.02, cut=2); [stone((.5, 2.7, 1.3), (s * 3.75, TY + 1.2, S + .6), bev=.06, cut=1) or col((.5, 2.7, 1.5), (s * 3.75, TY + 1.2, S + .7)) for s in (-1, 1)]
     for a, b in ((-TX, -3.9), (3.9, TX)): keep(face_to(grid('foot', lambda u, v: (np.array([a + (b - a) * u, TY + .12, S - .2 + (T - S + .2) * v]), (a + (b - a) * u, S + 1.4 * v)), 12, 1, 'limestone_wall'), (0, 60, S))); col((b - a, .5, 1.6), ((a + b) / 2, TY - .1, S + .6))
+    for a, b in ((-23.3, -TX), (TX, 23.3)): keep(face_to(grid('foot', lambda u, v: (np.array([a + (b - a) * u, FY + 1, S - .2 + (T - S) * v]), (a + (b - a) * u, S + 1.2 * v)), 8, 1, 'limestone_wall'), ((a + b) / 2, 60, S)))      # City Hall goes on down to the street beside the terrace
+    for s in (-1, 1): col((1.3, .95, 4.5), (s * 2.2, FY + 1.4, T + 2.25))      # the portal's piers, for the camera too
     # the float that came down the steps backwards
     G = turn((0.2, TY - .9, T), 8); part((6.6, 2.1, .30), G(0, 0, .74), 'rag', 8, bev=.06, density=32); part((6.7, 2.2, .10), G(0, 0, .92), 'patina', 8, bev=.03); part((6.3, 1.9, .5), G(0, 0, .44), 'awning', 8, bev=.05, density=32); part((3.0, 1.5, .55), G(-1.4, 0, 1.24), 'plaster_sea', 8, bev=.14, density=32); part((1.8, 1.0, .5), G(-1.4, 0, 1.74), 'plaster_sand', 8, bev=.14, density=32)
     for x in (-2.3, 2.3):
@@ -258,7 +260,7 @@ def tram(at):
         door = .1 if s < 0 else -2.2                     # the doors are not opposite each other, so you cross the car
         segs = [(-hl + .9, door - .75), (door + .75, hl - .9)]
         for a, b in segs: part((b - a, .10, .95), G((a + b) / 2, s * hw, fl + .42), 'rag', bev=.03, density=32); part((b - a, .13, .10), G((a + b) / 2, s * hw, fl + .93), 'patina', bev=.03, density=32); col((b - a, .2, 2.6), G((a + b) / 2, s * hw, fl + 1.3)); nw = max(1, round((b - a) / 1.15)); [part((.11, .11, 1.0), G(a + (b - a) * i / nw, s * hw, fl + 1.45), 'plaster_sand', bev=.03, density=32) for i in range(nw + 1)]
-        part((2 * hl - 1.6, .12, .42), G(0, s * hw, fl + 2.14), 'plaster_sand', bev=.03, density=32); signboard('sign_tram', G(2.3 * s, s * (hw + .03), fl + 2.16), 0 if s > 0 else 180, 1.8, .30); steps_y = s * (hw + .35); part((1.5, .5, .24), G(door, steps_y, .12), 'steel_rust', bev=.03, density=32); col((1.5, .7, .1), G(door, s * (hw + .28), .24), 0 if s < 0 else 180, 32)
+        part((2 * hl - 1.6, .12, .42), G(0, s * hw, fl + 2.14), 'plaster_sand', bev=.03, density=32); signboard('sign_tram', G(2.3 * s, s * (hw + .03), fl + 2.16), 0 if s > 0 else 180, 1.8, .30); steps_y = s * (hw + .35); part((1.5, .5, .24), G(door, steps_y, .12), 'steel_rust', bev=.03, density=32); col((1.5, .7, .1), G(door, s * (hw + .28), .24), 0 if s < 0 else 180, -32)
         keep(rod('grab', G(door - .68, s * (hw + .02), fl + .7), G(door - .68, s * (hw + .02), fl + 1.8), .02, 'patina', seg=8)); part((.62, .06, 2.0), G(door + 1.1, s * (hw - .09), fl + 1.0), 'patina', bev=.02, density=32)
     for e in (-1, 1):                                     # round noses
         nose = sdf_mesh('nose', lambda p: np.maximum(ellipsoid(p, np.array([0, 0, 0]), (1.25, 1.24, 1.5)), -p[..., 0] * 1.0), np.array([-.1, -1.4, -1.6]), np.array([1.4, 1.4, 1.6]), 'rag', .07, 32); nose = nose; keep(place(nose, G(e * (hl - .95), 0, fl + .92), 0 if e > 0 else 180)); part((.10, 1.5, .62), G(e * (hl + .12), 0, fl + 1.45), 'pupil', bev=.16, roll=-e * 14, density=32); keep(lathe('hl', [(.10, 0), (.17, 0), (.17, .10), (.14, .13)], G(e * (hl + .24), 0, fl + .75), Xa * e, 'patina', 18)); keep(lathe('hl', [(.01, 0), (.14, 0), (.14, .115), (.01, .12)], G(e * (hl + .24), 0, fl + .75), Xa * e, 'lamp_dead', 18)); col((1.5, 2.3, 2.9), G(e * (hl - .35), 0, 1.45))
