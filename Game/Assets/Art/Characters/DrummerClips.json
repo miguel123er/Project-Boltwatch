@@ -1,0 +1,122 @@
+{
+ "clips": [
+  {
+   "name": "idle",
+   "length": 2.0,
+   "loop": true
+  },
+  {
+   "name": "walk",
+   "length": 1.0,
+   "loop": true,
+   "speed": 1.2413793103448276
+  },
+  {
+   "name": "walk_back",
+   "length": 1.0,
+   "loop": true,
+   "speed": 1.0689655172413794
+  },
+  {
+   "name": "walk_left",
+   "length": 1.0,
+   "loop": true,
+   "speed": 0.7931034482758622
+  },
+  {
+   "name": "walk_right",
+   "length": 1.0,
+   "loop": true,
+   "speed": 0.7931034482758622
+  },
+  {
+   "name": "work",
+   "length": 2.0,
+   "loop": true
+  },
+  {
+   "name": "notice",
+   "length": 0.95,
+   "loop": false,
+   "free": 0.72
+  },
+  {
+   "name": "boom",
+   "length": 2.75,
+   "loop": false,
+   "heaves": [
+    0.32,
+    0.64,
+    0.96
+   ],
+   "impact": 1.63,
+   "free": 2.45
+  },
+  {
+   "name": "swing",
+   "length": 1.55,
+   "loop": false,
+   "active": [
+    0.58,
+    0.74
+   ],
+   "move": [
+    0.46,
+    0.76,
+    0.8
+   ],
+   "free": 1.28
+  },
+  {
+   "name": "back",
+   "length": 1.35,
+   "loop": false,
+   "active": [
+    0.48,
+    0.63
+   ],
+   "move": [
+    0.34,
+    0.64,
+    0.7
+   ],
+   "free": 1.1
+  },
+  {
+   "name": "flinch",
+   "length": 0.62,
+   "loop": false,
+   "free": 0.46
+  },
+  {
+   "name": "stagger",
+   "length": 0.85,
+   "loop": false
+  },
+  {
+   "name": "kneel",
+   "length": 1.6,
+   "loop": true
+  },
+  {
+   "name": "recover",
+   "length": 0.8,
+   "loop": false,
+   "free": 0.62
+  },
+  {
+   "name": "unbolted",
+   "length": 2.5,
+   "loop": false,
+   "pop": 1.2,
+   "impact": 1.87
+  },
+  {
+   "name": "fall",
+   "length": 1.7,
+   "loop": false,
+   "pop": 0.14,
+   "impact": 1.0
+  }
+ ]
+}

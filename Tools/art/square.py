@@ -384,6 +384,7 @@ def square():
         if a != 148 and a != 328: string(p, q, .8, broken=i in (3, 6))
     string(ring_[0][1], ring_[9][1] * [1, 1, 1], 1.4); string(ring_[2][1], ring_[5][1], 1.6, True)
     for x, y, a in ((-15.2, 46.2, 60), (-15.6, 66.6, 100), (-13.0, 78.2, 150), (13.4, 78.4, 205)): stall((x, y, S), a)
+    city_bolt('CityBolt_parade', G3(-15.3, 61.7, .56)); crate(G3(-15.4, 61.7), 12, .75, .55); spots_('bolt', G3(-15.3, 61.7), 270, name='CityBolt_parade')
     float_((13.6, 46.0, S), -38); [bench(C + aim(a, 0) * 16.4, a) for a in (77, 104, 256)]
     for x, y, h, l in ((-16.2, 52.6, 6.2, (.9, .3)), (-16.0, 72.6, 5.4, (.5, -.7)), (16.2, 71.5, 6.0, (-1.0, .2)), (-7.6, 81.2, 5.8, (.4, -.6)), (8.2, 81.3, 6.6, (-.3, -.8)), (15.9, 42.3, 5.0, (-.5, .5))): palm((x, y, S), h, l); moss_pad((x, y, S + .02), .7, 6, .35); weeds(x - .7, x + .7, y - .7, y + .7, S, 3, (.5, .9))
     for s in (-1, 1): part((.05, .05, 1.2), G3(s * 3.3, TY + 2.9, .6), 'patina', bev=.01)
@@ -467,8 +468,11 @@ def lid():
 
 def build():
     material('col'); [f() for f in (way, terrace, arcade, tramstop, square, skyline)]; l = lid(); l.hide_render = True
-    info['foes'] += [dict(kind='Courier', at=[10.2, 36.9, T], yaw=270, room='Terrace'), dict(kind='Polisher', at=[20.4, 51.5, S], yaw=20, room='Arcade'), dict(kind='Courier', at=[20.6, 61.0, S], yaw=180, room='Arcade')]
-    info['route'] = [[0, 15, 0], [0, 20, .9], [0, 29, T], [0, 35.5, T], [9, 36.6, T], [14, 36.6, S + .6], [19.8, 38, S], [20.5, 44, S], [20.5, 67.5, S], [23.4, 71.5, S], [24.7, 73, S], [24.7, 74.8, S + .55], [22.4, 74.8, S + .55], [22.4, 76.8, S], [24, 79.6, S], [18, 79.6, S], [12, 74, S], [0, 62, S], [0, 48, S]]
+    info['foes'] += [dict(kind='Courier', at=[10.2, 36.9, T], yaw=270, room='Terrace'), dict(kind='Polisher', at=[20.4, 51.5, S], yaw=20, room='Arcade'), dict(kind='Courier', at=[20.6, 61.0, S], yaw=180, room='Arcade'),
+        # the square: a marksman on the bandstand over two sweepers, the parade in the middle, a second drummer before the harbour gate, and stragglers in the south
+        dict(kind='Courier', at=[.9, 75.0, S + .97], yaw=120, room='Square', hold=1.5), dict(kind='Polisher', at=[9.0, 69.0, S], yaw=40, room='Square'), dict(kind='Polisher', at=[5.6, 66.2, S], yaw=60, room='Square'),
+        dict(kind='Drummer', at=[-1.5, 57.5, S], yaw=35, room='Square'), dict(kind='Polisher', at=[-4.8, 60.0, S], yaw=70, room='Square'), dict(kind='Drummer', at=[-12.2, 60.6, S], yaw=95, room='Square'), dict(kind='Courier', at=[-7.5, 47.6, S], yaw=20, room='Square'), dict(kind='Polisher', at=[3.6, 47.2, S], yaw=-20, room='Square')]
+    info['route'] = [[0, 15, 0], [0, 20, .9], [0, 29, T], [0, 35.5, T], [9, 36.6, T], [14, 36.6, S + .6], [19.8, 38, S], [20.5, 44, S], [20.5, 67.5, S], [23.4, 71.5, S], [24.7, 73, S], [24.7, 74.8, S + .55], [22.4, 74.8, S + .55], [22.4, 76.8, S], [24, 79.6, S], [18, 79.6, S], [12, 74, S], [7, 67, S], [0, 60, S], [-13.9, 61.5, S], [-6, 52, S], [0, 48, S]]
     return rooms + H.pieces, None
 
 

@@ -465,6 +465,18 @@
    "text": "The 7:40 to the harbor did not leave. The driver says the signals all turned green at once, every line, and then the marching music started. We are waiting for instructions.",
    "name": "Left on the bench",
    "thing": "Note_S1"
+  },
+  {
+   "kind": "bolt",
+   "at": [
+    -15.3,
+    61.7,
+    3.3
+   ],
+   "yaw": 270,
+   "text": "",
+   "name": "CityBolt_parade",
+   "thing": "CityBolt_parade"
   }
  ],
  "foes": [
@@ -497,6 +509,87 @@
    ],
    "yaw": 180,
    "room": "Arcade"
+  },
+  {
+   "kind": "Courier",
+   "at": [
+    0.9,
+    75.0,
+    4.27
+   ],
+   "yaw": 120,
+   "room": "Square",
+   "hold": 1.5
+  },
+  {
+   "kind": "Polisher",
+   "at": [
+    9.0,
+    69.0,
+    3.3
+   ],
+   "yaw": 40,
+   "room": "Square"
+  },
+  {
+   "kind": "Polisher",
+   "at": [
+    5.6,
+    66.2,
+    3.3
+   ],
+   "yaw": 60,
+   "room": "Square"
+  },
+  {
+   "kind": "Drummer",
+   "at": [
+    -1.5,
+    57.5,
+    3.3
+   ],
+   "yaw": 35,
+   "room": "Square"
+  },
+  {
+   "kind": "Polisher",
+   "at": [
+    -4.8,
+    60.0,
+    3.3
+   ],
+   "yaw": 70,
+   "room": "Square"
+  },
+  {
+   "kind": "Drummer",
+   "at": [
+    -12.2,
+    60.6,
+    3.3
+   ],
+   "yaw": 95,
+   "room": "Square"
+  },
+  {
+   "kind": "Courier",
+   "at": [
+    -7.5,
+    47.6,
+    3.3
+   ],
+   "yaw": 20,
+   "room": "Square"
+  },
+  {
+   "kind": "Polisher",
+   "at": [
+    3.6,
+    47.2,
+    3.3
+   ],
+   "yaw": -20,
+   "room": "Square"
   }
  ],
  "route": [
@@ -621,8 +714,29 @@
   },
   {
    "at": [
+    7,
+    67,
+    3.3
+   ]
+  },
+  {
+   "at": [
     0,
-    62,
+    60,
+    3.3
+   ]
+  },
+  {
+   "at": [
+    -13.9,
+    61.5,
+    3.3
+   ]
+  },
+  {
+   "at": [
+    -6,
+    52,
     3.3
    ]
   },

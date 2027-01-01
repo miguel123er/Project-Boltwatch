@@ -20,13 +20,14 @@ public class World : MonoBehaviour
     }
     /// The light of the room around a point, without hiding the others.
     public void Peek(Vector3 p) { var r = At(p); Shader.SetGlobalColor("_AmbSky", r.sky); Shader.SetGlobalColor("_AmbSide", r.side); Shader.SetGlobalColor("_AmbGround", r.ground); RenderSettings.fogColor = r.haze; RenderSettings.fogDensity = r.thick; sun.enabled = r.sunny; sun.intensity = r.day; now = null; }
-    static readonly Vector4[] under = new Vector4[8];
+    static readonly Vector4[] under = new Vector4[8]; static readonly System.Collections.Generic.List<Small> near = new System.Collections.Generic.List<Small>();
     /// Soft dark spots on the floor: one below the body, one below each foot, one below every small robot.
     public static void Ground(Hero h, Small[] small)
     {
         int n = 0; void Add(Vector3 p, float y, float r) { if (n < under.Length) under[n++] = new Vector4(p.x, y, p.z, r); } float floor = h.Pos.y;
         Add(h.Bone("pelvis").position, floor, .80f); foreach (var f in new[] { "foot.L", "foot.R" }) { var b = h.Bone(f); var at = b.position + b.up * .08f; Add(at, floor, .34f * Mathf.Clamp01(1.25f - (at.y - floor) * 2.5f) + .01f); }
-        foreach (var p in small) if (p && p.isActiveAndEnabled && (p.Pos - h.Pos).sqrMagnitude < 18 * 18) Add(p.Bone("pelvis").position, p.Pos.y, p.Ending ? 1.05f : .95f); while (n < under.Length) under[n++] = new Vector4(0, -999, 0, .01f); Shader.SetGlobalVectorArray("_Under", under);
+        near.Clear(); foreach (var p in small) if (p && p.isActiveAndEnabled && (p.Pos - h.Pos).sqrMagnitude < 18 * 18) near.Add(p); near.Sort((a, b) => (a.Pos - h.Pos).sqrMagnitude.CompareTo((b.Pos - h.Pos).sqrMagnitude));
+        foreach (var p in near) Add(p.Bone("pelvis").position, p.Pos.y, p.Ending ? 1.05f : .95f); while (n < under.Length) under[n++] = new Vector4(0, -999, 0, .01f); Shader.SetGlobalVectorArray("_Under", under);
     }
     public bool Outside => now != null && now.outside;
     public void Jump() => ready = false;

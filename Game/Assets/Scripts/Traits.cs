@@ -21,6 +21,7 @@ public static class Traits
     public static bool Jolt => Int > 0;
     public static float JoltDamage => 8 + 5 * Int;
     public static float JoltStrain => 14 + 7 * Int;
+    public static float JoltFill => 1.5f + .5f * Int;                  // percent of the coil that comes back every second
     public static float JoltReach => 3.1f + .25f * Int;
 
     public static string Says(int i, int n)
@@ -31,7 +32,7 @@ public static class Traits
             case 0: return $"The wrench hits {8 * n}% harder and buckles robots {6 * n}% sooner. Heavy weapons will need it.";
             case 1: return $"{10 * n} more stamina, and a blocked hit costs {7 * n}% less of it.";
             case 2: return $"Sprint {3.5f * n:0.#}% faster, roll for {1.6f * n:0.#} less stamina, and {15 * n}% more time to counter.";
-            default: return $"The jolt: landed hits charge the coil on your wrench. A full coil shocks everything within {3.1f + .25f * n:0.0} m.";
+            default: return $"The jolt: hits charge the coil on your wrench, and it fills slowly by itself. A full one shocks everything within {3.1f + .25f * n:0.0} m.";
         }
     }
 }

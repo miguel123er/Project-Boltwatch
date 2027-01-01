@@ -12,14 +12,14 @@ public class Spot : MonoBehaviour
         if (kind != "bolt" || done || !thing || (blink -= Time.deltaTime) > 0) return; blink = Random.Range(1.6f, 2.6f); FX.Glint(thing.GetComponent<Renderer>().bounds.center + Vector3.up * .12f);
     }
 
-    /// A note warms up a little while the player looks its way from not too far off, unless a wall is between them. Once read it only just does.
+    /// Small stars rise from a note nobody has read yet, and the paper itself only just glows. It warms up while the player looks its way from not too far off, unless a wall is between them. Once read it only just does.
     void Shine(float dt)
     {
         if (!paper) { paper = thing.GetComponent<Renderer>(); a = new MaterialPropertyBlock(); b = new MaterialPropertyBlock(); halo = Halo(paper.bounds.center); }
         var at = paper.bounds.center; var to = at - Rig.Eye; float d = to.magnitude, want = 0;
         if (d < 13) { want = Mathf.InverseLerp(38, 14, Vector3.Angle(Rig.Ahead, to)) * Mathf.InverseLerp(13, 8.5f, d); if (want > 0 && Physics.Linecast(Rig.Eye, at - to / d * .25f + Vector3.up * .06f, 1 << 6)) want = 0; }
         glow = Mathf.Lerp(glow, want * (read ? .35f : 1), 1 - Mathf.Exp(-5 * dt)); bool on = glow > .01f; halo.enabled = on && thing.activeInHierarchy; float k = glow * (.85f + .15f * Mathf.Sin(Time.time * 2.4f));
-        a.SetColor("_Emission", Warm * (.34f * k)); paper.SetPropertyBlock(a); if (!on) return; b.SetColor("_Color", new Color(Warm.r, Warm.g, Warm.b, .30f * k)); halo.SetPropertyBlock(b); halo.transform.SetPositionAndRotation(at - to / d * .12f, Quaternion.LookRotation(to));
+        if (!read && on && (blink -= dt) < 0) { blink = Random.Range(.12f, .34f); var e = paper.bounds.extents; FX.Twinkle(at + new Vector3(Random.Range(-1f, 1) * (e.x + .05f), Random.Range(.3f, 1) * (e.y + .06f), Random.Range(-1f, 1) * (e.z + .05f)), Random.Range(.030f, .055f) + .0045f * d); } a.SetColor("_Emission", Warm * (.20f * k)); paper.SetPropertyBlock(a); if (!on) return; b.SetColor("_Color", new Color(Warm.r, Warm.g, Warm.b, .15f * k)); halo.SetPropertyBlock(b); halo.transform.SetPositionAndRotation(at - to / d * .12f, Quaternion.LookRotation(to));
     }
     /// A soft round light in a few flat steps, like everything else painted here.
     Renderer Halo(Vector3 at)

@@ -37,6 +37,14 @@ public static class Stats
         if (Folder != null) Write(Folder, line, "journey.jsonl"); else if (!Write(Path.Combine(Path.GetDirectoryName(Application.dataPath), "Play stats"), line, "journey.jsonl")) Write(Path.Combine(Application.persistentDataPath, "Play stats"), line, "journey.jsonl");
     }
 
+    static string room; static float since; static int drawn; static float slowest;
+    /// One line each time the hero leaves a room: how long they were in it, and how smoothly it ran.
+    public static void Room(string name, float frame, Game game)
+    {
+        if (room != null && room != name && since > 3) Journey(string.Format(CultureInfo.InvariantCulture, "left {0} after {1:0} s, {2:0} frames a second, slowest {3:0} ms", room, since, drawn / since, slowest * 1000), game);
+        if (room != name) { room = name; since = slowest = 0; drawn = 0; } since += frame; drawn++; slowest = Mathf.Max(slowest, frame);
+    }
+
     /// Called once per frame of play.
     public static void Tick(Pad pad, float dt, float frame)
     {

@@ -342,4 +342,14 @@ def enamel_red():
     img = ramp(.5 + .35 * (fbm(560, 4, 4) - .5) + .10 * (fbm(561, 2, 2) - .5), '4a2320 5a2b27 69342e 783f37'); chip = fbm(562, 10, 3); img = blend(img, ramp(fbm(563, 8, 3), RUST), chip > .80); return blend(img, np.broadcast_to(hexes('8d5a4c')[0], img.shape), (chip > .785) & (chip <= .80))
 
 
-mural(); quilt(); paper(); chalkboard(); drawings(); save('post_red', enamel_red())
+def parade_ochre():
+    """The Drummer's shell: parade yellow that has seen forty summers outside."""
+    img = ramp(.5 + .36 * (fbm(570, 4, 4) - .5) + .10 * (fbm(571, 2, 2) - .5), '43351c 574425 6c5630 82693d'); chip = fbm(572, 9, 3); img = blend(img, ramp(fbm(573, 8, 3), RUST), chip > .77); return blend(img, np.broadcast_to(hexes('9a8660')[0], img.shape), (chip > .752) & (chip <= .77))
+
+
+def drumskin():
+    """Parchment, browned by rain and mallets."""
+    img = ramp(.5 + .42 * (fbm(580, 3, 4) - .5) + .12 * (fbm(581, 1, 2) - .5), '5d5340 746850 887b60 9a8d70'); return blend(img, ramp(fbm(583, 6, 3), '3b3226 4b4030 5a4d3a'), fbm(582, 5, 3) > .70)
+
+
+mural(); quilt(); paper(); chalkboard(); drawings(); save('post_red', enamel_red()); save('parade_ochre', parade_ochre()); save('drumskin', drumskin())

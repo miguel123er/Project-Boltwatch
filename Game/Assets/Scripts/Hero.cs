@@ -20,7 +20,7 @@ public class Hero : Actor
     /// Where its feet are taking it, for anything that has to aim ahead.
     public Vector3 Going => act == Act.Move ? cc.velocity : Vector3.zero; public bool Swinging => act == Act.Attack && freeze <= 0 && cur.Hot(t);
     /// A swing that meets a canister sends it back.
-    public void Batted(Vector3 at) { counters++; freeze = .09f; coil = Mathf.Min(100, coil + 9); rig.Shake(.25f); rig.Punch(3); Sound.At("parry", at, .9f, 1.2f); FX.Sparks(at, 16); }
+    public void Batted(Vector3 at) { counters++; freeze = .09f; Charge(15); rig.Shake(.25f); rig.Punch(3); Sound.At("parry", at, .9f, 1.2f); FX.Sparks(at, 16); }
     public void Shove(Vector3 v) { if (!Dead) push = v; }
     public bool Blocking => act == Act.Block; public bool Sprinting { get; private set; }
     public bool Safe => act == Act.Unbolt || act == Act.Dead || cur != null && Busy && cur.Safe(t);
@@ -45,7 +45,7 @@ public class Hero : Actor
     public void Tick(float dt)
     {
         if (pad.light) Queue(Want.Light); if (pad.heavy) Queue(Want.Heavy); if (pad.roll) Queue(Want.Roll); if (pad.heal) Queue(Want.Heal); if (pad.use) Queue(Want.Use); if (pad.jolt) Queue(Want.Jolt);
-        wantT -= dt; if (wantT <= 0) want = Want.None;
+        wantT -= dt; if (wantT <= 0) want = Want.None; Dud -= dt; if (Traits.Jolt && act != Act.Dead && !Mason && coil < 100) Coil(Traits.JoltFill * dt);
         dt = Step(dt); if (dt <= 0) return; Sprinting = false;
         counterT -= dt; guardRest = act == Act.Block ? .32f : guardRest - dt; rest -= dt; if (rest <= 0 && act != Act.Dead) stamina = Mathf.Min(Traits.Stamina, stamina + Regen * (act == Act.Block ? .4f : 1) * dt);
         Vector3 wish = Wish(), planar = Vector3.zero; if (locked && foe.Dead) locked = false;
@@ -140,7 +140,7 @@ public class Hero : Actor
         var w = want; if (w == Want.None) return false; want = Want.None;
         switch (w)
         {
-            case Want.Use: if (CanUnbolt) { job = null; act = Act.Unbolt; Do("unbolt", .12f); foe.Unbolt(); locked = true; return true; } break;
+            case Want.Use: if (CanUnbolt) { job = null; act = Act.Unbolt; Do("unbolt", .12f); foe.Unbolt(); if (!(foe is Mason)) Charge(10); locked = true; return true; } break;
             case Want.Roll: if (Spend(Traits.RollCost)) { Roll(wish); return true; } break;
             case Want.Light:
                 if (CanUnbolt) { want = Want.Use; return TryAct(wish); } stepFrom = Flat(foe.Pos - Pos).magnitude;
@@ -148,7 +148,7 @@ public class Hero : Actor
                 if (!Spend(LightCost)) break; int next = act == Act.Attack && cur.name.StartsWith("light") ? combo % 3 + 1 : 1; combo = next; act = Act.Attack; landed = false; struck.Clear(); vel = Vector3.zero;
                 if (wish.sqrMagnitude > .1f && !locked) Turn(wish, 90); Do("light" + next, next == 1 ? .07f : .05f); Stats.Swung("light" + next); Sound.At(next == 3 ? "whoosh_heavy" : "whoosh", Pos, .55f, .95f + next * .05f, next == 3 ? .42f : .30f); return true;
             case Want.Heavy: if (!Spend(HeavyCost)) break; act = Act.Charge; charge = 0; vel = Vector3.zero; Do("heavy_charge", .08f); return true;
-            case Want.Jolt: if (!Traits.Jolt || coil < 100) break; coil = 0; act = Act.Jolt; vel = Vector3.zero; Do("parry", .05f); return true;
+            case Want.Jolt: if (!Traits.Jolt) break; if (coil < 100) { if (Dud <= 0) { Dud = .4f; Sound.At("clank", Pos, .3f, .6f); } break; } coil = 0; Jolted?.Invoke(); act = Act.Jolt; vel = Vector3.zero; Do("parry", .05f); return true;
             case Want.Heal: if (flasks > 0 && health < maxHealth) { act = Act.Heal; healed = false; vel = Vector3.zero; Do("heal", .1f); return true; } break;
         }
         return false;
@@ -182,7 +182,7 @@ public class Hero : Actor
                 // Each swing can land once on every robot in its way
                 var foe = Foe.All[n]; if (struck.Contains(foe) || (foe.Pos - Pos).sqrMagnitude > 49) break; float k = i / 8f; if (!foe.Touch(Vector3.Lerp(lastA, a, k), Vector3.Lerp(lastB, b, k), .19f, out var at, out var what)) continue;
                 struck.Add(foe); bool first = !landed; landed = true; bool heavy = cur.name == "heavy", counter = cur.name == "counter"; float full = heavy ? Mathf.InverseLerp(.38f, 1.1f, charge) : 0;
-                if (first) coil = Mathf.Min(100, coil + (heavy ? 18 : counter ? 25 : cur.name == "light3" ? 13 : 9)); if (heavy) heaviesLanded++; else if (counter) counters++; else lightsLanded++;
+                if (first) Charge(heavy ? 18 : counter ? 25 : cur.name == "light3" ? 13 : 9); if (heavy) heaviesLanded++; else if (counter) counters++; else lightsLanded++;
                 float dmg = heavy ? Mathf.Lerp(24, 38, full) : counter ? 28 : cur.name == "light3" ? 15 : 10; dmg *= Traits.Damage; float strain = heavy ? Mathf.Lerp(20, 32, full) : counter ? 26 : cur.name == "light3" ? 11 : 7; strain *= Traits.Strain;
                 float was = foe.health; foe.Struck(dmg, strain, at, heavy || counter, what); Stats.Landed(cur.name, was - foe.health); float stop = heavy ? Mathf.Lerp(.13f, .18f, full) : counter ? .14f : cur.name == "light3" ? .11f : .08f; freeze = stop; foe.freeze = Mathf.Max(foe.freeze, stop * .7f); rig.Shake(heavy || counter ? .36f : .17f); rig.Punch(heavy || counter ? 4 : 1.2f);
             }
@@ -200,7 +200,7 @@ public class Hero : Actor
         {
             if (blockT < .20f && cur.name == "block")
             {
-                parries++; Ready(1.2f); stamina = Mathf.Min(Traits.Stamina, stamina + 12); coil = Mathf.Min(100, coil + 12); Do("parry", .03f); act = Act.Hurt; freeze = .12f; Blink(new Color(.16f, .19f, .18f)); rig.Shake(.25f); rig.Punch(5);
+                parries++; Ready(1.2f); stamina = Mathf.Min(Traits.Stamina, stamina + 12); Charge(12); Do("parry", .03f); act = Act.Hurt; freeze = .12f; Blink(new Color(.16f, .19f, .18f)); rig.Shake(.25f); rig.Punch(5);
                 Sound.At("parry", Pos, 1); FX.Sparks(Along("weapon", .5f), 22); return Result.Parried;
             }
             stamina -= weight * Traits.Guard; rest = .8f; health -= dmg * .12f; FX.Sparks(Along("weapon", .3f), 8); Sound.At("clank", Pos, .9f, Random.Range(.9f, 1.05f)); rig.Shake(.22f); freeze = .07f;
@@ -221,6 +221,13 @@ public class Hero : Actor
     public void Place(Vector3 at, float yaw) { cc.enabled = false; transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; vel = push = Vector3.zero; }
     /// Lying on the floor, then getting up.
     public void GetUp() { act = Act.Hurt; Do("knockdown", 0, .6f, .62f); }
+    /// Seconds the ring on screen still shakes after a jolt on an empty coil.
+    public float Dud { get; private set; }
+    public System.Action Jolted;
+    bool Mason => foe is Mason m && m.awake && !m.Ending;
+    /// Against the Mason the coil fills as it always did. Anywhere else it takes about half the hits.
+    void Charge(float by) => Coil(by * (Mason ? 1 : 1.9f));
+    void Coil(float by) { bool was = coil >= 100; coil = Mathf.Min(100, coil + by); if (!was && coil >= 100 && Traits.Jolt) { Sound.At("zap", Pos, .35f, 1.9f); Sound.At("glint", Pos, .5f, .8f); FX.Glint(Along("weapon", .8f)); } }
     public void Rest() { maxHealth = Traits.Health; health = maxHealth; stamina = Traits.Stamina; flasks = 3; }
 
     /// A well-timed roll or block opens a short window for the counter swing.

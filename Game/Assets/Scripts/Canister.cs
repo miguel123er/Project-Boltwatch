@@ -36,7 +36,7 @@ public class Canister : MonoBehaviour
         var r = hero.TakeHit(harm, a - v.normalized, harm * 1.2f, true, false);
         if (r == Hero.Result.Dodged || r == Hero.Result.Missed) { passed = true; return; }
         if (r == Hero.Result.Parried) { Turn(); return; }
-        if (hero.Dead && from) from.Felled(); v = -v * .18f + Vector3.up * 2.4f + Random.insideUnitSphere; Spend();
+        if (from) from.Happened?.Invoke(r.ToString().ToLowerInvariant() + " canister"); if (hero.Dead && from) from.Felled(); v = -v * .18f + Vector3.up * 2.4f + Random.insideUnitSphere; Spend();
     }
     void Spend() { spent = true; life = 0; if (trail) trail.emitting = false; }
     /// Back where it came from.

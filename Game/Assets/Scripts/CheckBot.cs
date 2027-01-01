@@ -193,9 +193,10 @@ public partial class Bot
             q.Return(); foreach (var x in Wait(.3f)) yield return x; Put(q.Pos, 1.9f); foreach (var x in Wait(.2f)) yield return x; float was = q.health, full = h.coil; yield return Press(b => b.p.jolt = true); foreach (var x in Wait(.4f)) yield return x; Is(full >= 100 && q.health < was, $"jolt {round} fires", $"coil {full} before, {h.coil} after, polisher {was} to {q.health}"); foreach (var x in Wait(1)) yield return x;
             h.coil = 0; q.Return(); int hits = 0, robots = 0; float last = 0, clock = 0; while (h.coil < 100 && clock < 90)
             {
-                clock += Time.deltaTime; h.health = h.maxHealth; h.stamina = Traits.Stamina; if (h.coil > last) hits++; last = h.coil; if (q.Ending) { robots++; foreach (var x in Wait(.5f)) yield return x; q.Return(); foreach (var x in Wait(.2f)) yield return x; Put(q.Pos, 1.9f); continue; }
+                clock += Time.deltaTime; h.health = h.maxHealth; h.stamina = Traits.Stamina; if (h.coil > last + 3) hits++; if (round == 1 && last < 50 && h.coil >= 50) Shoot("ring_half"); last = h.coil; if (q.Ending) { robots++; foreach (var x in Wait(.5f)) yield return x; q.Return(); foreach (var x in Wait(.2f)) yield return x; Put(q.Pos, 1.9f); continue; }
                 var to = q.Pos - h.Pos; to.y = 0; var l = Quaternion.Inverse(Quaternion.Euler(0, g.rig.yaw, 0)) * to.normalized; int now = (int)(clock * 60); yield return Press(b => { b.p.light = now % 20 == 0; if (to.magnitude > 1.8f) b.p.move = new Vector2(l.x, l.z); });
             }
+            if (round == 1) { foreach (var x in Wait(.7f)) yield return x; Shoot("ring_full"); h.coil = 30; yield return Press(b => b.p.jolt = true); foreach (var x in Wait(.1f)) yield return x; Shoot("ring_early"); Is(h.coil >= 30 && h.Dud > 0, "too early: nothing spent, the ring shakes", $"coil {h.coil}"); h.coil = 0; foreach (var x in Wait(4)) yield return x; Is(h.coil > 5, "the coil fills by itself", $"{h.coil:0.0} after 4 s"); h.coil = 100; }
             Is(h.coil >= 100, $"the coil fills again after jolt {round}", $"{hits} landed light hits and counters, {robots} polishers beaten on the way, {clock:0} s, coil {h.coil}");
         }
     }

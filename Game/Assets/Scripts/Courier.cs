@@ -57,7 +57,7 @@ public class Courier : Small
         Canister.Shoot(canister, this, hero, at, v, cur.name == "volley" ? 12 : 20); Sound.At("pop", at, .55f, 1.7f); Sound.At("whoosh", at, .6f, .7f); FX.Puff(at - Vector3.up * .1f, FX.Dust, 7, 1.6f); if (load == 0) glowTo = .8f;
     }
     /// One of its own canisters comes back.
-    public void Returned(Vector3 at) { if (Ending) return; Sound.At("hit_heavy", at, .8f, 1.2f); FX.Sparks(at, 18); FX.Chips(at, 5); rig.Shake(.2f); health -= 22 * Traits.Damage; Blink(new Color(.18f, .19f, .18f)); push = Flat(Pos - hero.Pos).normalized * 3; if (health <= 0) { Fall("fall"); return; } if (Loose) return; strain += 80; strainRest = 3; if (!Check()) Flinch(); }
+    public void Returned(Vector3 at) { if (Ending) return; Happened?.Invoke("own canister back"); Sound.At("hit_heavy", at, .8f, 1.2f); FX.Sparks(at, 18); FX.Chips(at, 5); rig.Shake(.2f); health -= 22 * Traits.Damage; Blink(new Color(.18f, .19f, .18f)); push = Flat(Pos - hero.Pos).normalized * 3; if (health <= 0) { Fall("fall"); return; } if (Loose) return; strain += 80; strainRest = 3; if (!Check()) Flinch(); }
 
     void LateUpdate()
     {

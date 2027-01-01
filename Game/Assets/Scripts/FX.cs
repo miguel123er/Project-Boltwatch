@@ -35,6 +35,22 @@ public class FX : MonoBehaviour
     /// Something dry that the wind has got hold of.
     public static void Leaf(Vector3 at, Vector3 v) { if (!me) return; if (!me.leaf) me.Open(); Emit(me.leaf, at, v, Color.Lerp(new Color(.40f, .31f, .15f), new Color(.27f, .34f, .16f), Random.value) * Random.Range(.5f, 1.1f), Random.Range(.05f, .11f), Random.Range(2.5f, 5)); }
     public static void Mist(Vector3 at, Vector3 v) { if (!me) return; if (!me.mist) me.Open(); var c = RenderSettings.fogColor * 1.25f; c.a = Random.Range(.16f, .30f); Emit(me.mist, at, v, c, Random.Range(4, 8), Random.Range(8, 12)); }
+    Material band;
+    /// Soft at its edges and even along its length, for a ring on the ground.
+    public static Material Band { get { if (me.band) return me.band; var t = new Texture2D(1, 16, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; for (int y = 0; y < 16; y++) t.SetPixel(0, y, new Color(1, 1, 1, Mathf.Pow(Mathf.Sin((y + .5f) / 16 * Mathf.PI), 1.5f))); t.Apply(); me.band = new Material(me.soft); me.band.SetTexture("_MainTex", t); return me.band; } }
+    /// Dust thrown up by a wave running over the ground.
+    public static void Ripple(Vector3 at, Vector3 v) { if (me) Emit(me.puff, at, v, Dust * Random.Range(.8f, 1.05f), Random.Range(.16f, .34f), Random.Range(.25f, .55f)); }
+    ParticleSystem star;
+    /// A tiny four-pointed star, for paper that wants to be found.
+    public static void Twinkle(Vector3 at, float size)
+    {
+        if (!me) return; if (!me.star)
+        {
+            me.star = me.Make("star", me.pixel, 1, -.01f, 1, false, 0); const int n = 9; var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { int a = Mathf.Abs(x - 4), b = Mathf.Abs(y - 4); t.SetPixel(x, y, new Color(1, 1, 1, a == 0 && b == 0 ? 1 : a == 0 || b == 0 ? 1 - (a + b) * .22f : a == 1 && b == 1 ? .35f : 0)); } t.Apply();
+            var m = new Material(me.soft); m.SetTexture("_MainTex", t); m.SetFloat("_Dst", 1); me.star.GetComponent<ParticleSystemRenderer>().sharedMaterial = m; var s = me.star.sizeOverLifetime; s.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, 0), new Keyframe(.25f, 1), new Keyframe(.5f, .55f), new Keyframe(.7f, .9f), new Keyframe(1, 0)));
+        }
+        Emit(me.star, at, Vector3.up * Random.Range(.04f, .14f) + Random.insideUnitSphere * .03f, new Color(1, .86f, .58f, .8f), size, Random.Range(.7f, 1.4f));
+    }
     /// Where falling sparks land: the floor the hero stands on.
     public static void Floor(float y) { if (me) me.floor.position = Vector3.up * (y + .02f); }
     static void Emit(ParticleSystem p, Vector3 at, Vector3 v, Color c, float size, float life) { var e = new ParticleSystem.EmitParams { position = at, velocity = v, startColor = c, startSize = size, startLifetime = life, rotation = 0 }; p.Emit(e, 1); }

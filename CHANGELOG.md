@@ -1,5 +1,23 @@
 # Changelog
 
+## Boltwatch 0.7 (January 1, 2027)
+
+**Centennial Square is no longer empty**
+- Eight robots in three groups: a Courier up on the bandstand over two Polishers, a parade in the middle, stragglers in the south, and a guard in front of the harbor gate.
+- A new robot, the Drummer: a bass drum on two legs that never stopped marching. Three taps and a big one send a wave over the stones. Roll through it or block it at the last moment. Its barrel is hard in front, the skins at its sides are not.
+- While a Drummer plays, two robots may attack you at once instead of one.
+- A new city bolt by the harbor gate.
+
+**The jolt**
+- A ring at the bottom left shows the charge as it fills. When it is full it lights up with its key beside it, and you hear it. Pressing too early makes it shake.
+- Hits charge it about twice as fast, pulling a bolt gives a good part of it, and it fills slowly by itself. In the Mason's fight it charges as before.
+
+**Notes**
+- Unread notes sparkle. Their glow is about half as bright as before.
+
+**Play stats**
+- Jolts, blocked and returned canisters, which robot hit you with what, and time and frame rate for each area. All of it stays on your PC.
+
 ## Boltwatch 0.6 (January 1, 2027)
 
 **The start**

@@ -20,7 +20,7 @@ public static class Build
 
     public static void Setup()
     {
-        PlayerSettings.companyName = "Miguel"; PlayerSettings.productName = "Boltwatch"; PlayerSettings.bundleVersion = "0.6"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;
+        PlayerSettings.companyName = "Miguel"; PlayerSettings.productName = "Boltwatch"; PlayerSettings.bundleVersion = "0.7"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         var o = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]); o.FindProperty("activeInputHandler").intValue = 1; o.ApplyModifiedPropertiesWithoutUndo();
         EditorSettings.serializationMode = SerializationMode.ForceText; Directory.CreateDirectory(Gen); Pipeline(); AssetDatabase.SaveAssets(); Debug.Log("SETUP DONE");
@@ -44,7 +44,7 @@ public static class Build
     static readonly Dictionary<string, Color> Plain = new Dictionary<string, Color> { { "pupil", new Color(.03f, .028f, .026f) }, { "wood", new Color(.20f, .165f, .125f) }, { "eye", new Color(.03f, .10f, .05f) }, { "core", new Color(.16f, .03f, .03f) }, { "lamp", new Color(.62f, .68f, .62f) }, { "lamp_warm", new Color(.70f, .55f, .36f) }, { "lamp_dead", new Color(.17f, .19f, .17f) }, { "col", Color.magenta }, { "eyewhite", new Color(.75f, .74f, .70f) }, { "mouth", new Color(.44f, .29f, .27f) } };
 
     // Character paints that carry baked contact shadow
-    static readonly HashSet<string> Skin = new HashSet<string> { "enamel", "enamel_small", "patina", "steel", "steel_rust", "limestone_plain", "rust", "cloth_coat", "cloth_trousers", "leather", "skin", "hair", "rag", "post_red" };
+    static readonly HashSet<string> Skin = new HashSet<string> { "enamel", "enamel_small", "patina", "steel", "steel_rust", "limestone_plain", "rust", "cloth_coat", "cloth_trousers", "leather", "skin", "hair", "rag", "post_red", "parade_ochre", "drumskin", "paper", "moss" };
 
     static Dictionary<string, Material> Materials()
     {
@@ -130,7 +130,7 @@ public static class Build
     // What lab.py says about the lab: lamps, things to use, robots, the test route. Its axes are x right, y towards the gate, z up.
     [Serializable] class Lamp_ { public float[] at, colour; public float power, reach; public string kind, tube; }
     [Serializable] class Spot_ { public string kind, text, name, thing; public float[] at; public float yaw; }
-    [Serializable] class Foe_ { public string kind, room; public float[] at; public float yaw; }
+    [Serializable] class Foe_ { public string kind, room; public float[] at; public float yaw, hold; }
     [Serializable] class Room_ { public string name; public float[] lo, hi; }
     [Serializable] class Point_ { public float[] at; }
     [Serializable] class View_ { public string name; public float[] eye, look; }
@@ -141,7 +141,7 @@ public static class Build
     static void Areas(Game game, GameObject hall, Dictionary<Material, Material> baked, Light sun)
     {
         var world = game.gameObject.AddComponent<World>(); game.world = world; world.sun = sun; var rooms = new List<Room>(); string[] open = { "Way", "Terrace", "Arcade", "Tram", "Square", "City" }; var sees = new Dictionary<string, string[]> { { "Home", new[] { "Corridor", "Gallery" } }, { "Corridor", new[] { "Home", "Gallery", "Store" } }, { "Gallery", new[] { "Corridor", "Store", "Canteen", "Stairs", "Home" } }, { "Store", new[] { "Gallery", "Corridor" } }, { "Canteen", new[] { "Gallery", "Stairs", "Hall" } }, { "Stairs", new[] { "Canteen", "Gallery", "Hall", "Terrace" } }, { "Way", open.Append("Hall").ToArray() } };
-        var spots = new List<Spot>(); var route = new List<Vector3>(); var names = new List<string>(); var from = new List<Vector3>(); var to = new List<Vector3>(); var small = new List<Small>(); var rc = Controller("Polisher"); var post = Controller("Courier"); var can = AssetDatabase.LoadAssetAtPath<GameObject>(Can); if (!can) throw new Exception("No canister"); int n = 0;
+        var spots = new List<Spot>(); var route = new List<Vector3>(); var names = new List<string>(); var from = new List<Vector3>(); var to = new List<Vector3>(); var small = new List<Small>(); var rc = Controller("Polisher"); var post = Controller("Courier"); var band = Controller("Drummer"); var can = AssetDatabase.LoadAssetAtPath<GameObject>(Can); if (!can) throw new Exception("No canister"); int n = 0;
         foreach (var (path, called) in new[] { (Below, "Lab"), (Above, "Square") })
         {
             var data = JsonUtility.FromJson<Lab_>(File.ReadAllText(path.Replace(".fbx", ".json"))); var lab = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path)); PrefabUtility.UnpackPrefabInstance(lab, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); lab.name = called; var solid = new GameObject(called + " solid").transform; solid.SetParent(lab.transform, false); Paint(lab, baked, solid); bool up = called == "Square"; if (up) { game.square = lab; game.squareFrom = route.Count; } else game.lab = lab;
@@ -166,7 +166,7 @@ public static class Build
                 var g = new GameObject("Spot " + q.kind); g.transform.SetPositionAndRotation(V3(q.at), Quaternion.Euler(0, q.yaw, 0)); var s = g.AddComponent<Spot>(); s.kind = q.kind; s.title = q.name; s.text = q.text; g.transform.SetParent(lab.transform, true); if (q.kind == "hatch" || q.kind == "bolt") { s.thing = Part(lab, q.name); if (q.kind == "hatch") { s.thing.layer = Solid; s.thing.AddComponent<BoxCollider>(); } } if (q.kind == "note" && !string.IsNullOrEmpty(q.thing)) s.thing = Part(lab, q.thing); if (q.kind == "clock") s.reach = 1.5f; if (q.kind == "note" || q.kind == "radio") s.reach = 1.9f; spots.Add(s);
             }
             route.AddRange(data.route.Select(x => V3(x.at))); names.AddRange(data.views.Select(x => (up ? "sq_" : "") + x.name)); from.AddRange(data.views.Select(x => V3(x.eye))); to.AddRange(data.views.Select(x => V3(x.look)));
-            small.AddRange(data.foes.Select(x => { Small p; if (x.kind == "Courier") { var k = Spawn<Courier>("Courier", V3(x.at) + Vector3.up * .03f, x.yaw, .40f, 1.9f, post, 60); k.canister = can; p = k; } else p = Spawn<Polisher>("Polisher", V3(x.at) + Vector3.up * .03f, x.yaw, .42f, 1.85f, rc, 75); p.transform.SetParent(lab.transform, true); return p; }));
+            small.AddRange(data.foes.Select(x => { Small p; if (x.kind == "Courier") { var k = Spawn<Courier>("Courier", V3(x.at) + Vector3.up * .03f, x.yaw, .40f, 1.9f, post, 60); k.canister = can; p = k; } else if (x.kind == "Drummer") p = Spawn<Drummer>("Drummer", V3(x.at) + Vector3.up * .03f, x.yaw, .44f, 2.0f, band, 130); else p = Spawn<Polisher>("Polisher", V3(x.at) + Vector3.up * .03f, x.yaw, .42f, 1.85f, rc, 75); p.hold = x.hold; p.transform.SetParent(lab.transform, true); return p; }));
         }
         var hb = new Bounds(); hb.SetMinMax(new Vector3(-13, -1.5f, -12.1f), new Vector3(13, 20, 12.1f)); rooms.Add(new Room { name = "Hall", space = hb, root = hall, sees = new[] { "Stairs", "Way", "Terrace" }, sunny = true, sky = C(.165f, .205f, .215f), side = C(.135f, .16f, .165f), ground = C(.125f, .12f, .10f), haze = RenderSettings.fogColor, thick = RenderSettings.fogDensity }); world.rooms = rooms.ToArray();
         game.spots = spots.ToArray(); game.route = route.ToArray(); game.viewNames = names.ToArray(); game.viewFrom = from.ToArray(); game.viewTo = to.ToArray(); game.robots = small.ToArray();
@@ -175,7 +175,7 @@ public static class Build
 
     static void Scene()
     {
-        AssetDatabase.DeleteAsset(Gen + "Fight.unity"); var mats = Materials(); foreach (var p in new[] { World, Who + "Hero.fbx", Who + "Mason.fbx", Who + "Polisher.fbx", Who + "Courier.fbx", Can, Below, Above }) Remap(p, mats);
+        AssetDatabase.DeleteAsset(Gen + "Fight.unity"); var mats = Materials(); foreach (var p in new[] { World, Who + "Hero.fbx", Who + "Mason.fbx", Who + "Polisher.fbx", Who + "Courier.fbx", Who + "Drummer.fbx", Can, Below, Above }) Remap(p, mats);
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var baked = new Dictionary<Material, Material>();
         var hall = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(World)); PrefabUtility.UnpackPrefabInstance(hall, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); Transform gate = null;
         Paint(hall, baked, new GameObject("Hall solid").transform); Bed(); gate = Part(hall, "Gate").transform; gate.gameObject.layer = Solid; gate.gameObject.AddComponent<BoxCollider>(); var entrance = Part(hall, "Entrance"); entrance.layer = Solid; entrance.AddComponent<BoxCollider>(); var root = hall.transform;
