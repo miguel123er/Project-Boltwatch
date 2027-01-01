@@ -7,7 +7,7 @@ public class Game : MonoBehaviour
 {
     public Hero hero; public Mason mason; public Rig rig; public Hud hud; public Sound sound; public Transform gate, speaker; public World world; public GameObject lab; public Spot[] spots; public Polisher[] polishers; public Transform entrance; public Vector3[] route = { }, viewFrom = { }, viewTo = { }; public string[] viewNames = { }; public Spot Near => near;
     public enum State { Title, Play, Paused, Clock, Lost, Won } public enum Mode { Story, Fight } public static Mode mode; [HideInInspector] public State state; [HideInInspector] public float time; public static int tries = 1; static bool seenTitle;
-    public Bot bot; float since, lockHint = 6; bool usingPad; Vector3 gateShut, doorShut; Spot near, reading; string toast = "", by = ""; float toastT; int pick; bool door, story, first; static bool again;
+    public Bot bot; float since, lockHint = 6; bool usingPad; Vector3 gateShut, doorShut; Spot near, reading; string toast = "", by = ""; float toastT; bool urgent; int pick; bool door, story, first; static bool again;
 
     void Awake()
     {
@@ -21,11 +21,11 @@ public class Game : MonoBehaviour
     void Enter(Mode m)
     {
         mode = m; story = m == Mode.Story; hero.foe = rig.foe = mason; hero.locked = false; lab.SetActive(story); if (!story) { Traits.Fitted = new int[Traits.Count]; world.Tick(hero.Pos, 0); hero.Rest(); hero.Place(new Vector3(0, .03f, -8.9f), 0); rig.yaw = 0; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0); Sound.Mood("dread"); return; }
-        Traits.Fitted = Save.Now.fitted; var at = Of(Save.Now.place == 0 ? "wake" : "clock"); float yaw = at.transform.eulerAngles.y; hero.Place(at.transform.position + Vector3.up * .03f, yaw); hero.Rest(); rig.yaw = yaw; rig.pitch = 12; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0);
+        Traits.Fitted = Save.Now.fitted; var at = Of(Save.Now.place == 0 ? "wake" : "clock"); float yaw = at.transform.eulerAngles.y; hero.Place(at.transform.position + Vector3.up * .03f, yaw); hero.Rest(); rig.yaw = yaw + (at.kind == "clock" ? 30 : 0); rig.pitch = 12; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0);
         foreach (var s in spots) { s.done = (s.kind == "hatch" || s.kind == "bolt") && Save.Now.Has(s.title); if (s.thing) s.thing.SetActive(!s.done); if (s.kind == "radio" && !s.voice) s.voice = Sound.Radio(s.transform); } Sound.Mood("lab");
     }
     Spot Of(string kind) { foreach (var s in spots) if (s.kind == kind) return s; throw new System.Exception("No spot " + kind); }
-    void Say(string s, float t = 4) { toast = s; toastT = t; }
+    void Say(string s, float t = 4, bool first = false) { toast = s; toastT = t; urgent = first; }
 
     void Small(Polisher p, string e)
     {
@@ -61,7 +61,7 @@ public class Game : MonoBehaviour
 
     void ClockIn(Spot s)
     {
-        Sound.At("punch", s.transform.position + Vector3.up * 1.4f, .9f); hero.Rest(); Save.Now.place = 1; Save.Now.seconds += time; time = 0; foreach (var p in polishers) p.Return(); Save.Write(); if (Save.Unsaved) Say("The game could not save. Is the disk full?", 8); Stats.Journey("clock", this); state = State.Clock; since = 0; pick = 0; reading = null; if (bot) bot.Note("clocked in");
+        Sound.At("punch", s.transform.position + Vector3.up * 1.4f, .9f); hero.Rest(); Save.Now.place = 1; Save.Now.seconds += time; time = 0; foreach (var p in polishers) p.Return(); Save.Write(); if (Save.Unsaved) Say("The game could not save. Is the disk full?", 8, true); Stats.Journey("clock", this); state = State.Clock; since = 0; pick = 0; reading = null; if (bot) bot.Note("clocked in");
     }
     /// Moves a bolt in or out of a stat.
     public void Fit(int i, int by)
@@ -81,7 +81,7 @@ public class Game : MonoBehaviour
 
     void Update()
     {
-        float dt = Mathf.Min(Time.deltaTime, .05f); toastT -= dt; var pad = bot ? bot.Think(dt) : Pad.Read(dt); usingPad = pad.usingPad; since += bot ? dt : Time.unscaledDeltaTime;
+        float dt = Mathf.Min(Time.deltaTime, .05f); if (state != State.Clock) toastT -= dt; var pad = bot ? bot.Think(dt) : Pad.Read(dt); usingPad = pad.usingPad; since += bot ? dt : Time.unscaledDeltaTime;
         if (state == State.Paused)
         {
             if (pad.pause) Pause(false); var k = Keyboard.current; var g = Gamepad.current;
@@ -141,7 +141,7 @@ public class Game : MonoBehaviour
     string Line(float dt)
     {
         if (state == State.Won && since > 16) return $"{K("T", "Y")}  Fight again        {K("Esc", "Start")}  Menu";
-        if (state != State.Play) return ""; if (near && !hero.CanUnbolt && !hero.Busy) { string u = K("E", "A"); if (near.kind == "note") return reading == near ? $"{u}  Put it back" : $"{u}  Read"; return near.kind == "hatch" ? $"{u}  Put the wrench on the bolt" : near.kind == "bolt" ? $"{u}  Take the city bolt" : near.kind == "clock" ? $"{u}  Clock in" : $"{u}  Radio"; } if (hero.CanUnbolt) return $"{K("E", "A")}  Put the wrench on the bolt"; if (hero.foe.Loose) return "It has buckled. Get in front of it."; if (toastT > 0) return toast;
+        if (state != State.Play) return ""; if (urgent && toastT > 0) return toast; if (near && !hero.CanUnbolt && !hero.Busy) { string u = K("E", "A"); if (near.kind == "note") return reading == near ? $"{u}  Put it back" : $"{u}  Read"; return near.kind == "hatch" ? $"{u}  Put the wrench on the bolt" : near.kind == "bolt" ? $"{u}  Take the city bolt" : near.kind == "clock" ? $"{u}  Clock in" : $"{u}  Radio"; } if (hero.CanUnbolt) return $"{K("E", "A")}  Put the wrench on the bolt"; if (hero.foe.Loose) return "It has buckled. Get in front of it."; if (toastT > 0) return toast;
         if (hero.health < 50 && hero.flasks == 3 && !hero.Drinking && !hero.Dead) return $"{K("R", "X")}  Drink a tonic";
         if (Traits.Jolt && hero.coil >= 100 && hero.foe.awake && !hero.foe.Ending) return $"{K("C", "Left trigger")}  Jolt";
         if (hero.foe.awake && !hero.locked && !hero.foe.Ending && (lockHint -= dt) > 0) return $"{K("Q", "Right stick")}  Lock on"; return "";

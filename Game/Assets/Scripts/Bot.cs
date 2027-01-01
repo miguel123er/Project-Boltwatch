@@ -22,7 +22,7 @@ public partial class Bot : MonoBehaviour
         if (!parsed)
         {
             parsed = true; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-autotest"); on = i >= 0; if (!on) return; style = a[i + 1]; runs = Arg(a, "-runs", 3); outDir = Text(a, "-out", "."); shots = Array.IndexOf(a, "-shots") >= 0; live = Array.IndexOf(a, "-realtime") >= 0; bursts = Array.IndexOf(a, "-bursts") >= 0; big = Array.IndexOf(a, "-big") >= 0; loose = Array.IndexOf(a, "-nofeet") >= 0; Directory.CreateDirectory(outDir);
-            Stats.Folder = Save.Folder = outDir; part = Arg(a, "-part", 1); Sound.Mute = true; Application.logMessageReceived += (m, s, t) => { if (t == LogType.Error || t == LogType.Exception) log.AppendLine("ERROR " + m + " " + s); };
+            Stats.Folder = outDir; Save.Folder = Text(a, "-save", outDir); part = Arg(a, "-part", 1); Sound.Mute = true; Application.logMessageReceived += (m, s, t) => { if (t == LogType.Error || t == LogType.Exception) log.AppendLine("ERROR " + m + " " + s); };
         }
         if (!on) return; if (!live) Time.captureDeltaTime = 1f / 60; else Application.targetFrameRate = 60; var b = game.gameObject.AddComponent<Bot>(); b.g = game; b.r = new System.Random(run * 77 + 5); game.mason.Seed(run * 31 + 7); UnityEngine.Random.InitState(run + 1); game.bot = b; b.react = style == "careful" ? .24f : style == "block" ? .15f : .34f;
     }

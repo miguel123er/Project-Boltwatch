@@ -13,7 +13,7 @@ public partial class Bot
     /// True while the ordinary fight code should press the buttons.
     bool Check(float dt, out Pad p)
     {
-        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : Photos(); scene++; }
+        QualitySettings.vSyncCount = 0; p = new Pad(); if (script == null) { script = part == 1 ? First() : part == 2 ? Continue() : part == 3 ? Alone() : part == 4 ? Anew() : part == 6 ? Broken() : part == 7 ? Unwritten() : part == 8 ? Under() : Photos(); scene++; }
         if ((limit += Time.deltaTime) > 400) { Is(false, $"part {part} scene {scene} came to an end", $"state {g.state}, hero at {g.hero.Pos}"); Close(); return false; }
         fighting = false; if (!script.MoveNext()) { Close(); return false; } p = script.Current; return fighting && g.state == Game.State.Play;
     }
@@ -111,6 +111,36 @@ public partial class Bot
     IEnumerator<Pad> Broken()
     {
         foreach (var x in Wait(1)) yield return x; int kept = Directory.GetFiles(outDir, "save.json.unread-*").Length; Is(g.state == Game.State.Title && g.TitleText().Contains("Begin") && kept == 1, "a save that can't be read is put aside, the title offers Begin", $"{kept} kept"); yield return Press(b => b.p.roll = true); foreach (var x in Wait(1)) yield return x; Is(g.state == Game.State.Play && SaveText.Contains("version"), "and a new one is written");
+    }
+
+    bool Shown(string t) { foreach (var x in g.hud.GetComponentsInChildren<UnityEngine.UI.Text>()) if (x.text.Contains(t) && x.isActiveAndEnabled && x.color.a > .2f) return true; return false; }
+    /// Started with -save and a folder that can't be written.
+    IEnumerator<Pad> Unwritten()
+    {
+        const string told = "could not save"; if (scene == 2) { foreach (var x in Wait(1)) yield return x; Is(g.state == Game.State.Play && Save.Now.place == 1 && Traits.Fitted[0] == 1 && SaveText == "", "after a fall the unsaved progress is still there", $"{g.state} at {g.hero.Pos}, fitted {string.Join(" ", Traits.Fitted)}"); yield break; }
+        foreach (var x in Wait(1)) yield return x; yield return Press(b => b.p.roll = true); foreach (var x in Wait(1)) yield return x; Is(g.state == Game.State.Play && Save.Unsaved, "the game starts although nothing can be written", $"{g.state}, unsaved {Save.Unsaved}"); Save.Now.bolts = 1;
+        foreach (float stay in new[] { 1f, 15 })
+        {
+            foreach (var x in Clock()) yield return x; yield return Press(b => b.p.more = true); foreach (var x in Wait(stay)) yield return x; bool during = Shown(told); yield return Press(b => b.p.use = true); foreach (var x in Wait(.6f)) yield return x; bool at = Shown(told); Shoot($"unsaved_{stay:00}_at_clock"); for (int i = 0; i < 50; i++) yield return Press(b => b.p.move = Vector2.down); foreach (var x in Wait(.1f)) yield return x; Shoot($"unsaved_{stay:00}_away"); bool away = Shown(told);
+            Is(g.state == Game.State.Play && at, $"message after {stay:0} s at the card", $"under the card {during}, standing at the clock {at}, a few steps away {away}"); foreach (var x in Wait(9)) yield return x; Is(!Shown(told), "the message goes away again");
+        }
+        g.hero.health = 1; g.polishers[0].Return(); Put(g.polishers[0].Pos, 1.8f); while (g.state == Game.State.Play) yield return new Pad(); foreach (var x in Wait(2.7f)) yield return x; yield return Press(b => b.p.any = true); while (true) yield return new Pad();
+    }
+
+    /// Pictures of the dark spots below everyone.
+    IEnumerator<Pad> Under()
+    {
+        var h = g.hero; var c = g.rig.cam.transform; foreach (var x in Wait(1)) yield return x; yield return Press(b => b.p.roll = true); foreach (var x in Wait(1)) yield return x; Calm();
+        void Look(string n, Vector3 from, Vector3 to) { var a = c.position; var q = c.rotation; c.position = from; c.LookAt(to); Bare(n); c.SetPositionAndRotation(a, q); }
+        var p = g.polishers[1]; var old = p.Pos; Put(p.Pos, 2.4f); foreach (var x in Wait(.3f)) yield return x; var mid = (h.Pos + p.Pos) / 2; Look("a_gallery", mid + new Vector3(-3.2f, 1.7f, -2.2f), mid + Vector3.up * .5f); Look("a_gallery_low", h.Pos + new Vector3(-1.3f, .6f, -1.3f), h.Pos + Vector3.up * .15f); p.Wake(); h.locked = true;
+        for (int i = 0; i < 5; i++) { for (int k = 0; k < 24; k++) yield return Press(b => b.p.move = new Vector2(1, -.4f)); mid = (h.Pos + p.Pos) / 2; Look($"b_moving_{i}", mid + new Vector3(-3.2f, 1.9f, -2.4f), mid + Vector3.up * .5f); }
+        var gone = p.Pos; p.Unbolt(); foreach (var x in Wait(4)) yield return x; Look("c_pulled", p.Pos + new Vector3(-2.4f, 1.8f, -2.2f), p.Pos); p.Return(); h.locked = false; Put(gone + new Vector3(0, 0, -2.5f), 1.6f); foreach (var x in Wait(.3f)) yield return x; Look("c_left_behind", gone + new Vector3(-2.4f, 2.2f, -2.2f), gone);
+        // A wall close by
+        var c0 = Spot1("clock").transform; h.Place(c0.position + Vector3.up * .03f, c0.eulerAngles.y); h.Rest(); foreach (var x in Wait(.3f)) yield return x; Look("d_wall", h.Pos + new Vector3(-2.1f, 1.5f, -1.9f), h.Pos + Vector3.up * .6f);
+        foreach (float o in new[] { 0f, 25, 40, 55, -25, -40, -55 }) { h.Place(c0.position + Vector3.up * .03f, c0.eulerAngles.y); g.rig.yaw = c0.eulerAngles.y + o; g.rig.pitch = 12; g.rig.Snap(); foreach (var x in Wait(.5f)) yield return x; Shoot($"g_back_{o + 100:000}"); }
+        // Up the stairs and into the hall
+        Room st = null; foreach (var r in g.world.rooms) if (r.name == "Stairs") st = r; var bb = st.space; int n = 0; foreach (float f in new[] { .12f, .35f, .55f, .75f, .93f }) { float z = Mathf.Lerp(bb.min.z, bb.max.z, f); if (!Physics.Raycast(new Vector3(bb.center.x, bb.max.y - .3f, z), Vector3.down, out var hit, 12, 1 << 6)) continue; h.Rest(); h.Place(hit.point + Vector3.up * .04f, 0); g.rig.yaw = 0; g.rig.Snap(); foreach (var x in Wait(.4f)) yield return x; for (int k = 0; k < 20; k++) yield return Press(b => b.p.move = Vector2.up); Look($"e_stairs_{n++}", h.Pos + new Vector3(1.2f, 1.5f, -2.3f), h.Pos + Vector3.up * .35f); log.AppendLine($"stairs at {h.Pos}"); }
+        h.Rest(); h.Place(new Vector3(0, .05f, -8.9f), 0); g.rig.yaw = 0; g.rig.Snap(); foreach (var x in Wait(.5f)) yield return x; Look("f_hall", h.Pos + new Vector3(1.6f, 1.5f, -2), h.Pos + Vector3.up * .4f);
     }
 
     /// Pictures for looking at, 1920x1080.
