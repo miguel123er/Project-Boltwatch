@@ -1,0 +1,148 @@
+{
+ "kinds": [
+  {
+   "name": "bottle",
+   "stuff": "glass",
+   "radius": 0.04,
+   "tall": 0.3
+  },
+  {
+   "name": "amber",
+   "stuff": "glass",
+   "radius": 0.042,
+   "tall": 0.216
+  },
+  {
+   "name": "flask",
+   "stuff": "glass",
+   "radius": 0.078,
+   "tall": 0.203
+  },
+  {
+   "name": "jar",
+   "stuff": "glass",
+   "radius": 0.068,
+   "tall": 0.214
+  },
+  {
+   "name": "sundae",
+   "stuff": "glass",
+   "radius": 0.062,
+   "tall": 0.28
+  },
+  {
+   "name": "cup",
+   "stuff": "clay",
+   "radius": 0.048,
+   "tall": 0.088
+  },
+  {
+   "name": "plate",
+   "stuff": "clay",
+   "radius": 0.12,
+   "tall": 0.02
+  },
+  {
+   "name": "vase",
+   "stuff": "clay",
+   "radius": 0.125,
+   "tall": 0.42
+  },
+  {
+   "name": "pot",
+   "stuff": "clay",
+   "radius": 0.252,
+   "tall": 0.404
+  },
+  {
+   "name": "tin",
+   "stuff": "tin",
+   "radius": 0.08,
+   "tall": 0.2
+  },
+  {
+   "name": "bucket",
+   "stuff": "tin",
+   "radius": 0.165,
+   "tall": 0.28
+  },
+  {
+   "name": "teapot",
+   "stuff": "tin",
+   "radius": 0.115,
+   "tall": 0.222
+  },
+  {
+   "name": "toy",
+   "stuff": "tin",
+   "radius": 0.09,
+   "tall": 0.4
+  },
+  {
+   "name": "orange",
+   "stuff": "fruit",
+   "radius": 0.043,
+   "tall": 0.0817
+  },
+  {
+   "name": "mango",
+   "stuff": "fruit",
+   "radius": 0.05,
+   "tall": 0.128
+  },
+  {
+   "name": "papaya",
+   "stuff": "fruit",
+   "radius": 0.068,
+   "tall": 0.23800000000000002
+  },
+  {
+   "name": "melon",
+   "stuff": "fruit",
+   "radius": 0.1534,
+   "tall": 0.247
+  },
+  {
+   "name": "coconut",
+   "stuff": "fruit",
+   "radius": 0.068,
+   "tall": 0.15232000000000004
+  },
+  {
+   "name": "pineapple",
+   "stuff": "fruit",
+   "radius": 0.072,
+   "tall": 0.34
+  },
+  {
+   "name": "banana",
+   "stuff": "fruit",
+   "radius": 0.09,
+   "tall": 0.08
+  },
+  {
+   "name": "box",
+   "stuff": "wood",
+   "radius": 0.34,
+   "tall": 0.34
+  },
+  {
+   "name": "keg",
+   "stuff": "wood",
+   "radius": 0.28,
+   "tall": 0.66
+  },
+  {
+   "name": "tray",
+   "stuff": "wood",
+   "radius": 0.34,
+   "tall": 0.12
+  },
+  {
+   "name": "bolt",
+   "stuff": "bolt",
+   "radius": 0.03,
+   "tall": 0.064
+  }
+ ]
+}

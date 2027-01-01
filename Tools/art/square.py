@@ -392,7 +392,7 @@ def square():
     city_bolt('CityBolt_parade', G3(-15.3, 61.7, .56)); crate(G3(-15.4, 61.7), 12, .75, .55); spots_('bolt', G3(-15.3, 61.7), 270, name='CityBolt_parade')
     float_((13.6, 46.0, S), -38); [bench(C + aim(a, 0) * 16.4, a) for a in (77, 104)]
     for x, y, h, l in ((-16.5, 71.0, 6.2, (.9, .3)), (-16.2, 74.6, 5.4, (.5, -.7)), (16.2, 71.5, 6.0, (-1.0, .2)), (-7.6, 81.2, 5.8, (.4, -.6)), (8.2, 81.3, 6.6, (-.3, -.8)), (15.9, 42.3, 5.0, (-.5, .5))): palm((x, y, S), h, l); moss_pad((x, y, S + .02), .7, 6, .35); weeds(x - .7, x + .7, y - .7, y + .7, S, 3, (.5, .9))
-    for s in (-1, 1): part((.05, .05, 1.2), G3(s * 3.3, TY + 2.9, .6), 'patina', bev=.01)
+    for s in (-1, 1): part((.05, .05, 1.2), G3(s * 3.3, TY + 2.9, .6), 'patina', bev=.01); col((.12, .12, 1.2), G3(s * 3.3, TY + 2.9, .6), name='COL_metal')
     for a, r_, k_ in ((20, 2.2, 0), (200, 2.0, 1), (110, 2.5, 1)): decals.append(flat(f'crack_decal{k_}', C + aim(a, 0) * r_ + Ua * .026, (0, 0, 1), 3.4, 3.4))
     for a in range(0, 360, 24):            # the stones have lifted where roots went under them
         d_ = grow.uniform(5.2, 13.2); pt = C + aim(a + grow.uniform(-9, 9), 0) * d_; heave(pt[0] - .7, pt[0] + .7, pt[1] - .7, pt[1] + .7, S, 3); decal(pt + [1.5, .3, 0], (0, 0, 1), grow.uniform(2.4, 3.6), f'crack_decal{grow.integers(2)}', grow.integers(4) * 90)
@@ -410,7 +410,7 @@ def square():
 def portal(at, yaw, w, sign):
     """A tall gate between two pylons. yaw points into the square."""
     c = np.array([*at, S], float); o = aim(yaw, 0); t = aim(yaw + 90, 0)
-    for s in (-1, 1): stone((1.5, 1.5, 7.2), c + t * s * (w / 2 + .5) + Ua * 3.6, 'limestone_wall', yaw, bev=.12, cut=3, taper=.9); stone((1.9, 1.9, .5), c + t * s * (w / 2 + .5) + Ua * .25, yaw=yaw, bev=.08); keep(lathe('urn', [(.5, 0), (.5, .12), (.2, .3), (.62, .8), (.66, 1.2), (.3, 1.3), (.1, 1.5)], c + t * s * (w / 2 + .5) + Ua * 7.2, Ua, 'patina', 20, 32)); col((1.5, 1.5, 8), c + t * s * (w / 2 + .5) + Ua * 4, yaw)
+    for s in (-1, 1): stone((1.5, 1.5, 7.2), c + t * s * (w / 2 + .5) + Ua * 3.6, 'limestone_wall', yaw, bev=.12, cut=3, taper=.9); stone((1.9, 1.9, .5), c + t * s * (w / 2 + .5) + Ua * .25, yaw=yaw, bev=.08); keep(lathe('urn', [(.5, 0), (.5, .12), (.2, .3), (.62, .8), (.66, 1.2), (.3, 1.3), (.1, 1.5)], c + t * s * (w / 2 + .5) + Ua * 7.2, Ua, 'patina', 20, 32)); col((1.9, 1.9, .5), c + t * s * (w / 2 + .5) + Ua * .25, yaw); col((1.5, 1.5, 8), c + t * s * (w / 2 + .5) + Ua * 4, yaw)
     p, q = c - t * (w / 2 - .2), c + t * (w / 2 - .2); fence(p[:2], q[:2], S, 3.9, .22); col((w, .4, 6), c + Ua * 3, yaw); stone((w + 1.2, .5, .5), c + Ua * 5.5, yaw=yaw, bev=.10, cut=3)
     if sign: signboard(sign, c + o * .32 + Ua * 5.5, yaw, 2.6, .46)
     for i in range(3): keep(rod('chain', c + t * (.5 - i * .5) + o * .1 + Ua * (1.3 + .15 * (i % 2)), c + t * (-.0 - i * .5) + o * .1 + Ua * (1.3 + .15 * ((i + 1) % 2)), .035, 'steel_rust', seg=6))
@@ -441,12 +441,12 @@ def stall(at, yaw, trade):
     col((2.8, 1.15, .965), G(0, 0, .4825), yaw, name='COL_wood'); [col((.10, .10, 2.3), G(x, y, 1.15), yaw, name='COL_metal') for x in (-1.3, 1.3) for y in (-.5, .5)]; [col((2.9, .95, .10), G(0, s * .42, 2.40), yaw, -s * 22, name='COL_wood') for s in (-1, 1)]
     signboard('sign_' + trade, G(0, .60, 1.96), yaw, {'fruit': 1.0, 'soda': 1.0, 'clay': 1.3, 'gifts': 1.7}[trade], .32); [keep(_rod('w', G(s * .4, .58, 2.1), G(s * .4, .50, 2.38), .010, 'pupil', seg=5)) for s in (-1, 1)]; z = .967; f = lambda x, y, h=0.0: G(x, y, z + h)
     if trade == 'fruit':
-        for x, k, n in ((-.88, 'orange', 24), (0, 'mango', 17), (.88, 'papaya', 5)): filled(f(x, -.16, .085), yaw, k, n, -21); part((.56, .05, .14), f(x, -.34, .07), 'crate_wood', yaw, bev=.01)      # tilted, so that one sees what there is
+        for x, k, n in ((-.88, 'orange', 30), (0, 'mango', 20), (.88, 'papaya', 5)): filled(f(x, -.14, .115), yaw, k, n, -27, 'tray'); part((.56, .05, .19), f(x, -.32, .095), 'crate_wood', yaw, bev=.01)      # tilted, so that one sees what there is
         for i in range(3): prop('pineapple', f(-1.14 + .27 * i, .36), None)
         prop('melon', f(-.10, .38), yaw + 20); prop('banana', f(.24, .36), yaw - 60); prop('coconut', f(.52, .40)); filled(G(-1.92, .1, 0), yaw + 6, 'banana', 6); filled(G(-1.95, .1, .34), yaw - 9, 'coconut', 8)
         L.note(f(.92, .34), yaw + 180, 'Fresh fruit every morning, sold or not. Bottles face the street. Nobody packs up before the Marshal says the day is over. Nobody has, yet.', 'Market rules')
     elif trade == 'soda':
-        for x, k in ((-.90, 'bottle'), (.90, 'amber')): filled(f(x, -.18, .05), yaw, k, 20 if k == 'bottle' else 24, -12); part((.56, .05, .09), f(x, -.36, .045), 'crate_wood', yaw, bev=.01)
+        for x, k in ((-.90, 'bottle'), (.90, 'amber')): filled(f(x, -.18), yaw, k, 20 if k == 'bottle' else 24, 0, 'tray')
         for i in range(7): prop(('bottle', 'amber', 'flask', 'bottle', 'amber', 'bottle', 'flask')[i], f(-.42 + .14 * i, -.30 + .05 * (i % 2)), yaw)
         for i in range(4): prop('cup', f(-.50 + .16 * i, .34 + .03 * (i % 2)))
         prop('sundae', f(.36, .30)); prop('sundae', f(.56, .36)); prop('keg', G(1.80, .18, 0)); prop('keg', G(1.86, -.40, 0))
@@ -460,7 +460,8 @@ def stall(at, yaw, trade):
         for i in range(6): prop('toy', f(-1.18 + .24 * i, -.22 + .10 * (i % 2)), yaw + deal.uniform(-20, 20))
         for i in range(4): prop('cup', f(-1.15 + .17 * i, .34))
         for x in (-.28, .06): prop('plate', f(x, .34))
-        filled(f(.86, -.14), yaw, 'jar', 6); prop('vase', f(.40, .30), None, .8); prop('teapot', f(.80, .40), yaw + 40); prop('toy', f(1.16, .36), yaw - 15); filled(G(-1.86, .05, 0), yaw + 5, 'melon', 2); prop('keg', G(1.82, 0, 0))
+        filled(f(.86, -.14), yaw, 'jar', 6, 0, 'tray'); prop('vase', f(.40, .30), None, .8); prop('teapot', f(.80, .40), yaw + 40); prop('toy', f(1.16, .36), yaw - 15); filled(G(-1.86, .05, 0), yaw + 5, 'melon', 2); prop('keg', G(1.82, 0, 0))
+    on = trade != 'clay'; keep(_rod('w', G(0, 0, 2.52), G(0, 0, 2.30), .010, 'pupil', seg=5)); keep(ball('bulb', G(0, 0, 2.25), .055, 'lamp_warm' if on else 'lamp_dead', seg=10)); lamp(G(0, .25, 2.0), WARM, .8, 3.6) if on else None
     fern_at(G(1.5, .5, 0), .7, rng); fern_at(G(-1.4, -.6, 0), .5, rng)
 
 
@@ -512,7 +513,7 @@ def gateway():
     part((.07, 1.25, .92), G3(-17.42, 51.15, 1.62), 'leather', bev=.02); part((.12, 1.37, .09), G3(-17.40, 51.15, 2.12), 'patina', bev=.02); [part((.09, .09, 1.2), G3(-17.44, 51.15 + s * .52, .60), 'leather', bev=.015) for s in (-1, 1)]; col((.12, 1.3, 2.1), G3(-17.42, 51.15, 1.05), name='COL_wood')
     for i, (y, z, w, h) in enumerate(((-.42, .18, .24, .32), (-.10, .14, .28, .36), (.26, .20, .22, .28), (.44, -.18, .24, .32), (-.34, -.22, .30, .22), (.08, -.24, .20, .26))): part((.008, w, h), G3(-17.378, 51.15 + y, 1.62 + z), ('paper', 'eyewhite', 'rag')[i % 3], roll=0, bev=0)
     # bananas and pineapples that were to go out with the morning ship
-    G = handcart(G3(-15.55, 63.95), 270); filled(G(0, .40, .635), 0, 'banana', 6); filled(G(0, -.24, .635), 0, 'pineapple', 3); [prop('keg', G3(x, y)) for x, y in ((-17.22, 63.85), (-17.20, 64.48), (-16.66, 64.90))]
+    G = handcart(G3(-15.55, 63.95), 270); filled(G(0, .40, .635), 0, 'banana', 6); filled(G(0, -.24, .635), 0, 'pineapple', 3, 0, 'tray'); [prop('keg', G3(x, y)) for x, y in ((-17.22, 63.85), (-17.20, 64.48), (-16.66, 64.90))]
     weeds(-17.4, -16.0, 50.3, 52.0, S, 4, (.3, .6)); weeds(-17.4, -17.0, 63.3, 65.2, S, 3, (.4, .7)); worn(-17.5, -14, 55.4, 61.6, S, 7, .5, (1.2, 2.2))
 
 

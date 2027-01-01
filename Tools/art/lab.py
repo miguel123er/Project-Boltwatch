@@ -34,9 +34,9 @@ def clear_props(): [bpy.data.objects.remove(o) for o in list(bpy.data.objects) i
 
 
 SIZE = {'orange': (.088, .082), 'mango': (.104, .12), 'papaya': (.14, .24), 'melon': (.31, .25), 'coconut': (.14, .15), 'pineapple': (.15, .15), 'banana': (.20, .07), 'bottle': (.088, .30), 'amber': (.09, .22), 'jar': (.14, .21)}
-def filled(at, yaw, kind, n, pitch=0):
+def filled(at, yaw, kind, n, pitch=0, into='box'):
     """An open crate with fruit or bottles in it."""
-    prop('box', at, yaw, pitch=pitch); R = body(yaw, pitch, 0); G = lambda x, y, z: np.array(at, float) + R @ np.array([x, y, z], float); w, h = SIZE[kind]; lying = kind in ('papaya', 'pineapple'); W, D = .55, .37; nx, ny = max(1, int(W / w)), max(1, int(D / (w if not lying else .34)))
+    prop(into, at, yaw, pitch=pitch); R = body(yaw, pitch, 0); G = lambda x, y, z: np.array(at, float) + R @ np.array([x, y, z], float); w, h = SIZE[kind]; lying = kind in ('papaya', 'pineapple'); W, D = .55, .37; nx, ny = max(1, int(W / w)), max(1, int(D / (w if not lying else .34)))
     for k in range(n):
         lay, q = divmod(k, nx * ny); i, j = q % nx, q // nx; x, y = (i + .5) * W / nx - W / 2, (j + .5) * D / ny - D / 2; z = .026 + lay * (w if lying else h) * .86 + (w / 2 if lying else 0)
         if lay: x, y = x * .8, y * .6

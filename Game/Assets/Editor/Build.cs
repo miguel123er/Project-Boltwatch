@@ -126,6 +126,24 @@ public static class Build
             r.sharedMaterials = Shaded(r, baked);
         }
     }
+    /// A big outdoor room falls into blocks of its ground, so that every block has its own nearest lamps (eight for each object) and what is behind the camera isn't drawn.
+    static void Blocks(GameObject set, float size)
+    {
+        string store = Gen + set.name + "Blocks.asset"; AssetDatabase.DeleteAsset(store); bool first = true;
+        foreach (var f in set.GetComponentsInChildren<MeshFilter>(true).Where(x => x.name.StartsWith("Room_") && x.name != "Room_City").ToArray())
+        {
+            var m = f.sharedMesh; var r = f.GetComponent<MeshRenderer>(); var mats = r.sharedMaterials; var v = m.vertices; var n = m.normals; var uv = m.uv; var c = m.colors32; var x = f.transform.localToWorldMatrix; var lo = r.bounds.min; var span = r.bounds.size; int nx = Mathf.Max(1, Mathf.RoundToInt(span.x / size)), nz = Mathf.Max(1, Mathf.RoundToInt(span.z / size)); if (nx * nz == 1) continue;
+            var cells = new Dictionary<int, Dictionary<int, List<int>>>(); for (int k = 0; k < m.subMeshCount; k++) { var t = m.GetTriangles(k); for (int i = 0; i < t.Length; i += 3) { var p = x.MultiplyPoint3x4((v[t[i]] + v[t[i + 1]] + v[t[i + 2]]) / 3); int cell = Mathf.Clamp((int)((p.x - lo.x) / span.x * nx), 0, nx - 1) + nx * Mathf.Clamp((int)((p.z - lo.z) / span.z * nz), 0, nz - 1); if (!cells.TryGetValue(cell, out var of)) cells[cell] = of = new Dictionary<int, List<int>>(); if (!of.TryGetValue(k, out var l)) of[k] = l = new List<int>(); l.Add(t[i]); l.Add(t[i + 1]); l.Add(t[i + 2]); } }
+            foreach (var cell in cells)
+            {
+                var at = new Dictionary<int, int>(); var from = new List<int>(); var parts = new List<int[]>(); foreach (var k in cell.Value.Keys.OrderBy(q => q)) parts.Add(cell.Value[k].Select(i => { if (!at.TryGetValue(i, out int j)) { at[i] = j = from.Count; from.Add(i); } return j; }).ToArray());
+                var b = new Mesh { name = f.name + "_" + cell.Key, indexFormat = IndexFormat.UInt32 }; b.vertices = from.Select(i => v[i]).ToArray(); b.normals = from.Select(i => n[i]).ToArray(); b.uv = from.Select(i => uv[i]).ToArray(); if (c.Length == v.Length) b.colors32 = from.Select(i => c[i]).ToArray(); b.subMeshCount = parts.Count; for (int k = 0; k < parts.Count; k++) b.SetTriangles(parts[k], k); b.RecalculateBounds();
+                if (first) { AssetDatabase.CreateAsset(b, store); first = false; } else AssetDatabase.AddObjectToAsset(b, store); var g = new GameObject(b.name); g.transform.SetParent(f.transform, false); g.AddComponent<MeshFilter>().sharedMesh = b; var q2 = g.AddComponent<MeshRenderer>(); q2.sharedMaterials = cell.Value.Keys.OrderBy(q => q).Select(k => mats[k]).ToArray(); q2.shadowCastingMode = r.shadowCastingMode;
+            }
+            Debug.Log($"BLOCKS {f.name} {cells.Count}"); UnityEngine.Object.DestroyImmediate(r); UnityEngine.Object.DestroyImmediate(f);
+        }
+        AssetDatabase.SaveAssets();
+    }
     static Material[] Shaded(Renderer r, Dictionary<Material, Material> baked) => r.sharedMaterials.Select(m => { if (!m) throw new Exception("Missing material on " + r.name); if (!baked.TryGetValue(m, out var b)) { b = new Material(m) { name = m.name + "_hall" }; b.SetFloat("_Baked", 1); baked[m] = Save(b, b.name + ".mat"); } return b; }).ToArray();
 
     // Small things that break (props.py): every kind whole, and the pieces it was cut into.
@@ -169,7 +187,7 @@ public static class Build
         var spots = new List<Spot>(); var route = new List<Vector3>(); var names = new List<string>(); var from = new List<Vector3>(); var to = new List<Vector3>(); var small = new List<Small>(); var rc = Controller("Polisher"); var post = Controller("Courier"); var band = Controller("Drummer"); var can = AssetDatabase.LoadAssetAtPath<GameObject>(Can); if (!can) throw new Exception("No canister"); int n = 0; var things = PropSet(baked);
         foreach (var (path, called) in new[] { (Below, "Lab"), (Above, "Square") })
         {
-            var data = JsonUtility.FromJson<Lab_>(File.ReadAllText(path.Replace(".fbx", ".json"))); var lab = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path)); PrefabUtility.UnpackPrefabInstance(lab, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); lab.name = called; var solid = new GameObject(called + " solid").transform; solid.SetParent(lab.transform, false); Paint(lab, baked, solid); bool up = called == "Square"; if (up) { game.square = lab; game.squareFrom = route.Count; } else game.lab = lab;
+            var data = JsonUtility.FromJson<Lab_>(File.ReadAllText(path.Replace(".fbx", ".json"))); var lab = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path)); PrefabUtility.UnpackPrefabInstance(lab, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); lab.name = called; var solid = new GameObject(called + " solid").transform; solid.SetParent(lab.transform, false); Paint(lab, baked, solid); bool up = called == "Square"; if (up) Blocks(lab, 15); if (up) { game.square = lab; game.squareFrom = route.Count; } else game.lab = lab;
             foreach (var r in data.rooms)
             {
                 var root = new GameObject("Room " + r.name); root.transform.SetParent(lab.transform, false); foreach (var p in new[] { "Room_", "Decals_", "Growth_" }) { var t = lab.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == p + r.name); if (t) t.SetParent(root.transform, true); }

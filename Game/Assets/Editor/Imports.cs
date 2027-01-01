@@ -13,7 +13,7 @@ public class Imports : AssetPostprocessor
     }
     void OnPreprocessModel()
     {
-        var m = (ModelImporter)assetImporter; bool who = assetPath.Contains("/Characters/"); m.globalScale = 1; m.importCameras = m.importLights = false; m.importBlendShapes = false; m.materialImportMode = ModelImporterMaterialImportMode.ImportStandard; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.None; m.isReadable = who || assetPath.EndsWith("Props.fbx");
+        var m = (ModelImporter)assetImporter; bool who = assetPath.Contains("/Characters/"); m.globalScale = 1; m.importCameras = m.importLights = false; m.importBlendShapes = false; m.materialImportMode = ModelImporterMaterialImportMode.ImportStandard; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.None; m.isReadable = who || assetPath.EndsWith("Props.fbx") || assetPath.EndsWith("Square.fbx");
         m.animationType = who ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None; m.importAnimation = who; if (who) { m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; m.optimizeGameObjects = false; m.animationCompression = ModelImporterAnimationCompression.KeyframeReduction; m.animationRotationError = .1f; m.animationPositionError = .1f; m.skinWeights = ModelImporterSkinWeights.Standard; }
     }
     void OnPreprocessAnimation()

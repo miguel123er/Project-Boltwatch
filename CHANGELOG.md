@@ -1,5 +1,39 @@
 # Changelog
 
+## Boltwatch 0.8 (January 1, 2027)
+
+**Bolts are money now**
+- Every robot you break drops bolts: Polisher 10, Courier 12, Drummer 25. Pulling its bolt pays two and a half times as much. The Mason leaves 300, and each hidden city bolt is worth 40.
+- Spend them on levels at a punch clock. The first level costs 40, and each one after that 20 more. A level can be given back only during the same visit.
+- If you fall, all the bolts you carry stay where you fell. Walk over them to have them back. Fall again on the way, and only half of that heap is left.
+- Bolts from an older save are kept, each worth what a level costs.
+
+**Things break**
+- Bottles, jars, cups, plates, vases, pots, tins, buckets, tin toys, fruit, crates and kegs, in the lab and all over the city, 22 kinds in all. Glass shatters, clay cracks, tins get a dent and fly, fruit bursts, crates come apart and drop what stood on them. Swings, rolls, the jolt and robots all do it.
+- The four market stalls have their own goods: fruit, sodas, pottery and souvenirs.
+
+**Solid things are solid**
+- The wrench stops at walls, stalls, tables, shelves and machines, with its own sound for stone, wood and metal, and bounces back when nobody is around to fight.
+- The bandstand's railing, benches, chairs, steps, shop sills and many smaller things can no longer be walked through.
+
+**Robots**
+- A Courier's shot hits whoever is in its way, other robots too.
+- Robots you broke stay broken when you clock in. They come back when you fall. Nothing moves while your card is in the clock, and nobody notices you in the canteen or at the tram stop.
+- Robots that are after you run straight through crates.
+
+**The jolt and the roll**
+- The jolt has its own movement: the wrench goes up, draws the current together and is driven into the ground. Nothing interrupts it, but standing there costs half of every blow.
+- Rolling has a sound: cloth, boots and a short grunt.
+
+**Places**
+- Behind the Harbor Works gate is a street now, with warehouses, hoists, a crane and a ship that never left. In front of it stand a gatekeeper's booth, a notice board and a loaded handcart. The street lamp that blocked the way is gone, two lanterns hang on the gate instead.
+- Passages with a vault are one arch from floor to ceiling, and so are the openings in them.
+- No more gaps to look through behind the Mason's gate and on the stairs.
+
+**Controls**
+- The punch clock works from right in front of it, whichever way the camera looks. So do notes, bolts and hatches.
+- Escape closes the pause menu, and choosing Continue no longer swings the wrench.
+
 ## Boltwatch 0.7 (January 1, 2027)
 
 **Centennial Square is no longer empty**

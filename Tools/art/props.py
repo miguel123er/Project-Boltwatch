@@ -99,6 +99,11 @@ def make():
     for g in hoops: bits.append([bend(clone(g[0]))])
     for g in lids: bits += shatter(g, 3, *bounds(g), pull=.8)
     kind('keg', 'wood', .28, Hk, [c for g in staves + hoops + lids for c in g], bits)
+    # a low tray, for what should be seen
+    W, D, Hh, t = .62, .46, .12, .016; o = [[plank((W, t, .10), (0, s * (D / 2 - t / 2), .060))] for s in (-1, 1)] + [[plank((t, D - 2 * t, .10), (s * (W / 2 - t * 1.5), 0, .060))] for s in (-1, 1)] + [[plank((.036, .036, Hh), (s * (W / 2 - .042), q * (D / 2 - .036), Hh / 2))] for s in (-1, 1) for q in (-1, 1)] + [[plank((W - .05, .100, t), (0, -.165 + .110 * i, .014))] for i in range(4)]
+    bits = []
+    for g in o: bits += shatter(g, 2, *bounds(g), pull=.7) if dice.random() < .5 else [g]
+    kind('tray', 'wood', .34, Hh, [c for g in o for c in g], bits)
     # the small bolt every robot is held together with
     head = turned([(.026, .040), (.030, .044), (.030, .060), (.026, .064)], 'brass', 6, density=96); shaft = turned([(.011, 0), (.014, .004), (.014, .042)], 'brass', 8, density=96); kind('bolt', 'bolt', .03, .064, [head, shaft], [])
 

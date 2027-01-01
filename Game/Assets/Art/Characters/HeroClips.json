@@ -213,6 +213,13 @@
    "free": 0.22
   },
   {
+   "name": "jolt",
+   "length": 1.25,
+   "loop": false,
+   "impact": 0.53,
+   "free": 0.95
+  },
+  {
    "name": "guard_break",
    "length": 1.15,
    "loop": false,
