@@ -37,6 +37,7 @@
 **The robots**
 - Polishers, Couriers and Drummers show their twenty-five years outside. Polisher: motor housing burst open to its copper coils, mains cable still wound on the push bar, air slots, a hose from the tank, worn bristles. Courier: torn open beside the door with gears and loose wires, a hose from the tank down its arm, the sign with the collection times, letters stuck in its slot and satchel. Drummer: a hole in the shell with the spring inside, flaps in the torn skin, a snapped rope, battery leads, a split hat. Moss and grass grow on all three.
 - The city's red paint has faded, and rust runs down from every old chip: on Couriers, Drummers and the Grand Marshal.
+- The Mason, looks only, the fight is unchanged: flank burst open to pipes and a piston, riveted seams and mended plates, a boiler with hoops, fire door and safety valve, a pressure gauge, rams and hoses on arms and legs, four fingers around the shaft, a worn block of stone on the rammer, old mortar on the trowel, chisels and a plumb bob at the belt, moss on the shoulder and a bird's nest on one chimney.
 
 **The way through the city**
 - A shortcut: the parade float on City Hall's steps runs on clockwork. Its brake is bolted on the side to the square. Pull the bolt and what is left in the spring rolls it aside, to the last notes of its music box. It stays there, so City Hall and the square are one walk.
