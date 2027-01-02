@@ -2,6 +2,16 @@
 
 ## Boltwatch 0.13, not out yet
 
+**The Bellringer**
+- The boss of Cathedral Heights, in the nave: the cathedral's ringing machine, carrying the tenor bell in its own frame. An oak sill, two cast A-frames, the bell on its headstock where a head would be, a wheel and chain, the little roof of a bell-cote, and the bell's clapper in its right hand.
+- It cannot see. It tolls, and a ring runs out over the floor. Whoever the ring touches, it has. Roll through the ring and it loses you: a pale ring stays where it heard you last, and it goes and strikes there, which is the moment to run in.
+- Running close by, standing against it and hitting it give you away. A perfect block on a ring sends it back into the bell.
+- Strike, sweep, a peal for whoever stands under it, a lunge from the second stage and two strokes to every toll, and in the third stage the knell: the bell goes right over four times, a ring with every turn.
+- Three stages, each ended by a bolt: the roof comes off (the bell is open to the wrench), then the wheel, and the last pull takes the clapper.
+- The cathedral doors open when you come up to them, and the tolling that is heard all over the hill stops.
+- Seven sounds of a cracked bell and music in three layers, one for each stage.
+- Never compiled or run in Unity.
+
 **The Stevedore**
 - The boss of Harbor Works: the top of a quay crane that climbed off its portal. A riveted machinery house on a toothed slewing ring, the driver's cab out in front with one working lamp, a lattice jib with the red lamp every crane carries, the counterweight on a balance arm, and portal legs that end in rail bogies. Weed hangs from the jib.
 - It is slow and fights with its hook on a long rope, so the fight is about where to stand, not about timing.
