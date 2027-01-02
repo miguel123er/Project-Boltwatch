@@ -99,7 +99,7 @@ public class Hud : MonoBehaviour
         int n = 0; float k = root.localScale.x <= 0 ? 1 : root.localScale.x;
         foreach (var p in all)
         {
-            if (n >= small.Length || !on || !p.isActiveAndEnabled || !p.awake || p.Ending || p is Marshal) continue; var s = cam.WorldToScreenPoint(p.Bone("head").position + Vector3.up * .48f); if (s.z < .5f || s.z > 15) continue;
+            if (n >= small.Length || !on || !p.isActiveAndEnabled || !p.awake || p.Ending || p is Marshal || p is Stevedore) continue; var s = cam.WorldToScreenPoint(p.Bone("head").position + Vector3.up * .48f); if (s.z < .5f || s.z > 15) continue;
             small[n].SetActive(true); var r = (RectTransform)small[n].transform; r.anchoredPosition = new Vector2(s.x / k - 65, s.y / k); Size(smallHp[n], 130, p.health / p.maxHealth); Size(smallStrain[n], 130, p.strain / Foe.StrainMax); smallStrain[n].color = p.Loose ? Color.Lerp(Steel, Color.white, Mathf.PingPong(Time.time * 4, 1)) : Steel; n++;
         }
         for (; n < small.Length; n++) small[n].SetActive(false);

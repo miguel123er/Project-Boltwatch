@@ -639,6 +639,30 @@
    "thing": "Note_S0"
   },
   {
+   "kind": "float",
+   "at": [
+    -0.917,
+    41.522,
+    3.64
+   ],
+   "yaw": 188,
+   "text": "",
+   "name": "Parade float",
+   "thing": "FloatBolt"
+  },
+  {
+   "kind": "stuck",
+   "at": [
+    -0.194,
+    36.967,
+    4.5
+   ],
+   "yaw": 8,
+   "text": "",
+   "name": "Parade float",
+   "thing": ""
+  },
+  {
    "kind": "bolt",
    "at": [
     22.2,
@@ -854,7 +878,7 @@
   {
    "kind": "Marshal",
    "at": [
-    0.0,
+    0,
     69.2,
     3.3
    ],
@@ -6194,6 +6218,32 @@
   }
  ],
  "views": [
+  {
+   "name": "float",
+   "eye": [
+    -1.0,
+    42.6,
+    4.9
+   ],
+   "look": [
+    -1.5,
+    39.4,
+    5.1
+   ]
+  },
+  {
+   "name": "float2",
+   "eye": [
+    -3.4,
+    36.2,
+    6.2
+   ],
+   "look": [
+    0.4,
+    39.2,
+    5.2
+   ]
+  },
   {
    "name": "way0",
    "eye": [
