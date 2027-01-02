@@ -159,7 +159,13 @@ def front(p, q, z0, floors, inside, mat='plaster_sand', bay=2.6, shop=(), h0=3.9
     T_, N_ = np.array([*t, 0]), np.array([*n, 0]); yaw = math.degrees(math.atan2(-n[0], -n[1])); O = np.array([*p, 0]); top = z0 + h0 + (floors - 1) * h; k = rng.uniform(0, 4); tall = top - z0 - h0; rag = H._fb(int(grow.integers(9999)))
     if bites is None: bites = [(grow.uniform(.06, .94) * LEN, grow.uniform(1.6, 3.4), grow.uniform(.35, .95) * tall) for _ in range(max(1, round(LEN / 9)))]
     def gone(s, z, more=0.0): return z > z0 + h0 + .1 and any(z > top + .5 - (d + more) * max(0, 1 - (abs(s - c) / (w + more)) ** 1.7) + 1.5 * (rag(s * 1.3 + 40, z * 1.3) - .5) for c, w, d in bites)
-    def face(a, b, z_, z1_, m, cell=1.6, hole=None, off=0.0): fn = lambda u, v: (O + T_ * (a + (b - a) * u) + N_ * off + Ua * (z_ + (z1_ - z_) * v), (a + (b - a) * u + k, z_ + (z1_ - z_) * v)); keep(face_to(grid('w', fn, max(1, round((b - a) / cell)), max(1, round((z1_ - z_) / min(cell, 1.2))), m, hole), O + T_ * (a + b) / 2 + N_ * 4 + Ua * (z_ + z1_) / 2))
+    def rooted(there, nu, nv):              # only what still rests on the wall below: a piece that touches nothing would have come down
+        left = {(i, j) for i in range(nu) for j in range(nv) if there((i + .5) / nu, (j + .5) / nv)}; edge = [(i, 0) for i in range(nu) if (i, 0) in left]; held = set()
+        while edge:
+            c_ = edge.pop()
+            if c_ not in held: held.add(c_); i, j = c_; edge += [q_ for q_ in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)) if q_ in left]
+        return lambda u, v: (int(u * nu), int(v * nv)) in held
+    def face(a, b, z_, z1_, m, cell=1.6, hole=None, off=0.0): hole = rooted(hole, max(1, round((b - a) / cell)), max(1, round((z1_ - z_) / min(cell, 1.2)))) if hole else None; fn = lambda u, v: (O + T_ * (a + (b - a) * u) + N_ * off + Ua * (z_ + (z1_ - z_) * v), (a + (b - a) * u + k, z_ + (z1_ - z_) * v)); keep(face_to(grid('w', fn, max(1, round((b - a) / cell)), max(1, round((z1_ - z_) / min(cell, 1.2))), m, hole), O + T_ * (a + b) / 2 + N_ * 4 + Ua * (z_ + z1_) / 2))
     face(0, LEN, z0 + h0, top, mat, .42, lambda u, v: not gone(u * LEN, z0 + h0 + v * tall)); face(0, LEN, z0 + h0, top, 'wall_core', .42, lambda u, v: not gone(u * LEN, z0 + h0 + v * tall, -.45), -.22); nb = max(1, round(LEN / bay)); w = LEN / nb
     face(0, LEN, z0 - .3, z0 + h0, 'limestone_wall'); col((LEN, .6, top - z0 + 2), O + T_ * LEN / 2 - N_ * .3 + Ua * (z0 + top) / 2, yaw); col((LEN, .30, h0), O + T_ * LEN / 2 + N_ * .15 + Ua * (z0 + h0 / 2), yaw)      # street level: out to the piers
     for c, bw, d in bites:                   # what the holes show: bare rooms, broken floors, bent iron
@@ -170,7 +176,7 @@ def front(p, q, z0, floors, inside, mat='plaster_sand', bay=2.6, shop=(), h0=3.9
         for i in range(7):
             s_ = c + grow.uniform(-1, 1) * bw; zz = top
             while zz > z0 + h0 and gone(s_, zz): zz -= .25
-            if 0 < s_ < LEN and zz > z0 + h0 + .3: a_ = O + T_ * s_ - N_ * .12 + Ua * (zz - .3); m_ = a_ + np.array([grow.normal(0, .12), grow.normal(0, .12), grow.uniform(.5, .9)]); keep(_rod('iron', a_, m_, .018, 'rust', seg=5, density=32)); keep(_rod('iron', m_, m_ + np.array([grow.normal(0, .35), grow.normal(0, .35), grow.uniform(.1, .5)]), .018, 'rust', seg=5, density=32))
+            if 0 < s_ < LEN and zz > z0 + h0 + .3: a_ = O + T_ * s_ - N_ * .12 + Ua * (zz - .3); m_ = a_ + np.array([grow.normal(0, .12), grow.normal(0, .12), grow.uniform(.5, .9)]); keep(_rod('iron', a_ - Ua * .7 + N_ * .04, m_, .018, 'rust', seg=5, density=32)); keep(_rod('iron', m_, m_ + np.array([grow.normal(0, .35), grow.normal(0, .35), grow.uniform(.1, .5)]), .018, 'rust', seg=5, density=32))
         if fallen: m_ = O + T_ * c + N_ * 1.3; heap((m_[0], m_[1]), min(2.2, bw * .8), 14, against=((math.degrees(math.atan2(-N_[0], -N_[1])), 1.3),))
     under_ = []
     for z_, d, hh in ((z0 + .22, .22, .50), (z0 + h0, .34, .30), (top, .60, .26), (top + .24, .44, .22)):
