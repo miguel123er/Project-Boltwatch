@@ -1,5 +1,28 @@
 # Changelog
 
+## Boltwatch 0.10 (January 2, 2027)
+
+Armor. Each robot's set belongs to one attribute, looks like that robot taken apart, and sits on both heroes.
+
+**The sets**
+- The Breaker: what the hero starts in. Chipped teal pipe and scrap from the lab, three light pieces, no helmet.
+- The Mason, Strength: block helmet, stone back, a hammer arm, slab legs. Two worn: robots buckle 8% sooner. Four: small robots can't stop a heavy swing.
+- The Drummer, Endurance: a drum for a chest with a plate skirt, a parade helmet, arm rings, drum boots. Two: a blocked hit costs 10% less stamina. Four: a perfect block gives 25 stamina back.
+- The Courier, Dexterity: a letter box for a head, the launch tube on the back, springs at shoulders and legs. Two: a roll costs 1.5 less stamina. Four: a well-timed roll gives its stamina back.
+- The Polisher, Intellect: a glass globe in a cage, the machine on the back, a brush for a shoulder, rubber coils. Two: the jolt works even without Intellect. Four: a shocked robot takes 25% more from the next hit.
+
+**Getting it**
+- Pull a robot's bolt, and a piece of its armor flies out and lands beside it with a soft glow. A Drummer drops two. A robot that is only broken drops none.
+- Once a set is complete, its robots give five extra bolts instead.
+- The Mason leaves its back and its hammer arm behind. Its helmet and its legs lie somewhere in the square.
+- E takes a piece along. Holding E puts it on right away, unless somebody is fighting you.
+
+**Wearing it**
+- At every punch clock, Tab opens the armor page: a row for each place, one for a whole set, and the hero turning beside it. Sets can be mixed.
+- Every piece takes a little off a blow and weighs something. Strength lets you carry more. Too heavy means costlier rolls and a slower sprint.
+- Armor is saved with the game and stays after a fall. Old saves go on and start in the Breaker's set.
+- "Straight to the Mason" is fought without armor, so that fight is unchanged.
+
 ## Boltwatch 0.9.1 (January 2, 2027)
 
 Small things that still looked wrong in the pictures of 0.9. Nothing else changed.
