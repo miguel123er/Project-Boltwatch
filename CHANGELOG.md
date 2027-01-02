@@ -1,5 +1,14 @@
 # Changelog
 
+## Next build (not built or run in Unity yet)
+
+- The sloping iron railings of Cathedral Heights are solid along their whole length. Their colliders leaned the wrong way and left both ends open.
+- The flying arch over the lane no longer stands in front of the ringers' door.
+- Heavy weapons cost more stamina: the Mason's rammer 90% more than the wrench (was 45%), the Marshal's mace 30% more (was 10%).
+- Bosses are harder to stagger: hits, jolts and perfect blocks strain the Mason 20% less, the Grand Marshal 35% less, the Stevedore and the Bellringer 40% less.
+- Armor is a rarer find: a pulled bolt has a 15% chance of a piece, and 5% more for every pull without one. The Drummer gives one piece at a time.
+- The scarf comes off as soon as any armor is on.
+
 ## Boltwatch 0.12 (January 2, 2027)
 
 **Harbor Works, the new area**
