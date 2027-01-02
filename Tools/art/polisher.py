@@ -2,10 +2,12 @@
 import sys
 from rig import *
 import motion
+import wear
+from wear import shell, rivets, tear, moss, weed, cable, hug
 
 D = dict(hip=.60, pelvis=.14, spine=.24, chest=.60, neck=.07, head=.28, neckf=.05, shoulder=.36, hipw=.10, upper=.42, fore=.44, palm=.12, thigh=.30, shin=.30, ankle=.10, foot=.20, ball=.12, heel=.10, grip2=.3, weapon=.60)
 STANCE = dict(Lr=.11, Rr=-.11, pp=3, cp=7, hp=4, ry=36, rp=-34, rd=.72, wy=16, wp=-14, ly=-40, lp=-46, ld=.62)
-rig = Rig(D, STANCE); S = STANCE
+rig = Rig(D, STANCE); S = STANCE; W = 2 * math.pi
 REST = dict({k: 0.0 for k in PARAMS}, Lr=.11, Rr=-.11, ry=62, rp=-38, rd=.80, wy=0, wp=0, ly=-62, lp=-38, ld=.80)
 
 
@@ -17,12 +19,12 @@ def model():
     put(lathe('brush', [(.30, .02), (.43, .0), (.45, .03), (.40, .12), (.20, .13)], G, U, 'rag', 32), 'foot.L')
     for i in range(10): a = 36 * i; d = aim(a, 0); put(rod(f'tuft{i}', d * .36 + U * .10, d * .455 + U * .012, .035, 'leather', .05, seg=8), 'foot.L')
     # low bell of a body, like the machines that did the corridors at night
-    put(lathe('bell', [(.30, .13), (.445, .14), (.46, .20), (.43, .30), (.33, .40), (.21, .50), (.15, .58), (.10, .60)], G, U, 'enamel_small', 36), 'pelvis'); put(lathe('bumper', [(.43, .115), (.492, .125), (.50, .165), (.49, .20), (.43, .21)], G, U, 'leather', 36), 'pelvis'); put(lathe('trim', [(.34, .375), (.365, .385), (.365, .415), (.33, .425)], G, U, 'patina', 36), 'pelvis')
+    bell = put(lathe('bell', [(.30, .13), (.445, .14), (.46, .20), (.43, .30), (.33, .40), (.21, .50), (.15, .58), (.10, .60)], G, U, 'enamel_small', 36), 'pelvis'); put(lathe('bumper', [(.43, .115), (.492, .125), (.50, .165), (.49, .20), (.43, .21)], G, U, 'leather', 36), 'pelvis'); put(lathe('trim', [(.34, .375), (.365, .385), (.365, .415), (.33, .425)], G, U, 'patina', 36), 'pelvis')
     put(box('vent', (.24, .05, .10), F * .425 + U * .27, 'steel', bev=.02), 'pelvis'); [put(box(f'slat{i}', (.20, .03, .014), F * .452 + U * (.245 + .026 * i), 'pupil', bev=.004), 'pelvis') for i in range(3)]
     put(rod('post', hips - U * .10, hips + U * .20, .075, 'pupil', seg=14), 'pelvis'); put(rod('post2', hips + U * .12, chest + U * .05, .070, 'pupil', seg=14), 'spine')
     for i in range(8): put(lathe(f'bellow{i}', [(.085, 0), (.140 - .004 * i, .026), (.085, .052)], hips + U * (-.03 + .050 * i), U, 'steel', 20), 'pelvis' if i < 3 else 'spine')
     # motor housing: an egg with a big bolt in front
-    put(lathe('egg', [(.08, -.05), (.17, -.02), (.26, .08), (.31, .22), (.31, .34), (.26, .47), (.16, .57), (.06, .60)], chest, U, 'enamel_small', 36, squash=(1, .92)), 'chest'); put(lathe('belt', [(.27, .135), (.305, .14), (.305, .175), (.28, .18)], chest, U, 'patina', 36, squash=(1, .92)), 'chest')
+    egg = put(lathe('egg', [(.08, -.05), (.17, -.02), (.26, .08), (.31, .22), (.31, .34), (.26, .47), (.16, .57), (.06, .60)], chest, U, 'enamel_small', 36, squash=(1, .92)), 'chest'); put(lathe('belt', [(.27, .135), (.305, .14), (.305, .175), (.28, .18)], chest, U, 'patina', 36, squash=(1, .92)), 'chest')
     b = chest + F * .255 + U * .345; put(lathe('boss', [(.15, 0), (.15, .03), (.12, .06), (.09, .065)], b, F, 'patina', 24), 'chest'); put(lathe('nut', [(.066, .05), (.066, .12), (.052, .135)], b, F, 'steel', 6), 'chest')
     put(ball('tank', chest - F * .24 + U * .27, .20, 'rust', squash=(.92, .72, 1.15)), 'chest')
     # the old push bar, bent up behind it like a collar
@@ -39,10 +41,40 @@ def model():
     # right hand: the polishing disc on its motor
     R, o, l = P['weapon']; A = R[:, 1]; put(rod('shaft', o - A * .05, o + A * .40, .036, 'steel', seg=12), 'weapon'); put(lathe('motor', [(.05, .20), (.10, .22), (.115, .30), (.10, .40), (.06, .43)], o, A, 'patina', 24), 'weapon'); put(lathe('disc', [(.06, .43), (.235, .44), (.25, .47), (.245, .50), (.06, .505)], o, A, 'steel', 32), 'weapon'); put(lathe('felt', [(.06, .50), (.232, .50), (.255, .53), (.24, .585), (.06, .595)], o, A, 'rag', 32), 'weapon')
     for i in range(4): d = R[:, 0] * cos(math.pi / 2 * i) + R[:, 2] * sin(math.pi / 2 * i); put(box(f'mark{i}', (.05, .05, .012), o + d * .16 + A * .598, 'leather', np.column_stack([d, np.cross(A, d), A]), .004), 'weapon')
+    # --- what the years did to it
+    sq = (1, .92); sides = lambda o, bone: [put(x, bone) for x in (o if isinstance(o, list) else [o])]; eg = hug([(.17, -.02), (.26, .08), (.31, .22), (.31, .34), (.26, .47), (.16, .57)]); bl_ = hug([(.445, .14), (.46, .20), (.43, .30), (.33, .40), (.21, .50), (.15, .58)])
+    # the housing of its motor burst open beside the bolt: copper windings on an iron core
+    d = aim(52, 0); tear(egg, chest + d * np.array([.302, .278, 0]) + U * .235, (.088, .100), 11); sides(lathe('inside', [(.05, .02), (.21, .06), (.255, .20), (.255, .36), (.20, .48), (.05, .53)], chest, U, 'pupil', 28, squash=sq), 'chest')
+    c = chest + d * .225 + U * .235; sides([lathe('core', [(.03, -.085), (.052, -.08), (.052, .08), (.03, .085)], c, U, 'steel_rust', 16)] + [lathe(f'coil{i}', [(.050, 0), (.064, .004), (.064, .010), (.050, .014)], c + U * (-.066 + .0165 * i), U, 'rust' if i % 3 else 'leather', 16) for i in range(8)], 'chest')
+    for i, (p, far, low) in enumerate(((-.04, .06, .10), (.035, .085, .07))): a = chest + d * .262 + aim(142, 0) * p + U * (.20 + .05 * i); sides(cable(f'wire{i}', [a, a + d * .06 + U * .012, a + d * far - U * low], .0065, ('pupil', 'rag')[i], seg=6), 'chest')
+    # the maker's plate, air slots on both sides, rivets round the belt, a mended spot on its back
+    sides(shell('plate', chest, eg, -62, -38, .215, .300, .007, 'patina', sq), 'chest'); sides(shell('plate2', chest, eg, -59, -41, .230, .285, .010, 'label', sq), 'chest'); sides(rivets('pr', chest, eg, [(a, h) for a in (-60, -40) for h in (.222, .293)], 'steel', .009, sq), 'chest')
+    for a in (-96, 96): [sides(shell(f'slot{a}{i}', chest, eg, a - 9, a + 9, .225 + .034 * i, .241 + .034 * i, .005, 'pupil', sq, bev=0), 'chest') for i in range(5)]
+    sides(rivets('br', chest, .304, [(a, .158) for a in range(0, 360, 24)], 'steel', .011, sq), 'chest'); sides(shell('mend', chest, eg, 122, 156, .33, .46, .008, 'steel_rust', sq), 'chest'); sides(rivets('mr', chest, lambda z: eg(z) + .008, [(a, h) for a in (126, 152) for h in (.35, .44)], 'steel', .012, sq), 'chest')
+    # the water tank: two hoops, a cap, a gauge glass, a hose down to the brush
+    tk = chest - F * .24 + U * .27; sides([lathe(f'th{h}', [(r, -.014), (r + .012, -.010), (r + .012, .010), (r, .014)], tk + U * h, U, 'steel', 28, squash=(.92, .72)) for h, r in ((.10, .180), (-.09, .184))] + [lathe('tcap', [(.055, 0), (.060, .01), (.060, .035), (.035, .045), (.035, .065), (.02, .07)], tk + U * .215, U, 'patina', 16)], 'chest')
+    sides(cable('hose', [tk - U * .17 - F * .08, tk - U * .30 - F * .13, hips - F * .24 + U * .0, G - F * .30 + U * .40], .021, 'pupil'), 'pelvis')
+    # its mains cable, still wound round two hooks on the push bar, the plug hanging down
+    q0, q1 = chest - F * .385 + U * .80, chest - F * .315 + U * .53
+    for s_ in (-1, 1):
+        for q in (q0, q1): sides(rod(f'hook{s_}{q[2]:.2f}', q + X * .0 + F * .03, q - F * .065, .013, 'steel', seg=8), 'chest')
+    for i in range(5): w_ = .075 + .009 * i; sides(cable(f'wound{i}', [q0 + U * .035 - F * (.018 + .009 * i), q0 - U * .07 + X * w_ - F * .03, q1 + U * .07 + X * w_ - F * .03, q1 - U * .035 - F * (.018 + .009 * i), q1 + U * .07 - X * w_ - F * .03, q0 - U * .07 - X * w_ - F * .03, q0 + U * .035 - F * (.018 + .009 * i)], .0105, 'pupil', n=4, seg=6), 'chest')
+    sides(rod('hookbar', q0 + F * .03, q1 + F * .05, .018, 'steel', seg=8), 'chest'); sides(cable('tail', [q1 - U * .035 - F * .03, q1 - U * .12 - F * .07 + X * .05, q1 - U * .27 - F * .08 + X * .07], .0105, 'pupil', seg=6), 'chest'); e = q1 - U * .27 - F * .08 + X * .07; sides([rod('plug', e, e - U * .07, .026, 'leather', seg=10)] + [box(f'pin{k_}', (.006, .014, .035), e - U * .082 + X * .012 * k_, 'patina', bev=0) for k_ in (-1, 1)], 'chest')
+    # the bell over the brush: seams, a torn bumper, moss in the angle where water stands, grass
+    sides(rivets('lr', G, bl_, [(a, .225) for a in range(9, 360, 18)], 'steel', .011), 'pelvis'); [sides(shell(f'seam{a}', G, bl_, a - 1.6, a + 1.6, .215, .375, .006, 'steel_rust', nu=1, nv=5), 'pelvis') for a in (48, 132, 228, 312)]
+    sides(moss('m0', G + aim(150, 0) * .36 + U * .42, (.10, .08, .030)), 'pelvis'); sides(moss('m1', G + aim(118, 0) * .385 + U * .405, (.06, .06, .024)), 'pelvis'); sides(weed('w0', G + aim(146, 0) * .36 + U * .43, 9, .12, 4), 'pelvis'); sides(moss('m2', chest + U * .565 - F * .05 + X * .10, (.10, .08, .024)), 'chest')
+    # bristles: worn to different lengths, and the strip that holds them
+    g = np.random.default_rng(12); [sides(rod(f'br{i}', aim(a, 0) * .400 + U * .095, aim(a + g.uniform(-4, 4), 0) * (.455 + g.uniform(0, .035)) + U * g.uniform(.010, .030), .020, 'leather' if g.random() < .6 else 'rag', .030, seg=6), 'foot.L') for i, a in enumerate(np.arange(5, 365, 12.0)) if g.random() < .88]
+    # the cap: a lens hood over the slot, one bolt each side, a scar of bare metal
+    sides(shell('hood', hb, .172, -46, 46, .128, .142, .045, 'steel_rust', (1, 1.08)), 'head'); [sides(lathe(f'hb{s_}', [(.030, 0), (.030, .014), (.018, .022)], hb + X * s_ * .170 + U * .085, X * s_, 'steel', 6), 'head') for s_ in (-1, 1)]
+    for s, k in (('L', -1), ('R', 1)):
+        o = P[f'upperarm.{s}'][1]; sides(lathe(f'sb{s}', [(.045, .105), (.045, .132), (.034, .140)], o, X * k, 'steel', 6), f'upperarm.{s}'); R, o, l = P[f'forearm.{s}']; sides(rod(f'pin{s}', o - R[:, 0] * .098, o + R[:, 0] * .098, .024, 'rust', seg=8), f'forearm.{s}'); A = R[:, 1]; sides([lathe(f'fb{s}{h}', [(r, 0), (r + .012, .003), (r + .012, .020), (r, .023)], o + A * h, A, 'patina', 20) for h, r in ((.10, .082), (.33, .080))], f'forearm.{s}')
+    # the disc's motor: cooling ribs, a lead from the wrist, a guard round the felt that has lost a piece
+    R, o, l = P['weapon']; A = R[:, 1]; B, C = R[:, 0], R[:, 2]; sides([lathe(f'rib{i}', [(.100, 0), (.126, .002), (.126, .009), (.100, .011)], o + A * (.245 + .024 * i), A, 'steel_rust', 24) for i in range(6)] + [cable('lead', [o - A * .02 + C * .055, o + A * .10 + C * .085, o + A * .20 + C * .115, o + A * .255 + C * .105], .012, 'pupil')] + [lathe(f'db{i}', [(.014, 0), (.014, .010), (.008, .014)], o + A * .437 + (B * cos(W * i / 6) + C * sin(W * i / 6)) * .185, -A, 'steel', 6) for i in range(6)], 'weapon')
+    sides([lathe(f'groove{r}', [(r - .010, .594), (r - .008, .600), (r + .008, .600), (r + .010, .594)], o, A, 'leather', 32) for r in (.085, .222)] + [ball(f'dirt{i}', o + A * .592 + (B * cos(a) + C * sin(a)) * r, .03, 'leather', squash=(1, 1, 1), seg=8) for i, (a, r) in enumerate(())], 'weapon')
     return arm, P, join(parts, 'Polisher')
 
 
-W = 2 * math.pi
 def loop(name, L, fn, **e): return Clip(name, L, fn=fn, loop=True, **e)
 def glide(pf=0, pr=0): return lambda t: dict(S, pp=3 + pf * .8, cp=7 + pf, pr=pr * .8, cr=pr, hp=4 - pf * .5, pu=.008 * sin(W * t), rp=-34 + 3 * sin(W * t), ry=36 + 2 * sin(W * t + 1), lp=-46 - pf * .6 + 2 * sin(W * t + 2), wp=-14 + 3 * sin(W * t + .6), hy=3 * sin(W * t))
 CLIPS = [
