@@ -1,6 +1,6 @@
 # Changelog
 
-## Boltwatch 0.12, not out yet
+## Boltwatch 0.12 (January 2, 2027)
 
 **Harbor Works, the new area**
 - When the Grand Marshal is down, the harbor gate in the west of Centennial Square swings open. The street behind it ends at a broken ramp: one way down, and no way back up there.
@@ -17,7 +17,6 @@
 - Three stages, each ended by a bolt: the roof comes off (the bell is open to the wrench), then the wheel, and the last pull takes the clapper.
 - The cathedral doors open when you come up to them, and the tolling that is heard all over the hill stops.
 - Seven sounds of a cracked bell and music in three layers, one for each stage.
-- Never compiled or run in Unity.
 
 **The Stevedore**
 - The boss of Harbor Works: the top of a quay crane that climbed off its portal. A riveted machinery house on a toothed slewing ring, the driver's cab out in front with one working lamp, a lattice jib with the red lamp every crane carries, the counterweight on a balance arm, and portal legs that end in rail bogies. Weed hangs from the jib.
