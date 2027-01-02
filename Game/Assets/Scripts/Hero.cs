@@ -58,6 +58,7 @@ public class Hero : Actor
     public void Tick(float dt)
     {
         if (pad.light) Queue(Want.Light); if (pad.heavy) Queue(Want.Heavy); if (pad.roll) Queue(Want.Roll); if (pad.heal) Queue(Want.Heal); if (pad.use) Queue(Want.Use); if (pad.jolt) Queue(Want.Jolt);
+        if ((pad.light || pad.heavy) && act == Act.Attack && cur != null) { taps++; tapT = t; } if (act != Act.Attack && act != Act.Charge) Tempo = 0;
         wantT -= dt; if (wantT <= 0) want = Want.None; Dud -= dt; if (Traits.Jolt && act != Act.Dead && !Mason && coil < 100) Coil(Traits.JoltFill * dt);
         dt = Step(dt); if (dt <= 0) return; Sprinting = false;
         counterT -= dt; guardRest = act == Act.Block ? .32f : guardRest - dt; rest -= dt; if (rest <= 0 && act != Act.Dead) stamina = Mathf.Min(Traits.Stamina, stamina + Regen * (act == Act.Block ? .4f : 1) * dt);
@@ -79,6 +80,7 @@ public class Hero : Actor
                 break;
             case Act.Attack:
                 if (t < (cur.active.Length > 0 ? cur.active[0] : 0) - .02f) Aim(wish, dt);
+                if (Arms.Now.timed && cur.cancel > 0 && cur.name.StartsWith("light") && Crossed(cur.cancel - .06f)) { Sound.At("drum", Pos + Vector3.up, .32f, 1.5f + .12f * Tempo); FX.Glint(Along("weapon", Arms.Now.trail)); }
                 if (Arms.Now.quake > 0 && cur.name == "heavy" && Crossed(cur.active[1])) Quake();
                 // A roll can break off a wind-up, or follow straight after the blow
                 if ((t >= cur.cancel || want == Want.Roll && (t < cur.active[0] - .03f || t > cur.active[1] + .02f)) && TryAct(wish)) break;
@@ -162,13 +164,21 @@ public class Hero : Actor
             case Want.Light:
                 if (CanUnbolt) { want = Want.Use; return TryAct(wish); } stepFrom = Flat(foe.Pos - Pos).magnitude;
                 if (counterT > 0 && Spend(LightCost * Arms.Now.cost)) { counterT = 0; combo = 0; act = Act.Attack; landed = false; struck.Clear(); vel = Vector3.zero; Turn(foe.Pos - Pos, 180); Do("counter", .05f, Arms.Pace); Stats.Swung(Arms.Tag("counter")); Sound.At("whoosh_heavy", Pos, .8f, 1.15f * Arms.Now.pitch, .12f / Arms.Pace); return true; }
-                if (!Spend(LightCost * Arms.Now.cost)) break; int next = act == Act.Attack && cur.name.StartsWith("light") ? combo % 3 + 1 : 1; combo = next; act = Act.Attack; landed = false; struck.Clear(); vel = Vector3.zero;
-                if (wish.sqrMagnitude > .1f && !locked) Turn(wish, 90); Eye(); Do("light" + next, next == 1 ? .07f : .05f, Arms.Pace); Stats.Swung(Arms.Tag("light" + next)); Sound.At(next == 3 || Arms.Held > 0 ? "whoosh_heavy" : "whoosh", Pos, .55f, (.95f + next * .05f) * Arms.Now.pitch, (next == 3 ? .42f : .30f) / Arms.Pace); return true;
-            case Want.Heavy: if (!Spend(HeavyCost * Arms.Now.cost)) break; act = Act.Charge; charge = 0; vel = Vector3.zero; Do("heavy_charge", .08f, Arms.Pace); return true;
+                if (!Spend(LightCost * Arms.Now.cost)) break; Keep(); int next = act == Act.Attack && cur.name.StartsWith("light") ? combo % 3 + 1 : 1; combo = next; act = Act.Attack; landed = false; struck.Clear(); vel = Vector3.zero;
+                if (wish.sqrMagnitude > .1f && !locked) Turn(wish, 90); Eye(); Do("light" + next, next == 1 ? .07f : .05f, Arms.Pace); Stats.Swung(Arms.Tag("light" + next)); Sound.At(next == 3 || Arms.Now.quake > 0 ? "whoosh_heavy" : "whoosh", Pos, .55f, (.95f + next * .05f) * Arms.Now.pitch, (next == 3 ? .42f : .30f) / Arms.Pace); return true;
+            case Want.Heavy: if (!Spend(HeavyCost * Arms.Now.cost)) break; Keep(); act = Act.Charge; charge = 0; vel = Vector3.zero; Do("heavy_charge", .08f, Arms.Pace); return true;
             case Want.Jolt: if (!Traits.Jolt) break; if (coil < 100) { if (Dud <= 0) { Dud = .4f; Sound.At("clank", Pos, .3f, .6f); } break; } coil = 0; Jolted?.Invoke(); act = Act.Jolt; vel = Vector3.zero; Do("jolt", .07f); Sound.At("jolt_up", Pos + Vector3.up, .8f); return true;
             case Want.Heal: if (flasks > 0 && health < maxHealth) { act = Act.Heal; healed = false; vel = Vector3.zero; Do("heal", .1f); return true; } break;
         }
         return false;
+    }
+
+    /// Swings in time in a row. The mace asks for the next one just as the last is done, pressed once: hammering on the button is never in time.
+    public int Tempo { get; private set; } int taps, note; float tapT;
+    void Keep()
+    {
+        bool kept = Arms.Now.timed && act == Act.Attack && cur.name.StartsWith("light") && taps == 1 && tapT > cur.cancel - Arms.Early && tapT < cur.cancel + Arms.Late; taps = 0; if (!kept) { Tempo = 0; return; }
+        Tempo = Mathf.Min(Arms.Row, Tempo + 1); Sound.Beat("march" + Tempo + "_" + (note++ & 7), .6f); Stats.Swung("in time");
     }
 
     void Roll(Vector3 wish)
@@ -203,8 +213,8 @@ public class Hero : Actor
                 var foe = Foe.All[n]; if (struck.Contains(foe) || (foe.Pos - Pos).sqrMagnitude > 49) break; float k = i / 8f; if (!foe.Touch(Vector3.Lerp(lastA, a, k), Vector3.Lerp(lastB, b, k), arm.thick, out var at, out var what)) continue;
                 struck.Add(foe); bool first = !landed; landed = true; bool heavy = cur.name == "heavy", counter = cur.name == "counter"; float full = heavy ? Mathf.InverseLerp(.38f, 1.1f, charge) : 0;
                 if (first) Charge(heavy ? 18 : counter ? 25 : cur.name == "light3" ? 13 : 9); if (heavy) heaviesLanded++; else if (counter) counters++; else lightsLanded++;
-                float dmg = heavy ? Mathf.Lerp(24, 38, full) : counter ? 28 : cur.name == "light3" ? 15 : 10; dmg *= Traits.Damage * arm.damage; float strain = heavy ? Mathf.Lerp(20, 32, full) : counter ? 26 : cur.name == "light3" ? 11 : 7; strain *= Traits.Strain * arm.strain;
-                if (foe.open) { foe.open = false; dmg *= Gear.Open; FX.Arc(at, 14); } float was = foe.health; foe.Struck(dmg, strain, at, heavy || counter, what); Stats.Landed(Arms.Tag(cur.name), was - foe.health); float stop = heavy ? Mathf.Lerp(.13f, .18f, full) : counter ? .14f : cur.name == "light3" ? .11f : .08f; stop *= arm.stop; if (Arms.Held > 0) Sound.At("knock_stone", at, .7f, .7f); freeze = stop; foe.freeze = Mathf.Max(foe.freeze, stop * .7f); rig.Shake(heavy || counter ? .36f : .17f); rig.Punch(heavy || counter ? 4 : 1.2f);
+                float dmg = heavy ? Mathf.Lerp(24, 38, full) : counter ? 28 : cur.name == "light3" ? 15 : 10; dmg *= Traits.Damage * arm.damage * (1 + Arms.InTime * Tempo); float strain = heavy ? Mathf.Lerp(20, 32, full) : counter ? 26 : cur.name == "light3" ? 11 : 7; strain *= Traits.Strain * arm.strain * (1 + Arms.InTimeStrain * Tempo);
+                if (foe.open) { foe.open = false; dmg *= Gear.Open; FX.Arc(at, 14); } float was = foe.health; foe.Struck(dmg, strain, at, heavy || counter, what); Stats.Landed(Arms.Tag(cur.name), was - foe.health); float stop = heavy ? Mathf.Lerp(.13f, .18f, full) : counter ? .14f : cur.name == "light3" ? .11f : .08f; stop *= arm.stop; if (arm.quake > 0) Sound.At("knock_stone", at, .7f, .7f); freeze = stop; foe.freeze = Mathf.Max(foe.freeze, stop * .7f); rig.Shake(heavy || counter ? .36f : .17f); rig.Punch(heavy || counter ? 4 : 1.2f);
             }
         if (act == Act.Attack && freeze <= 0 && cur.Hot(t)) { if (Breakable.Sweep(lastA, lastB, a, b, Mathf.Max(.16f, arm.thick - .05f), Pos, cur.name == "heavy" ? 3.4f : 2.4f) > 0) rig.Shake(.07f); Ring(b); } else if (act == Act.Roll && t < .5f) Breakable.Sweep(Pos + Vector3.up * .15f, Pos + Vector3.up * .7f, Pos + transform.forward * .3f + Vector3.up * .15f, Pos + transform.forward * .3f + Vector3.up * .7f, .30f, Pos - transform.forward, 2.2f); if (act != Act.Attack) rang = false;
         lastA = a; lastB = b;
@@ -286,6 +296,8 @@ public class Hero : Actor
     public bool Pull(Transform stand, System.Action done) { if (Dead || act != Act.Move && act != Act.Block) return false; job = stand; Pulled = done; locked = false; act = Act.Unbolt; vel = Vector3.zero; Do("unbolt", .12f); return true; }
     public bool Free2 => act == Act.Move;
     /// Puts the hero down somewhere, standing still.
+    /// Something below the feet moves and takes the hero along.
+    public void Carry(Vector3 d) => cc.Move(d);
     public void Place(Vector3 at, float yaw) { cc.enabled = false; transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; vel = push = Vector3.zero; }
     /// Lying on the floor, then getting up.
     public void GetUp() { act = Act.Hurt; Do("knockdown", 0, .6f, .62f); }

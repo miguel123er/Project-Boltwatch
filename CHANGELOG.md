@@ -2,12 +2,25 @@
 
 ## Boltwatch 0.12, not out yet
 
-**The first boss weapon**
+**Boss weapons**
 - The Mason leaves its rammer behind: a block of city limestone on a broken shaft. A tap takes it along, holding the button takes it in hand. In an older game it lies where the Mason fell.
 - X, or right on the D-pad, changes the weapon. Its name stands under the tonics once there are two.
 - One blow does 1.6 times what the wrench does and brings a robot 1.8 times closer to buckling. It is slower and takes 1.45 times the stamina. With less than Strength 2 it is slower still.
 - A heavy swing ends in the ground and shakes everyone close by.
+- The Grand Marshal leaves its mace: longer than the wrench and as quick, at full speed from Dexterity 2. Right when a swing ends there is a tap and a glint. One press then, and the next swing is in time: up to three in a row, each 20% stronger, and the Marshal's march plays along. Pressing over and over is never in time.
 - Bolts are still pulled with the wrench.
+
+**The Stevedore (made, not yet in a build)**
+- The boss of Harbor Works: the top of a quay crane that climbed off its portal. A riveted machinery house on a toothed slewing ring, the driver's cab out in front with one working lamp, a lattice jib with the red lamp every crane carries, the counterweight on a balance arm, and portal legs that end in rail bogies. Weed hangs from the jib.
+- It is slow and fights with its hook on a long rope, so the fight is about where to stand, not about timing.
+- Drop: it casts the hook high and a ring on the quay shows where it comes down. The hook bites into the stones and the crane has to haul it out. Hit the stuck hook and the rope jerks the whole crane towards buckling, or run in and hit the crane.
+- Sweep: it lays the hook out and slews it across its whole front. Roll through the hook or stand inside the rope's length.
+- Slam: whoever stands under the jib gets the counterweight from above.
+- Haul, from the second stage: it throws the hook straight out and winds in what it catches, with the counterweight already going up. A perfect block sends the hook back into its own house.
+- Carousel, in the third stage: the house turns twice right round with the rope paying out, and is spent afterwards.
+- Three stages, each ended by a bolt: the winch guard comes off and its back is soft from then on, then the cab's roof, and the last pull takes the hook off the rope.
+- The yard gate on the mole shuts while the fight lasts. 800 bolts.
+- Nine sounds of its own: horn, winch, slewing, rope paying out, the hook landing, the hook struck, rope creaking and snapping, bogie steps.
 
 **The Grand Marshal**
 - The four lights that count the Grand Marshal's beat are larger and stay lit for the first third of each beat.
