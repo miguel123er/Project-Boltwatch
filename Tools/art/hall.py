@@ -367,8 +367,9 @@ def overgrowth():
             if k in (0, 4) and abs(x) < 2.2: continue
             fern_at(out * (WALL - .34 - g.uniform(0, .2)) + tan * x + Ua * .22, g.uniform(.7, 1.25), g)
     for a, h, L in ((30, 8.9, 4.2), (62, 8.4, 3.6), (75, 8.7, 4.6), (118, 9.1, 3.4), (15, 9.3, 3.6), (200, 9.6, 3.2), (330, 9.4, 3.8)):
-        up_ = {30: 1.2, 62: 1.3, 75: 1.3, 118: 1.1, 15: 1.0}.get(a, 0); p = aim(a, 0) * 8.55 + Ua * (h + up_); L += up_ * .8      # up to where the vault is
-        for j in range(3): b = g.uniform(0, 180); card(f'ivy{j % 2}', p + np.array([g.normal(0, .4), g.normal(0, .4), g.uniform(-.3, .3)]), aim(b, 0), -Ua, 1.9, L * g.uniform(.7, 1.05))
+        up_ = {30: 1.2, 62: 1.3, 75: 1.3, 118: 1.1, 15: 1.0}.get(a, 0); L += up_ * .8; top = 9.62 if a in (30, 62) else max(h + up_, 10.0)      # the broken edge is lower at 30 and 62
+        p = aim(a, 0) * (np.interp(top, (9.0, 9.5, 10.0, 10.5), (9.9, 9.3, 8.6, 7.75)) - .10) + Ua * top      # right at the vault, so that it grows from stone
+        for j in range(3): b = g.uniform(0, 180); card(f'ivy{j % 2}', p + np.array([g.normal(0, .24), g.normal(0, .24), g.uniform(-.25, .1)]), aim(b, 0), -Ua, 1.9, L * g.uniform(.7, 1.05))
     for a, r in ((50, 10.1), (55, 10.7), (101, 10.2), (108, 10.9), (-60, 10.3), (-66, 10.9), (146, 10.4), (152, 11), (20, 11), (-20, 10.9), (172, 10.8), (196, 10.8), (238, 10.6), (262, 11.1)): fern_at(aim(a, 0) * r + Ua * (-.05), g.uniform(.9, 1.4), g)
 
 
