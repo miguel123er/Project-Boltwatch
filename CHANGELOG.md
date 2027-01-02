@@ -1,6 +1,6 @@
 # Changelog
 
-## Boltwatch 0.11, not out yet
+## Boltwatch 0.11 (January 2, 2027)
 
 **The Grand Marshal**
 - The boss of Centennial Square: the Grand Marshal conducts in front of the bandstand, a drummer at each side.

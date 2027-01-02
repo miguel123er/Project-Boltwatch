@@ -16,7 +16,7 @@ public partial class Bot
             for (float t = 0; t < 16; t += Time.deltaTime) { h.health = h.maxHealth; Scuff c = null; float b = 99; foreach (var r in g.robots) if (r is Scuff s && !s.Ending && Vector3.Distance(s.Pos, h.Pos) < b) { b = Vector3.Distance(s.Pos, h.Pos); c = s; } if (!c) break; var d = c.Pos - h.Pos; g.rig.yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; hit -= Time.deltaTime; bool go = t > 3 && b < 2.1f && hit < 0; if (go) hit = .75f; if (++n % 75 == 0 && k < 10) Shoot("scuffs_" + k++); yield return Press(x => { x.p.light = go; if (b > 3 && t > 3) x.p.move = Vector2.up; }); }
             int left = 0; foreach (var r in g.robots) if (r is Scuff s && !s.Ending) left++; log.AppendLine($"scuffs left {left}, hero hit {h.hitsTaken} times"); foreach (var x in Wait(1)) yield return x; Shoot("scuffs_after");
         }
-        foreach (var r in g.robots) if (r is Scuff || r is Polisher || r is Courier) r.gameObject.SetActive(false);
+        foreach (var r in g.robots) { if (r is Scuff || r is Polisher || r is Courier) r.gameObject.SetActive(false); if (r is Drummer && r.awake) r.gameObject.SetActive(false); }
         h.Rest(); Stand(m.Pos + new Vector3(1.5f, 0, -13), m.Pos); foreach (var x in Wait(3)) yield return x; Shoot("marshal_work"); var at = m.Pos + Vector3.up * 1.3f; From("marshal_front", at + new Vector3(1.2f, .3f, -4), at); From("marshal_side", at + new Vector3(4, .3f, -1), at); From("marshal_back", at + new Vector3(1.5f, .8f, 3.6f), at);
         int shot = 0; float every = 0, rest = 0; string was = ""; began = Time.time; h.hitsTaken = 0;
         for (float t = 0; t < 200 && !m.Gone; t += Time.deltaTime)

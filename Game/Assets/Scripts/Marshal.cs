@@ -124,7 +124,7 @@ public class Marshal : Small
         if (Loose || mind == Mind.Stagger) return;            // out of time: silence
         if (mind == Mind.Work) { Sound.At("drum", Pos + Vector3.up * 1.5f, one ? .55f : .28f, one ? .8f : 1.15f); return; }
         // The march (march.py): one short sound for each beat of two bars, so the tune stops, waits and loses a beat exactly as the Marshal does
-        Sound.Far("march" + stage + "_" + (b & 7), .8f, 1);
+        Sound.Beat("march" + stage + "_" + (b & 7), .7f);
     }
     void Rap(float vol) { var at = Along("weapon", -.5f); at.y = Pos.y + .05f; Sound.At("tamp", at, vol, 1.25f); FX.Puff(at, FX.Dust, 5, .8f); FX.Chips(at, 2); }
 
@@ -282,7 +282,7 @@ public class Marshal : Small
     }
     void Make()
     {
-        var hud = FindFirstObjectByType<Hud>(); bar = new GameObject("Marshal bar", typeof(RectTransform)); var c = bar.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 9; var s = bar.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 1;
+        var hud = FindFirstObjectByType<Hud>(); bar = new GameObject("Marshal bar", typeof(RectTransform)); bar.transform.SetParent(hud.transform, false); bar.transform.SetAsFirstSibling(); /* behind notes and cards, and gone with the rest when the game is paused */ var all = (RectTransform)bar.transform; all.anchorMin = Vector2.zero; all.anchorMax = Vector2.one; all.offsetMin = all.offsetMax = Vector2.zero;
         var row = new GameObject("row", typeof(RectTransform)); row.transform.SetParent(bar.transform, false); var rt = (RectTransform)row.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
         Image Box(Transform p, float x, float y, float w, float h, Color col, bool fill = false) { var g = new GameObject("box", typeof(RectTransform)); g.transform.SetParent(p, false); var r = (RectTransform)g.transform; r.anchorMin = r.anchorMax = new Vector2(.5f, 0); r.pivot = new Vector2(0, 0); r.anchoredPosition = new Vector2(x, y); r.sizeDelta = new Vector2(w, h); var im = g.AddComponent<Image>(); im.color = col; im.raycastTarget = false; if (fill) { im.sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), Vector2.one * .5f); im.type = Image.Type.Filled; im.fillMethod = Image.FillMethod.Horizontal; } return im; }
         Text Words(Transform p, string words, float y, int size) { var g = new GameObject("text", typeof(RectTransform)); g.transform.SetParent(p, false); var r = (RectTransform)g.transform; r.anchorMin = r.anchorMax = new Vector2(.5f, 0); r.pivot = new Vector2(.5f, .5f); r.anchoredPosition = new Vector2(0, y); r.sizeDelta = new Vector2(1400, size * 1.4f); var x = g.AddComponent<Text>(); x.font = hud ? hud.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); x.fontSize = size; x.alignment = TextAnchor.MiddleCenter; x.color = new Color(.90f, .87f, .78f); x.text = words; x.raycastTarget = false; g.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, .85f); return x; }

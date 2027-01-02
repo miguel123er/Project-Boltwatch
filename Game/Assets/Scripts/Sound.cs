@@ -13,7 +13,7 @@ public class Sound : MonoBehaviour
     {
         me = this; foreach (var c in Resources.LoadAll<AudioClip>("Audio")) clips[c.name] = c; AudioListener.volume = Mute ? 0 : Options.Master;
         pool = new AudioSource[28]; for (int i = 0; i < pool.Length; i++) { pool[i] = Source("voice", 1); pool[i].minDistance = 3; pool[i].maxDistance = 40; pool[i].dopplerLevel = 0; }
-        gameObject.AddComponent<Ambience>(); hum = Loop("static", 1, .30f); hum.transform.position = speaker; hum.minDistance = 2; hum.maxDistance = 22; dread = Loop("dread", 0, 0); gale = Loop("wind", 0, 0); far = Source("far", 0);
+        gameObject.AddComponent<Ambience>(); hum = Loop("static", 1, .30f); hum.transform.position = speaker; hum.minDistance = 2; hum.maxDistance = 22; dread = Loop("dread", 0, 0); gale = Loop("wind", 0, 0); far = Source("far", 0); band = Source("band", 0);
         ui = Source("menu", 0); ui.ignoreListenerPause = true; theme = Loop("jazz", 0, 0); radios.Clear(); if (theme.clip) { var old = theme.gameObject.AddComponent<AudioLowPassFilter>(); old.cutoffFrequency = 1900; }      // an old speaker somewhere in the city
         first = Loop("fight_a", 0, 0, false); second = Loop("fight_b", 0, 0, false); Mood("dread");
     }
@@ -41,6 +41,8 @@ public class Sound : MonoBehaviour
     AudioSource gale; float galeTo, galeNow; public static void Wind(float v) { if (me) me.galeTo = v; }
     /// From far away, heard the same everywhere.
     public static void Far(string n, float vol, float pitch) { if (!me || !me.clips.TryGetValue(n, out var c)) return; me.far.pitch = pitch; me.far.PlayOneShot(c, vol * Options.Effects); } AudioSource far;
+    /// Music that is played one beat at a time. It has its own source, so that thunder can't bend it.
+    public static void Beat(string n, float vol) { if (me && me.clips.TryGetValue(n, out var c)) me.band.PlayOneShot(c, vol * Options.Music); } AudioSource band;
     /// Holds the music back for a moment, for the bolt.
     public static void Duck(bool on) { if (me) me.duckTo = on ? .35f : 1; }
     void Update()
