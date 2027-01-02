@@ -719,7 +719,7 @@ def float_(at, yaw):
     G = turn(at, yaw); floatbed(G, yaw, 5.2, 2.5, .92, (-1.7, 1.7)); z = cake(turn(G(0, 0, .92), yaw), yaw, ((1.05, .62, 'paint_rose'), (.76, .52, 'paint_cream'), (.47, .42, 'paint_mint')), -.9)
     crest_on_post(G(-.9, .06, .92 + z + .02), yaw, 1.35, -5, ((.60, .085, .36),), 9, (.20, .36)); chair(G(1.3, .4, .93), yaw + 90); chair(G(1.5, -.5, .93), yaw + 80)
     p = G(.55, 1.02, 1.10); d = unit(G(-.9, .06, 3.15) - p); keep(_lathe('can', [(.02, -.11), (.09, -.10), (.11, -.04), (.11, .08), (.13, .10), (.12, .11), (.10, .085)], p, d, 'steel_rust', 16)); keep(_lathe('lens', [(.10, .080), (.06, .095), (.0, .10)], p, d, 'lamp_warm', 14))      # one footlight still burns
-    x_ = unit(np.cross(d, Ua)); [keep(_rod('yoke', p + x_ * k * .125, G(.55, 1.02, .95) + x_ * k * .09, .011, 'steel_rust', seg=6)) for k in (-1, 1)]; _part((.26, .14, .03), G(.55, 1.02, .94), 'steel_rust', yaw, bev=.006); lamp(p + d * .45, WARM, 1.5, 5)
+    x_ = unit(np.cross(d, Ua)); [keep(_rod('yoke', p + x_ * k * .125, G(.55, 1.02, .95) + x_ * k * .09, .011, 'steel_rust', seg=6)) for k in (-1, 1)]; _part((.26, .14, .03), G(.55, 1.02, .94), 'steel_rust', yaw, bev=.006); lamp(G(-.45, 1.25, 2.95), WARM, 2.0, 5)
 
 
 # ------------------------------------------------------------------ the gate to the harbor, and the street behind it
