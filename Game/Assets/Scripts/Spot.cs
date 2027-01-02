@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// Something the hero can use: a note, a bolted hatch, a city bolt, a radio, a punch clock or the brake of the parade float.
+/// Something the hero can use: a note, a bolted hatch, the bolt of a gate that opens from one side only (latch), a city bolt, a radio, a punch clock or the brake of the parade float.
 public class Spot : MonoBehaviour
 {
     public string kind, title; [TextArea] public string text; public GameObject thing; public float reach = 1.7f; [HideInInspector] public AudioSource voice; [HideInInspector] public bool done, read;
