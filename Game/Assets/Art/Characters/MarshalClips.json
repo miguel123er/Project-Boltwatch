@@ -1,0 +1,192 @@
+{
+ "clips": [
+  {
+   "name": "idle",
+   "length": 2.8,
+   "loop": true
+  },
+  {
+   "name": "work",
+   "length": 2.8,
+   "loop": true
+  },
+  {
+   "name": "walk",
+   "length": 1.4,
+   "loop": true,
+   "speed": 1.4880952380952384
+  },
+  {
+   "name": "walk_back",
+   "length": 1.4,
+   "loop": true,
+   "speed": 1.0714285714285714
+  },
+  {
+   "name": "walk_left",
+   "length": 1.4,
+   "loop": true,
+   "speed": 0.8571428571428572
+  },
+  {
+   "name": "walk_right",
+   "length": 1.4,
+   "loop": true,
+   "speed": 0.8571428571428572
+  },
+  {
+   "name": "notice",
+   "length": 2.0999999999999996,
+   "loop": false,
+   "impact": 1.4,
+   "free": 1.9
+  },
+  {
+   "name": "cut",
+   "length": 2.0999999999999996,
+   "loop": false,
+   "active": [
+    1.29,
+    1.45
+   ],
+   "impact": 1.4,
+   "move": [
+    1.12,
+    1.4,
+    0.9
+   ],
+   "free": 1.95
+  },
+  {
+   "name": "back",
+   "length": 1.4,
+   "loop": false,
+   "active": [
+    0.55,
+    0.74
+   ],
+   "impact": -1,
+   "move": [
+    0.4,
+    0.7,
+    0.6
+   ],
+   "free": 1.25
+  },
+  {
+   "name": "thrust",
+   "length": 2.0999999999999996,
+   "loop": false,
+   "active": [
+    1.3,
+    1.46
+   ],
+   "impact": -1,
+   "move": [
+    1.18,
+    1.4,
+    1.7
+   ],
+   "free": 1.9
+  },
+  {
+   "name": "stamp",
+   "length": 2.0999999999999996,
+   "loop": false,
+   "active": [
+    1.36,
+    1.46
+   ],
+   "impact": 1.4,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "free": 1.9
+  },
+  {
+   "name": "lunge",
+   "length": 2.0999999999999996,
+   "loop": false,
+   "active": [
+    1.28,
+    1.46
+   ],
+   "impact": -1,
+   "move": [
+    0.95,
+    1.4,
+    3.6
+   ],
+   "free": 1.95
+  },
+  {
+   "name": "finale",
+   "length": 4.199999999999999,
+   "loop": false,
+   "active": [
+    2.7,
+    2.86
+   ],
+   "impact": 2.8,
+   "heaves": [
+    0.7,
+    1.4,
+    2.0999999999999996
+   ],
+   "move": [
+    2.5,
+    2.8,
+    1.0
+   ],
+   "free": 4.05
+  },
+  {
+   "name": "flinch",
+   "length": 0.55,
+   "loop": false
+  },
+  {
+   "name": "stagger",
+   "length": 1.1,
+   "loop": false
+  },
+  {
+   "name": "kneel",
+   "length": 2.0,
+   "loop": true
+  },
+  {
+   "name": "unbolted",
+   "length": 2.1,
+   "loop": false,
+   "pop": 1.2
+  },
+  {
+   "name": "enrage",
+   "length": 2.6,
+   "loop": false,
+   "heaves": [
+    1.2,
+    1.65,
+    2.1
+   ],
+   "impact": 1.0
+  },
+  {
+   "name": "death",
+   "length": 3.6,
+   "loop": false,
+   "pop": 1.2,
+   "impact": 2.9
+  },
+  {
+   "name": "fall",
+   "length": 3.6,
+   "loop": false,
+   "pop": 1.2,
+   "impact": 2.9
+  }
+ ]
+}

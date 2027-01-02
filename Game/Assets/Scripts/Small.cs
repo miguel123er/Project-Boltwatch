@@ -9,6 +9,10 @@ public abstract class Small : Foe
     static readonly System.Collections.Generic.List<Small> turns = new System.Collections.Generic.List<Small>(); static float turnRest; static int rested; static int Slots { get { foreach (var f in All) if (f is Drummer d && d.Playing && Flat(d.Pos - d.hero.Pos).sqrMagnitude < 256) return 2; return 1; } }
     /// How far it may go from its post, for those who hold one. 0: anywhere.
     public float hold;
+    /// Told to stand by: it goes on with its work and takes no notice until it is hit or released. The Grand Marshal's band, and the square while the Marshal fights.
+    public bool waits;
+    /// Its conductor is down.
+    public void Quit() { if (!Ending) Fall("fall"); }
 
     public abstract string Called { get; }
     protected abstract (string bone, float a, float b, float r)[] Body { get; }
@@ -55,7 +59,7 @@ public abstract class Small : Foe
                 if (t >= cur.length) { t -= cur.length; prevT = t - .001f; }
                 // Its rounds: a slow loop over the same few stones
                 round += dt * .32f; var spot = post + new Vector3(Mathf.Sin(round) * 1.1f, 0, Mathf.Sin(round * 2) * .6f); var way = Flat(spot - Pos); if (way.magnitude > .05f) { Turn(way, 60 * dt); planar = Vector3.ClampMagnitude(way, 1) * .7f; }
-                if (!hero.Dead && level && !Haven && Sees(dist, ang)) Wake(); break;
+                if (!waits && !hero.Dead && level && !Haven && Sees(dist, ang)) Wake(); break;
             case Mind.Notice: Turn(to, 260 * dt); if (Crossed(.20f)) { Sound.At("horn", Pos, .35f, 2.1f); glowTo = 2.4f; } if (t >= cur.Free) Stalk(.2f + Random.value * .5f); break;
             case Mind.Stalk: planar = Lost(dist, level, dt, out bool back) ? Home(dt) : back ? Vector3.zero : Prowl(to, dist, ang, level, dt); break;
             case Mind.Attack: if (cur.Hot(t)) Breakable.Burst(Pos + transform.forward * .9f + Vector3.up * .7f, .75f, 2.8f); Fight(to, dist, dt); break;
@@ -85,7 +89,7 @@ public abstract class Small : Foe
     }
     public void Wake(bool call = true)
     {
-        if (mind != Mind.Work) return; awake = true; mind = Mind.Notice; Do("notice", .15f); Happened?.Invoke("seen"); if (call) Call();
+        if (mind != Mind.Work || waits) return; awake = true; mind = Mind.Notice; Do("notice", .15f); Happened?.Invoke("seen"); if (call) Call();
     }
     void Call() { foreach (var f in All) if (f is Small p && p != this && Vector3.Distance(p.Pos, Pos) < 4.5f) p.Wake(false); }
     protected void Stalk(float w) { Release(); mind = Mind.Stalk; glowTo = 1; wait = w; cur = null; rate = 1; circle = Random.value < .5f ? -1 : 1; anim.CrossFadeInFixedTime("Walk", .18f); }
@@ -128,7 +132,7 @@ public abstract class Small : Foe
 
     public override void Struck(float dmg, float str, Vector3 at, bool heavy, string what)
     {
-        bool sleeping = mind == Mind.Work; awake = true; if (sleeping) { dmg *= 1.5f; str *= 2; mind = Mind.Stalk; Happened?.Invoke("seen"); Call(); }
+        bool sleeping = mind == Mind.Work; awake = true; waits = false; if (sleeping) { dmg *= 1.5f; str *= 2; mind = Mind.Stalk; Happened?.Invoke("seen"); Call(); }
         if (Loose) dmg *= 1.5f; health -= dmg; strain += Loose ? 0 : str * Soft; strainRest = 2.5f; Blink(new Color(.18f, .19f, .18f)); push = Flat(Pos - hero.Pos).normalized * (heavy ? 4.5f : 2.2f);
         Sound.At(what == "plate" ? "hit_plate" : "hit", at, heavy ? .9f : .75f, Random.Range(1.15f, 1.3f)); if (heavy) Sound.At("hit_heavy", at, .7f, 1.2f); FX.Sparks(at, heavy ? 16 : 8); FX.Chips(at, heavy ? 5 : 2);
         if (health <= 0) { Fall("fall"); return; } if (Check() || Loose) return;
