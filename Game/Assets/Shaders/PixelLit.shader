@@ -34,7 +34,10 @@ Shader "Boltwatch/PixelLit"
         float Hash(float2 p) { float3 q = frac(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
         float Soft(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(Hash(i), Hash(i + float2(1, 0)), f.x), lerp(Hash(i + float2(0, 1)), Hash(i + 1), f.x), f.y); }
         half Break(float3 w) { float2 p = w.xz * .075 - _Wind.xy * (_Time.y * .055); return smoothstep(.36, .68, Soft(p) * .7 + Soft(p * 2.3 + 4) * .3); }
-        half4 _AmbSky, _AmbSide, _AmbGround; float4 _HeroAt; float4 _Under[8];
+        half4 _AmbSky, _AmbSide, _AmbGround, _OutSky, _OutSide, _OutGround; float4 _HazeIn, _HazeOut; float4 _HeroAt;
+        // Under the open sky or not: City Hall's front is the border. Each side keeps its own light and haze, whichever side the hero is on
+        half Open(float3 w) { return max(smoothstep(33.2, 33.9, w.z), max(step(24, abs(w.x)), smoothstep(14.5, 16, w.y))); }
+        float4 _Under[8];
         // Anything that gets between the camera and the hero thins out into pixels
         void SeeThrough(float3 w, float4 pos)
         {
@@ -77,7 +80,8 @@ Shader "Boltwatch/PixelLit"
                 half4 t = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _Color; clip(t.a - _Cutoff); SeeThrough(i.w, i.pos);
                 float3 n = normalize(i.n) * (front ? 1 : -1);
                 half ao = lerp(1, lerp(0.38, 1, i.col.r), _Baked);
-                half3 amb = n.y > 0 ? lerp(_AmbSide.rgb, _AmbSky.rgb, n.y) : lerp(_AmbSide.rgb, _AmbGround.rgb, -n.y);
+                half sky = Open(i.w); half3 flank = lerp(_AmbSide.rgb, _OutSide.rgb, sky);
+                half3 amb = n.y > 0 ? lerp(flank, lerp(_AmbSky.rgb, _OutSky.rgb, sky), n.y) : lerp(flank, lerp(_AmbGround.rgb, _OutGround.rgb, sky), -n.y);
                 half3 light = amb * ao; half shade = 1;
                 // Lamps cast no shadows, so a soft dark spot on the floor holds everyone to the ground
                 if (_HeroAt.w > 1.5 && n.y > .7) for (int s = 0; s < 8; s++) { float3 g = i.w - _Under[s].xyz; if (abs(g.y) < .3) { half k0 = 1 - saturate(length(g.xz) / max(_Under[s].w, .001)); shade *= 1 - .72 * k0 * k0 * (3 - 2 * k0); } }
@@ -91,7 +95,7 @@ Shader "Boltwatch/PixelLit"
                 // A thin edge of daylight, so fighters stand out from the dark hall
                 half rim = 1 - saturate(dot(n, normalize(GetCameraPositionWS() - i.w))); light *= shade; light += _Rim.rgb * (rim * rim * rim * saturate(n.y * .6 + .7));
                 half3 c = t.rgb * light + _Emission.rgb + _Flash.rgb;
-                return half4(MixFog(c, i.fog), 1);
+                float4 haze = lerp(_HazeIn, _HazeOut, sky); float f = i.fog * haze.a; return half4(lerp((half3)haze.rgb, c, (half)saturate(exp(-f * f))), 1);
             }
             ENDHLSL
         }
