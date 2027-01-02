@@ -1,8 +1,10 @@
-"""Checks every small thing that breaks: does it stand on something, and is it clear of everything solid? Run: python place.py lab|square"""
+"""Checks every small thing that breaks: does it stand on something, and is it clear of everything solid? Run: python place.py lab|square|heights"""
 import sys, numpy as np
 which = sys.argv[1]; sys.argv = sys.argv[:1]
 if which == 'lab':
     import lab as Q; from lab import *
+elif which == 'heights':
+    import heights as Q; from heights import *
 else:
     import square as Q; from square import *
 import props as PP

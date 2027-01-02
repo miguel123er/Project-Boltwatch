@@ -5,13 +5,14 @@ from embreex import rtcore_scene as rtcs
 from embreex.mesh_construction import TriangleMesh
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Game', 'Assets'); W = os.path.join(A, 'Art', 'World')
 CUT = ('ivy', 'fern', 'leaves', 'palm', 'bunting', 'banner', 'emblem'); D, DR, DW, C, CC, rooms = [], [], [], [], [], []; WALLS = ('limestone', 'flagstone', 'wall_core', 'plaster', 'setts', 'mural')      # these never fade in front of the lens
-for f in ('Lab', 'Square', 'Docks', 'Heights'): rooms += json.load(open(os.path.join(W, f + '.json')))['rooms']
+MAPS = [f for f in ('Hall', 'Lab', 'Square', 'Docks', 'Heights') if os.path.exists(os.path.join(W, f + '.fbx'))]
+for f in MAPS[1:]: rooms += json.load(open(os.path.join(W, f + '.json')))['rooms']
 rooms.append(dict(name='Hall', lo=[-13, -12.1, -1.5], hi=[13, 12.1, 20])); name = [r['name'] for r in rooms]; LO, HI = np.array([r['lo'] for r in rooms]), np.array([r['hi'] for r in rooms])
 src = open(os.path.join(A, 'Editor', 'Build.cs')).read(); OUT = ['Way', 'Terrace', 'Arcade', 'Tram', 'Square', 'Harbor', 'City', 'Quay', 'Steps', 'Shed', 'Pier', 'Ship', 'Office', 'Wharf', 'Mole', 'Yard', 'Sea', 'Climb', 'Lane', 'Ringers', 'Ledge', 'Close', 'Hill']; sees = {m[0]: re.findall(r'"(\w+)"', m[1]) + (OUT if 'open' in m[2] else []) for m in re.findall(r'\{ "(\w+)", new\[\] \{ ([^}]*) \}(\.Concat\(open\)\.ToArray\(\))? \}', src)}; AIRY = [n for n in OUT if n != 'Way']
 see = np.zeros((len(name),) * 2, bool)
 for i, a in enumerate(name):
     for j, b in enumerate(name): see[i, j] = a == b or b in sees.get(a, OUT) or a in ('Hall', 'Stairs') and b in OUT
-for f in ('Hall', 'Lab', 'Square', 'Docks', 'Heights'):
+for f in MAPS:
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=os.path.join(W, f + '.fbx'))
     for o in bpy.data.objects:
         if o.type != 'MESH' or o.name.startswith(('PROP_', 'Hatch', 'Gate', 'Entrance', 'Lid', 'HarborGate', 'QuayGate', 'COL_harborgate', 'COL_quaygate', 'Lift', 'COL_lift', 'CathedralStreet', 'COL_cathedralstreet')): continue
@@ -44,7 +45,7 @@ def free(q):
     for z in (.55, 1.0, 1.5):
         for a in ring: ok &= solid.cast(q + up * z, np.tile(a, (len(q), 1)), R - .05)[1] < 0
     return ok
-seeds = np.array([[0, 9.5, 1], [0, 52, 4.3], [0, -32, -4.4], [0, -50, -4.4], [-14, -54.5, -4.4], [-8, -54, -4.4], [8, -50.5, -4.4]]); z, ok = floor(seeds, .2); seeds[:, 2] = z; front = seeds[ok]; seen = {}; ground = []
+seeds = np.array([[0, 9.5, 1], [0, 52, 4.3], [0, -32, -4.4], [0, -50, -4.4], [-14, -54.5, -4.4], [-8, -54, -4.4], [8, -50.5, -4.4], [0, 86, 4.3]]); z, ok = floor(seeds, .2); seeds[:, 2] = z; front = seeds[ok]; seen = {}; ground = []
 key = lambda p: (round(p[0] / CELL), round(p[1] / CELL), round(p[2] / .9))
 front[:, :2] = np.round(front[:, :2] / CELL) * CELL
 while len(front):
