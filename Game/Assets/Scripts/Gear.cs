@@ -6,6 +6,7 @@ public static class Gear
     public const int Breaker = 0, Mason = 1, Drummer = 2, Courier = 3, Polisher = 4, Sets = 5, Places = 4, None = -1, Extra = 5;      // Extra: bolts for a pull when that robot has nothing new left
     public static readonly string[] Keys = { "breaker", "mason", "drummer", "courier", "polisher" }, Names = { "Breaker", "Mason", "Drummer", "Courier", "Polisher" }, PlaceKeys = { "head", "torso", "arms", "legs" }, PlaceNames = { "Head", "Chest and back", "Forearms", "Legs" };
     static readonly string[][] Titles = { new[] { "", "Breaker's frame", "Breaker's sleeves", "Breaker's shin pipes" }, new[] { "Mason's block helmet", "Mason's stone back", "Mason's hammer arm", "Mason's slab legs" }, new[] { "Drummer's parade helmet", "Drummer's barrel", "Drummer's arm rings", "Drummer's drum boots" }, new[] { "Courier's letter box", "Courier's launch frame", "Courier's pipe sleeves", "Courier's spring legs" }, new[] { "Polisher's globe", "Polisher's machine", "Polisher's coil arm", "Polisher's bellows legs" } };
+    public const float Drop = .15f, Dry = .05f;      // the chance of a piece when a bolt is pulled, and what every pull without one adds
     public const int Marshal = Sets;      // no armor, only a weapon
     public const int Weapon = Places;      // a fifth place for what lies on the ground: see Arms
     public const int Off = Places + 1;      // and a sixth for the left hand: see Offs
