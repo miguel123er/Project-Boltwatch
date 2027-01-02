@@ -37,6 +37,24 @@ def rammer(arm, P):
     return join(w, 'rammer')
 
 
+def mace(arm, P):
+    """The Grand Marshal's mace, cut down to a size a person can swing: an oak staff with a chain wound around it the way drum majors wear it, copper ferrules, the studded head and a steel spike at the heel."""
+    R, g, _ = P['weapon']; W, J, N = R[:, 1], R[:, 0], R[:, 2]; at = lambda x, y, t: g + J * x + N * y + W * t; w = []
+    w.append(rod('staff', at(0, 0, -.46), at(0, 0, .88), .0185, 'oak', .0165, seg=14)); w.append(rod('heel', at(0, 0, -.60), at(0, 0, -.455), .0055, 'armour_steel', .0235, seg=12))
+    for a, b in ((-.315, -.095), (-.060, .080)): w.append(hose([at(0, 0, a), at(0, 0, (a + b) / 2), at(0, 0, b)], .0255, 'armour_maroon', rib=.10, pitch=.014, seg=14))
+    for t in (-.455, -.335, -.078, .100, .600, .835): w.append(_ring(at(0, 0, t), W, .016, .031, .022, 'patina'))
+    w.append(coil(at(0, 0, .118), at(0, 0, .585), .0205, .0048, 5.5, 'armour_steel')); w.append(coil(at(0, 0, .585), at(0, 0, .118), .0205, .0048, 5.5, 'armour_steel'))
+    # The head: a copper bulb in ribs, studs around its widest part, a steel knop on top
+    w.append(_lathe('neck', [(.018, .846), (.034, .852), (.040, .866), (.030, .880), (.030, .890)], g, W, 'patina', 18))
+    w.append(_lathe('head', [(.030, .886), (.066, .902), (.092, .935), (.103, .975), (.101, 1.010), (.084, 1.050), (.052, 1.082), (.022, 1.092)], g, W, 'patina', 24))
+    w.append(_lathe('belt', [(.098, .958), (.110, .962), (.110, 1.004), (.098, 1.010)], g, W, 'steel_rust', 24)); w.append(_lathe('knop', [(.022, 1.086), (.036, 1.094), (.038, 1.108), (.026, 1.126), (.012, 1.146), (.001, 1.152)], g, W, 'armour_steel', 14))
+    for i in range(8):
+        a = 2 * math.pi * i / 8; d = J * cos(a) + N * sin(a); w.append(_lathe('stud', [(.021, -.008), (.021, .006), (.012, .020), (.001, .030)], g + W * .983 + d * .108, d, 'armour_steel', 10))
+        b = a + math.pi / 8; e = J * cos(b) + N * sin(b); w.append(pipe([g + W * .892 + e * .046, g + W * .930 + e * .090, g + W * .975 + e * .107, g + W * 1.030 + e * .096, g + W * 1.078 + e * .056], .0062, 'patina', 6, 12))
+    for x in w: rigid(x, arm, 'weapon')
+    return join(w, 'mace')
+
+
 def _ring(o, axis, r0, r1, tall, mat): return _lathe('ring', [(r0, -tall / 2), (r1 - .003, -tall / 2), (r1, -tall / 2 + .003), (r1, tall / 2 - .003), (r1 - .003, tall / 2), (r0, tall / 2)], o, axis, mat, 18)
 def _band(o, H, half, tall, thick, mat):
     """A square strap around the block, its corners bent rather than sharp."""
@@ -52,7 +70,7 @@ def _band(o, H, half, tall, thick, mat):
     return mesh_obj('strap', vs, fs, mat, smooth=False)
 
 
-ARMS = {'rammer': rammer}
+ARMS = {'rammer': rammer, 'mace': mace}
 
 
 def export_arms(path):
