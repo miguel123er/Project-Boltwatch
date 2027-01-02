@@ -23,5 +23,5 @@ Nothing has been taken from Delvebot or Delvebot Survival.
 | Tool | Code | Art | Writing | Audio |
 |---|---|---|---|---|
 | Claude (Anthropic), through Claude Code | Yes | Yes, models and textures made by code it writes | Yes | Yes, sounds made by code it writes |
-| Claude Fable 5.2 (Anthropic), through Claude Code | Yes, the Grand Marshal's fight | Yes, the Grand Marshal's model and movements, made by code it writes | No | Yes, the Grand Marshal's march, made by code it writes |
+| Claude Fable 5.2 (Anthropic), through Claude Code | Yes, the fights of the Grand Marshal and the Stevedore | Yes, the models and movements of the Grand Marshal and the Stevedore, made by code it writes | Yes, the Stevedore's two hints | Yes, the Grand Marshal's march and the Stevedore's sounds, made by code it writes |
 | Codex (OpenAI, GPT-6.3-Astra) | Yes, reviewing the code for bugs, and looking over test pictures for things that could not stand or work in reality | Yes, its image generation drew the concept art for the two heroes and for the five armor sets. The models were made by Claude after those drawings; no drawing is in the game | No | No |

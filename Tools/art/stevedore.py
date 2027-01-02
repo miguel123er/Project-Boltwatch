@@ -9,7 +9,7 @@ import motion
 
 D = dict(hip=1.02, pelvis=.22, spine=.26, chest=.80, neck=.08, head=.52, neckf=.34, shoulder=.74, hipw=.48, upper=1.08, fore=1.02, palm=.20, thigh=.54, shin=.46, ankle=.20, foot=.56, ball=.27, heel=.27, grip2=.4, weapon=.62)
 # jib up and ahead, the counterweight low behind: how a crane stands when it waits
-STANCE = dict(pp=1, cp=-2, hp=4, Lr=-.06, Rr=.06, Lf=.04, Rf=-.04, Ly=-10, Ry=10, ry=16, rp=40, rd=1.95, wy=0, wp=-90, ly=-150, lp=-28, ld=1.55, re=.5, le=-.2)
+STANCE = dict(pp=1, cp=-2, hp=4, Lr=-.06, Rr=.06, Lf=.04, Rf=-.04, Ly=-10, Ry=10, ry=24, rp=40, rd=2.14, wy=0, wp=-90, ly=-150, lp=-28, ld=1.55, re=.5, le=-.2)
 rig = Rig(D, STANCE)
 REST = dict({k: 0.0 for k in PARAMS}, ry=70, rp=8, rd=2.25, wy=0, wp=0, ly=-70, lp=8, ld=2.25)
 HOOK = .50                                                 # metres from where the rope holds the block to the middle of the hook
@@ -112,10 +112,10 @@ def model():
     # --- portal legs: box girders with a knee, and a two-wheeled rail bogie for a foot
     for s, k in (('L', -1), ('R', 1)):
         R, o, l = P[f'thigh.{s}']; A = R[:, 1]; put(lathe(f'hipdrum{s}', [(.12, -.15), (.16, -.13), (.16, .13), (.12, .15)], o, X, 'steel', 16), f'thigh.{s}')
-        put(box(f'th{s}', (.25, .23, l - .06), o + A * (l / 2 + .02), 'steel_rust', R=along(R), bev=.03, taper=.88), f'thigh.{s}')
-        for h in (.16, .40): put(box(f'thband{s}{h}', (.27, .25, .035), o + A * h, 'rust', R=along(R), bev=.008, seg=1), f'thigh.{s}')
+        put(box(f'th{s}', (.30, .27, l - .06), o + A * (l / 2 + .02), 'steel_rust', R=along(R), bev=.03, taper=.88), f'thigh.{s}')
+        for h in (.16, .40): put(box(f'thband{s}{h}', (.32, .29, .035), o + A * h, 'rust', R=along(R), bev=.008, seg=1), f'thigh.{s}')
         R, o, l = P[f'shin.{s}']; A = R[:, 1]; put(lathe(f'knee{s}', [(.10, -.15), (.14, -.13), (.14, .13), (.10, .15)], o, X, 'patina', 16), f'shin.{s}')
-        put(box(f'sh{s}', (.21, .20, l - .04), o + A * (l / 2 + .02), 'steel_rust', R=along(R), bev=.03, taper=1.15), f'shin.{s}')
+        put(box(f'sh{s}', (.25, .23, l - .04), o + A * (l / 2 + .02), 'steel_rust', R=along(R), bev=.03, taper=1.15), f'shin.{s}')
         put(rod(f'brace{s}', o + A * .08 + R[:, 0] * -.14, o + A * (l - .04) + R[:, 0] * -.12, .022, 'rust', seg=6), f'shin.{s}')
         o = P[f'foot.{s}'][1]; fo = o + F * .02 - U * .06
         put(box(f'bogie{s}', (.20, .74, .17), fo, 'steel_rust', bev=.035), f'foot.{s}'); put(box(f'saddle{s}', (.27, .26, .13), o + U * .03, 'rust', bev=.03), f'foot.{s}')
@@ -145,7 +145,7 @@ def model():
          box('becket', (.05, .05, .08), o + A * .01, 'steel', R=along(R), bev=.01), lathe('swivel', [(.05, .31), (.075, .32), (.075, .37), (.045, .39), (.045, .43)], o, A, 'steel', 12)]
     for s in (-1, 1):
         # each horn: down from the shank, out, and back up to a point
-        pts = [o + A * (.40 + .24 * (1 - cos(a_)) * .5 + .0) + T * s * (.19 * sin(a_)) + A * (.10 * sin(a_ * .5)) for a_ in np.linspace(0, math.pi * 1.25, 9)]
+        c = o + A * .46 + T * s * .135; pts = [c + (-T * s * cos(a_) + A * sin(a_)) * .135 for a_ in np.linspace(0, math.pi * 1.32, 9)]
         for i in range(8): r0 = .048 - .0035 * i; h.append(rod(f'horn{s}{i}', pts[i], pts[i + 1], r0, 'steel_rust' if i < 6 else 'steel', r0 - .0035, seg=8, cap=.6))
     for x in h: rigid(x, arm, 'weapon')
     hook = join(h, 'Hook')
@@ -160,7 +160,7 @@ def load(t):
     """Its old job: slew out over the water, lower, wait, hoist, slew back over the quay, lower. Nothing is on the hook."""
     a = sin(W * t); dip = max(0, sin(W * 2 * t)) ** 2
     return dict(s0, cy=52 * a, py=6 * a, hy=20 * a + 8 * sin(W * 3 * t), hp=10 + 8 * dip, cp=-4 + 2 * dip, rp=56 - 16 * dip, rd=2.0, ry=10, lp=-34 + 10 * dip, ld=1.6, pu=-.02 * dip)
-def sway(t, a, s): return dict(ry=16, rd=1.95, rp=38 + 3 * cos(2 * a), wp=-90, ly=-150, lp=-28 + 4 * cos(a), ld=1.55, cp=-1, hp=5, hy=4 * cos(a))
+def sway(t, a, s): return dict(ry=24, rd=2.14, rp=38 + 3 * cos(2 * a), wp=-90, ly=-150, lp=-28 + 4 * cos(a), ld=1.55, cp=-1, hp=5, hy=4 * cos(a))
 
 # the poses the moves are made of
 LUFF = dict(cp=-9, pp=-2, ry=6, rp=72, rd=2.05, hp=-14, pu=.03, lp=-38, ld=1.45)                     # jib right up, cab looks at the sky: something is about to come down

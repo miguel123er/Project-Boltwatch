@@ -1,0 +1,158 @@
+{
+ "clips": [
+  {
+   "name": "idle",
+   "length": 3.4,
+   "loop": true
+  },
+  {
+   "name": "work",
+   "length": 12.0,
+   "loop": true
+  },
+  {
+   "name": "walk",
+   "length": 1.7,
+   "loop": true,
+   "speed": 0.7904411764705882
+  },
+  {
+   "name": "walk_back",
+   "length": 1.7,
+   "loop": true,
+   "speed": 0.5698529411764706
+  },
+  {
+   "name": "walk_left",
+   "length": 1.7,
+   "loop": true,
+   "speed": 0.5147058823529412
+  },
+  {
+   "name": "walk_right",
+   "length": 1.7,
+   "loop": true,
+   "speed": 0.5147058823529412
+  },
+  {
+   "name": "notice",
+   "length": 2.6,
+   "loop": false,
+   "impact": 1.25,
+   "free": 2.2,
+   "reach": 0
+  },
+  {
+   "name": "drop",
+   "length": 4.4,
+   "loop": false,
+   "heaves": [
+    0.3
+   ],
+   "impact": 1.48,
+   "pop": 3.7,
+   "free": 4.2,
+   "reach": 0
+  },
+  {
+   "name": "sweep",
+   "length": 3.6,
+   "loop": false,
+   "active": [
+    1.42,
+    2.12
+   ],
+   "impact": -1,
+   "heaves": [
+    0.45
+   ],
+   "free": 3.3,
+   "reach": 0
+  },
+  {
+   "name": "haul",
+   "length": 3.4,
+   "loop": false,
+   "impact": 1.4,
+   "heaves": [
+    0.4
+   ],
+   "free": 3.2,
+   "reach": 0
+  },
+  {
+   "name": "slam",
+   "length": 2.8,
+   "loop": false,
+   "active": [
+    1.36,
+    1.47
+   ],
+   "impact": 1.45,
+   "free": 2.5,
+   "reach": 0
+  },
+  {
+   "name": "carousel",
+   "length": 5.2,
+   "loop": false,
+   "active": [
+    1.3,
+    3.5
+   ],
+   "impact": -1,
+   "heaves": [
+    0.5
+   ],
+   "free": 5.0,
+   "plain": 1
+  },
+  {
+   "name": "flinch",
+   "length": 0.7,
+   "loop": false,
+   "reach": 0
+  },
+  {
+   "name": "stagger",
+   "length": 1.3,
+   "loop": false,
+   "reach": 0
+  },
+  {
+   "name": "kneel",
+   "length": 2.4,
+   "loop": true
+  },
+  {
+   "name": "unbolted",
+   "length": 2.3,
+   "loop": false,
+   "pop": 1.24,
+   "reach": 0
+  },
+  {
+   "name": "enrage",
+   "length": 2.8,
+   "loop": false,
+   "impact": 1.25,
+   "reach": 0
+  },
+  {
+   "name": "death",
+   "length": 4.2,
+   "loop": false,
+   "pop": 1.24,
+   "impact": 3.3,
+   "reach": 0
+  },
+  {
+   "name": "fall",
+   "length": 4.2,
+   "loop": false,
+   "pop": 1.24,
+   "impact": 3.3,
+   "reach": 0
+  }
+ ]
+}

@@ -9,6 +9,18 @@
 - A heavy swing ends in the ground and shakes everyone close by.
 - Bolts are still pulled with the wrench.
 
+**The Stevedore (made, not yet in a build)**
+- The boss of Harbor Works: the top of a quay crane that climbed off its portal. A riveted machinery house on a toothed slewing ring, the driver's cab out in front with one working lamp, a lattice jib with the red lamp every crane carries, the counterweight on a balance arm, and portal legs that end in rail bogies. Weed hangs from the jib.
+- It is slow and fights with its hook on a long rope, so the fight is about where to stand, not about timing.
+- Drop: it casts the hook high and a ring on the quay shows where it comes down. The hook bites into the stones and the crane has to haul it out. Hit the stuck hook and the rope jerks the whole crane towards buckling, or run in and hit the crane.
+- Sweep: it lays the hook out and slews it across its whole front. Roll through the hook or stand inside the rope's length.
+- Slam: whoever stands under the jib gets the counterweight from above.
+- Haul, from the second stage: it throws the hook straight out and winds in what it catches, with the counterweight already going up. A perfect block sends the hook back into its own house.
+- Carousel, in the third stage: the house turns twice right round with the rope paying out, and is spent afterwards.
+- Three stages, each ended by a bolt: the winch guard comes off and its back is soft from then on, then the cab's roof, and the last pull takes the hook off the rope.
+- The yard gate on the mole shuts while the fight lasts. 800 bolts.
+- Nine sounds of its own: horn, winch, slewing, rope paying out, the hook landing, the hook struck, rope creaking and snapping, bogie steps.
+
 **The Grand Marshal**
 - The four lights that count the Grand Marshal's beat are larger and stay lit for the first third of each beat.
 
