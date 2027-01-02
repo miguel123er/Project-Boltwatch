@@ -214,7 +214,9 @@ def front(p, q, z0, floors, inside, mat='plaster_sand', bay=2.6, shop=(), h0=3.9
         street = c + Ua * z0
         if i in shop:            # a shop, its striped awning torn down or hanging by one arm
             grow.random(); shopfront(street, T_, N_, yaw, min(w * .80, 3.0), PAINT[int(kit.integers(3))]); hang_ = grow.uniform(8, 19) * grow.choice((-1, 1))
-            if grow.random() < .8 and i not in bare: part((w * .84, 1.25, .05), c + N_ * .86 + Ua * (z0 + 2.58), 'awning', yaw, pitch=-44, roll=hang_, bev=.015, density=32); sail(c + N_ * .86 + Ua * (z0 + 2.58), w * .84, 1.25, yaw, -44, hang_, c + N_ * .02 + Ua * z0)
+            up_ = grow.random() < .8
+            if i in bare: pass
+            elif up_: part((w * .84, 1.25, .05), c + N_ * .86 + Ua * (z0 + 2.58), 'awning', yaw, pitch=-44, roll=hang_, bev=.015, density=32); sail(c + N_ * .86 + Ua * (z0 + 2.58), w * .84, 1.25, yaw, -44, hang_, c + N_ * .02 + Ua * z0)
             else: (part((w * .70, .9, .05), c + N_ * .75 + Ua * (z0 + .225), 'awning', yaw + hang_, pitch=-28, bev=.015, density=32), col((w * .70, .9, .10), c + N_ * .75 + Ua * (z0 + .21), yaw + hang_, -28, name='COL_wood'))
         elif i in doors: store_door(street, T_, N_, yaw, paint=('paint_red', 'oak', 'paint_mint')[int(kit.integers(3))]) if h0 > 4 and w > 3 else panel_door(street, T_, N_, yaw, paint=('paint_mint', 'paint_red')[int(kit.integers(2))])
         elif h0 > 2: grow.random(); window(street + Ua * h0 * .50, T_, N_, yaw, w * .44, h0 * .42, kit.random())
@@ -505,7 +507,7 @@ def bench(at, yaw):
 CX0, CX1, CY0, CY1 = 18.0, 31.0, 69.5, 83.0
 def tramstop():
     c = (24.5, 76); ground(CX0, CX1, CY0, CY1, S, 'setts')
-    front((AX1, CY0), (CX1, CY0), S, 3, c, 'plaster_sea', 2.6, shop=(1,)); front((CX1, CY0), (CX1, CY1), S, 3, c, 'plaster_sand', 2.7, shop=(0,), doors=(3,)); front((CX0, CY1), (CX1, CY1), S, 4, c, 'plaster_rose', 2.6, shop=(3,), doors=(1,), bites=((9.8, 2.6, 6.5), (2.2, 1.6, 2.5)), bare=(3,))      # the awning beside the shelter lies on the ground, it would hang across the clock
+    front((AX1, CY0), (CX1, CY0), S, 3, c, 'plaster_sea', 2.6, shop=(1,)); front((CX1, CY0), (CX1, CY1), S, 3, c, 'plaster_sand', 2.7, shop=(0,), doors=(3,)); front((CX0, CY1), (CX1, CY1), S, 4, c, 'plaster_rose', 2.6, shop=(3,), doors=(1,), bites=((9.8, 2.6, 6.5), (2.2, 1.6, 2.5)), bare=(3,))      # the shop behind the shelter has lost its awning, it would stick through the roof and hang across the clock
     for y, t_ in ((74.08, 1), (75.52, -1)): _part((CX1 - CX0, .060, .08), G3((CX0 + CX1) / 2, y, -.018), 'steel_rust', bev=.008, density=32); _part((CX1 - CX0, .045, .06), G3((CX0 + CX1) / 2, y + t_ * .052, -.022), 'pupil', bev=0); _part((CX1 - CX0, .020, .08), G3((CX0 + CX1) / 2, y + t_ * .085, -.020), 'steel_rust', bev=.004, density=32)      # grooved rails let into the paving
     tram((24.6, 74.78, S))
     for a, b in (((CX0, CY0), (CX0, 78.2)), ((CX0, 81.0), (CX0, CY1))): [wall((a[0] + d, a[1]), (b[0] + d, b[1]), S, S + 3.4, i_, plinth=True, course=S + 3.3, thick=.24) for d, i_ in ((.25, c), (-.25, (0, 60)))]; stone((.9, b[1] - a[1], .24), (a[0], (a[1] + b[1]) / 2, S + 3.52), bev=.08, cut=2)
