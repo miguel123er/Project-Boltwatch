@@ -36,7 +36,7 @@ public class Hero : Actor
     public bool CanUnbolt => act != Act.Hurt && act != Act.Unbolt && act != Act.Dead && act != Act.Heal && act != Act.Charge && foe.Loose && Flat(foe.Pos - Pos).magnitude < foe.Grip + .95f && Vector3.Dot(foe.transform.forward, Flat(Pos - foe.Pos).normalized) > .25f;
     static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
 
-    Smear trail2; static readonly Color Steel = new Color(.85f, .93f, .90f, .50f), Answer = new Color(.62f, .98f, .90f, .62f);
+    Smear trail2; static readonly Color Steel = new Color(.85f, .93f, .90f, .42f), Answer = new Color(.62f, .98f, .90f, .62f);
     /// A short sound of effort with the big swings.
     void Heave(float loud) => Sound.At("grunt_" + Voice + effort++ % 3, Pos + Vector3.up * 1.3f, loud, .92f + .03f * (effort % 4));
     void Start()
@@ -142,7 +142,7 @@ public class Hero : Actor
             else if (!foe.Ending && along > 0 && from.magnitude < foe.Bulk) cc.Move(from.normalized * Mathf.Min(foe.Bulk - from.magnitude, 3.2f * dt));
         }
         if (foe.Arena > 0 && foe.awake && !foe.Ending && act != Act.Unbolt) { var o = Flat(Pos - foe.Middle); if (o.magnitude > foe.Arena) cc.Move(o.normalized * Mathf.Max(foe.Arena - o.magnitude, -6 * dt)); }      // the deep edge is out of bounds while it fights
-        trail.emitting = act == Act.Attack && cur.active.Length == 2 && t > cur.active[0] - .05f && t < cur.active[1] + .03f; trail2.emitting = trail.emitting && Arms.Now.both && Arms.Now.moves != "" && Kind != "bash"; if (Kind == "bash") trail.emitting = false; trail.tint = trail2.tint = Kind == "counter" ? Answer : Steel; trail.bold = trail2.bold = Kind == "heavy" ? 1.35f : Kind == "light3" || Kind == "counter" ? 1.15f : .9f;
+        trail.emitting = act == Act.Attack && cur.active.Length == 2 && t > cur.active[0] - .05f && t < cur.active[1] + .03f; trail2.emitting = trail.emitting && Arms.Now.both && Arms.Now.moves != "" && Kind != "bash"; if (Kind == "bash") trail.emitting = false; trail.tint = trail2.tint = Kind == "counter" ? Answer : Steel; trail.bold = trail2.bold = Kind == "heavy" ? 1.1f : Kind == "light3" || Kind == "counter" ? 1.15f : .9f;
     }
 
     void Queue(Want w) { want = w; wantT = w == Want.Use ? .6f : .28f; if (w == Want.Roll) rollWish = Wish(); }
@@ -349,6 +349,8 @@ public class Hero : Actor
     /// Should there ever be a hole in the floor: back to where the hero last stood, instead of falling for ever.
     Vector3 stood; bool has; void Net() { if (cc.isGrounded && act == Act.Move) { stood = Pos; has = true; } else if (has && Pos.y < stood.y - 18) { Place(stood + Vector3.up * .05f, transform.eulerAngles.y); rig.Snap(); Free(); } }
     /// Puts the hero down somewhere, standing still.
+    /// Something below the feet moves and takes the hero along.
+    public void Carry(Vector3 d) => cc.Move(d);
     public void Place(Vector3 at, float yaw) { cc.enabled = false; transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; vel = push = Vector3.zero; }
     /// Lying on the floor, then getting up.
     public void GetUp() { act = Act.Hurt; Do("knockdown", 0, .6f, .62f); }

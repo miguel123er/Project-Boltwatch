@@ -661,17 +661,18 @@ def portal(at, yaw, w, sign):
     """A tall gate between two pylons. yaw points into the square."""
     c = np.array([*at, S], float); o = aim(yaw, 0); t = aim(yaw + 90, 0)
     for s in (-1, 1): stone((1.5, 1.5, 7.2), c + t * s * (w / 2 + .5) + Ua * 3.6, 'limestone_wall', yaw, bev=.12, cut=3, taper=.9); stone((1.9, 1.9, .5), c + t * s * (w / 2 + .5) + Ua * .25, yaw=yaw, bev=.08); keep(lathe('urn', [(.5, 0), (.5, .12), (.2, .3), (.62, .8), (.66, 1.2), (.3, 1.3), (.1, 1.5)], c + t * s * (w / 2 + .5) + Ua * 7.2, Ua, 'patina', 20, 32)); col((1.9, 1.9, .5), c + t * s * (w / 2 + .5) + Ua * .25, yaw); col((1.5, 1.5, 8), c + t * s * (w / 2 + .5) + Ua * 4, yaw)
-    col((w, .4, 6), c + Ua * 3, yaw, name='COL_harborgate' if w < 9 else 'COL_box'); half_ = w / 2 - .22 if w < 9 else 1.9
+    if w > 9: [col((w / 2 - 1.9, .4, 6), c + t * s * (w / 4 + .95) + Ua * 3, yaw) for s in (-1, 1)]
+    col((w if w < 9 else 3.8, .4, 6), c + Ua * 3, yaw, name='COL_harborgate' if w < 9 else 'COL_cathedralstreet'); half_ = w / 2 - .22 if w < 9 else 1.9
     if w > 9:                    # wide ones: railings left and right, a gate between two posts in the middle
         for s in (-1, 1): a_, b_ = c + t * s * (w / 2 - .22), c + t * s * (half_ + .10); fence(a_[:2], b_[:2], S, 3.5, .20); _part((.18, .18, 3.9), b_ + Ua * 1.95, 'steel_rust', yaw, bev=.02); keep(ball('fin', b_ + Ua * 4.0, .14, 'patina', seg=12))
     for s in (-1, 1):
         n0 = len(H.parts); iron_leaf(c + t * s * half_, c + t * s * .03, 3.5)
-        if w < 9: L.loose('HarborGate_%d' % (s > 0), n0)      # these two open when the Grand Marshal is down (Gates.cs)
+        L.loose(('HarborGate_%d' if w < 9 else 'CathedralStreet_%d') % (s > 0), n0)      # the harbor's open when the Grand Marshal is down (Gates.cs), those of Cathedral Street after the Stevedore (StreetGate.cs)
     n0 = len(H.parts); _part((.20, .11, .28), c + Ua * 1.38, 'steel_rust', yaw, bev=.012); keep(_lathe('key', [(.03, 0), (.03, .006), (.008, .008)], c + o * .055 + Ua * 1.38, o, 'brass', 10)); lock_ = H.parts[n0:]; del H.parts[n0:]; stone((w + 1.2, .5, .5), c + Ua * 5.5, yaw=yaw, bev=.10, cut=3)
     if sign: signboard(sign, c + o * .32 + Ua * 5.5, yaw, 2.6, .46)
     n0 = len(H.parts); H.parts.extend(lock_)
     for i in range(3): keep(rod('chain', c + t * (.5 - i * .5) + o * .1 + Ua * (1.3 + .15 * (i % 2)), c + t * (-.0 - i * .5) + o * .1 + Ua * (1.3 + .15 * ((i + 1) % 2)), .035, 'steel_rust', seg=6))
-    if w < 9: L.loose('HarborGate_lock', n0)
+    L.loose('HarborGate_lock' if w < 9 else 'CathedralStreet_lock', n0)
 
 
 def bandstand(at):
@@ -822,27 +823,12 @@ def harbor():
 def skyline():
     g = np.random.default_rng(9)
     def tower(x, y, w, d, h, m, cap=True): stone((w, d, h), (x, y, S + h / 2 - 2), m, bev=.2); ok = g.random() < .35; (stone((w + .6, d + .6, .6), (x, y, S + h - 2), bev=.15) if ok else [stone((g.uniform(1.2, 3.2), g.uniform(1.5, d * .7), g.uniform(.8, 3.6)), (x + w * u, y + g.uniform(-.2, .2) * d, S + h - 1.9 + g.uniform(-.2, .7)), 'wall_core' if i % 2 else m, g.normal(0, 4), g.normal(0, 7), g.normal(0, 7), .1) for i, u in enumerate((-.40, -.22, .05, .30, .42))]); [part((.9, .2, 1.5) if y > 60 else (.2, .9, 1.5), (x - w / 2 + 1.4 + i * 2.4, y - d / 2, S + 5 + j * 3.2) if y > 60 else (x - math.copysign(w / 2, x), y - 4 + i * 2.4, S + 5 + j * 3.2), 'pupil', bev=.02, density=32) for i in range(int((w - 1) / 2.4)) for j in range(int((h - 8) / 3.2)) if g.random() < .8]
-    for x, y, w, d, h, m in ((-27, 43.6, 12, 14, 17, 'plaster_sand'), (-27, 75.0, 12, 16, 15, 'plaster_rose'), (-15, 93, 12, 9, 19, 'plaster_sea'), (14, 93, 13, 9, 17, 'plaster_sand'), (29, 55, 11, 26, 13, 'plaster_sand'), (37, 76, 10, 16, 15, 'plaster_rose'), (28, 92, 14, 9, 18, 'plaster_sea'), (-9, 106, 11, 8, 13, 'plaster_rose'), (12, 106, 11, 8, 12, 'plaster_sand'), (-34, 98, 14, 12, 24, 'limestone_wall'), (40, 106, 14, 12, 26, 'limestone_wall')): tower(x, y, w, d, h, m)
-    # the cathedral on its hill
-    for s in (-1, 1):
-        cx = s * 7 + 2; stone((5, 5, 25), (cx, 118, S + 10.5), 'limestone_wall', bev=.3, cut=2); keep(lathe('spire', [(2.7, -.2), (2.5, .3), (1.9, 3), (.1, 17)] if s > 0 else [(2.7, -.2), (2.5, .3), (1.9, 3), (1.55, 5.6), (.5, 5.2)], (cx, 118, S + 32), Ua, 'limestone_plain', 8, 32))
-        [part((1.1, .3, 6.4), (cx + k * 1.2, 115.4, S + 15.4), 'pupil', bev=.05, density=32) for k in (-1, 1)]; [_part((5.5, 5.5, .5), (cx, 118, S + z), 'limestone_plain', bev=.08, density=32) for z in (10.2, 22.9)]; _part((5.7, 5.7, .9), (cx, 118, S + 31.75), 'limestone_plain', bev=.12, density=32)
-        for a in (-1, 1):
-            for b in (-1, 1): _part((1.2, 1.2, 9.2), (cx + a * 1.9, 118 + b * 1.9, S + 27.2), 'limestone_wall', bev=.06, density=32); _part((1.0, 1.0, 21), (cx + a * 2.55, 118 + b * 2.55, S + 8.5), 'limestone_wall', bev=.1, density=32); keep(_lathe('pinnacle', [(.42, -.1), (.42, 1.1), (.55, 1.2), (.05, 3.9 if (a, b, s) != (-1, -1, -1) else 1.3)], (cx + a * 2.3, 118 + b * 2.3, S + 32.2), Ua, 'limestone_plain', 6, 32))
-        # the belfry: two pointed openings on each side, the sky shows through them
-        for yaw in (0, 90, 180, 270):
-            o_ = aim(yaw, 0); c_ = np.array([cx, 118, S + 23.1]) + o_ * 1.95; _part((.42, .7, 8.6), c_ + Ua * 4.2, 'limestone_plain', yaw, bev=.05, density=32)
-            for k in (-1, 1):
-                for m in (-1, 1):
-                    h_ = .56; arc = [(m * (h_ - 2 * h_ * (1 - cos(t))), 5.4 + 2 * h_ * sin(t) * 1.25) for t in np.linspace(0, math.pi / 3, 6)]; keep(place(H.slab([(m * (h_ + .02), 5.4), (m * (h_ + .02), 8.6), (0, 8.6), *arc[::-1][:-1]], -.28, .28, 'limestone_wall', 0, 32), c_ + aim(yaw + 90, 0) * k * .77, yaw))
-    # the nave between them: a steep gable with a round window, its roof behind
-    stone((10, 6, 26), (2, 119, S + 11), 'limestone_wall', bev=.3, cut=2); keep(lathe('rose', [(1.9, 0), (2.5, 0), (2.5, .5), (2.1, .7)], (2, 116.02, S + 19), -Fa, 'limestone_trim', 28, 32)); keep(lathe('rose', [(.1, 0), (2.1, 0), (2.1, .3), (.1, .31)], (2, 116.02, S + 19), -Fa, 'pupil', 28, 32))
-    keep(place(H.slab([(-4.9, -.2), (4.9, -.2), (0, 9.4)], -.6, .6, 'limestone_wall', .05, 32), (2, 116.9, S + 24), 0)); keep(place(H.slab([(-4.7, -.2), (4.7, -.2), (0, 8.7)], -6, 6, 'patina', .05, 32), (2, 123.2, S + 24), 0)); keep(_lathe('rose', [(.7, 0), (1.05, 0), (1.05, .3), (.8, .4)], (2, 116.32, S + 27.2), -Fa, 'limestone_trim', 20, 32)); keep(_lathe('rose', [(.05, 0), (.8, 0), (.8, .15), (.05, .16)], (2, 116.32, S + 27.2), -Fa, 'pupil', 20, 32))
-    for s in (-1, 1): a_, b_ = np.array([2 + s * 5.0, 116.9, S + 23.7]), np.array([2, 116.9, S + 33.5]); keep(_rod('coping', a_, b_, .24, 'limestone_plain', seg=6, density=32))
-    keep(_lathe('finial', [(.34, -.3), (.30, .3), (.12, .5), (.10, 1.5), (.30, 1.8), (.05, 2.5)], (2, 116.9, S + 33.4), Ua, 'limestone_plain', 8, 32))
+    for x, y, w, d, h, m in ((-27, 43.6, 12, 14, 17, 'plaster_sand'), (-27, 75.0, 12, 16, 15, 'plaster_rose'), (-15, 93, 12, 9, 19, 'plaster_sea'), (14, 93, 13, 9, 17, 'plaster_sand'), (29, 55, 11, 26, 13, 'plaster_sand'), (37, 76, 10, 16, 15, 'plaster_rose'), (28, 92, 14, 9, 18, 'plaster_sea'), (-9, 106, 11, 8, 13, 'plaster_rose'), (12, 106, 11, 8, 12, 'plaster_sand'), (-34, 98, 14, 12, 24, 'limestone_wall'), (40, 106, 14, 12, 26, 'limestone_wall')):      # north of the gate stands Cathedral Heights now (heights.py), the dice still fall for it
+        k = len(H.parts); tower(x, y, w, d, h, m)
+        if y > 90: del H.parts[k:]
     # ground between the houses, so nothing looks down into nothing
     for b in ((HX - .2, -18.3, 20, 125), (18.3, 60, 83.3, 125), (31.3, 60, 20, 83.5), (-18.3, 18.3, 82.9, 125)): ground(*b, S - .05, 'setts')
-    finish('City', (-60, 84, 0), (60, 130, 60))
+    finish('City', (-60, 420, 0), (60, 430, 60))      # its box is far off, so that nobody ever stands in it
 
 
 def lid():

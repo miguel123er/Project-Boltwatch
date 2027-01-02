@@ -1,6 +1,10 @@
 # Changelog
 
-## Boltwatch 0.13, not out yet
+## Boltwatch 0.12, not out yet
+
+**Harbor Works**
+- New area behind the western gate of the square, which opens when the Grand Marshal is down: the quay, a dark transit shed, a pier, a ship that has been about to leave for twenty-four years, the harbor office and a mole out to the crane yard. Dull orange light in sea mist, a crane that still turns, its own sounds.
+- A punch clock in the harbor office, and a gate on the quay that opens from one side only and then stays open, as the short way back.
 
 **The Stevedore**
 - The boss of Harbor Works: the top of a quay crane that climbed off its portal. A riveted machinery house on a toothed slewing ring, the driver's cab out in front with one working lamp, a lattice jib with the red lamp every crane carries, the counterweight on a balance arm, and portal legs that end in rail bogies. Weed hangs from the jib.
@@ -14,7 +18,14 @@
 - The yard gate on the mole shuts while the fight lasts. 800 bolts.
 - Nine sounds of its own: horn, winch, slewing, rope paying out, the hook landing, the hook struck, rope creaking and snapping, bogie steps.
 
-## Boltwatch 0.12, not out yet
+**Cathedral Heights**
+- New area behind the northern gate of Centennial Square, where the cathedral stands that can be seen from everywhere. A stepped street leads up to the foot of its hill, a narrow lane under two stone arches on to a ledge high over the harbor, and through the ringers' house to the cathedral's yard. The whole square lies below it.
+- The gate opens once the boss of Harbor Works is down.
+- An iron lift stands between the yard and the street gate. It waits upstairs. Whoever has come up on foot and rides it down once can call it from both ends from then on.
+- A new punch clock on the upper ledge. From there to the cathedral's doors nobody has to fight. The doors are still shut.
+- Two hidden city bolts and four notes.
+- Each part of the way up has its own light and sound: the higher, the more wind, and the big bell is close now.
+- The game remembers any number of punch clocks, and Continue names the last one.
 
 **Boss weapons**
 - The Mason leaves its rammer behind: a block of city limestone on a broken shaft. A tap takes it along, holding the button takes it in hand. In an older game it lies where the Mason fell.
