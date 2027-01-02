@@ -11,6 +11,7 @@ public class Mason : Foe
     Mind mind; float wait, kneelT, strainRest, circle, chargeT, hugT, stepT, chargeHit; bool struck, finalPull, fromHalf, sawTonic; int chain; float hold, awayT, tonicT, lean, leanV, sparkT; Vector3 leanDir; Stack jam; Vector3 lastTip, lastGrip; Vector2 loco;
     Material eyes, core; float glow = 1, glowTo = 1; Smear trail; System.Random dice = new System.Random();
 
+    protected override float Gives => .8f;
     public override bool Loose => mind == Mind.Kneel || mind == Mind.Stagger && t > .75f;
     public override bool Gone => mind == Mind.Dead;
     public override bool Ending => mind == Mind.Dying || mind == Mind.Dead;
@@ -199,7 +200,7 @@ public class Mason : Foe
         float was = hero.health; var r = hero.TakeHit(dmg * (phase == 2 ? 1.12f : 1), from, weight, blockable, knock); Stats.Outcome(r, was - hero.health); if (r == Hero.Result.Missed || r == Hero.Result.Dodged) return; struck = true;
         int i = System.Array.IndexOf(Names, cur.name); if (r == Hero.Result.Hit && i >= 0) landed[i]++;
         freeze = .06f;
-        if (r == Hero.Result.Parried) { strain += 30; strainRest = 4; freeze = .14f; CheckStrain(); if (mind == Mind.Attack && cur.name != "slam") { mind = Mind.Attack; Do("flinch", .05f, .7f); struck = true; } }
+        if (r == Hero.Result.Parried) { Tire(30); strainRest = 4; freeze = .14f; CheckStrain(); if (mind == Mind.Attack && cur.name != "slam") { mind = Mind.Attack; Do("flinch", .05f, .7f); struck = true; } }
     }
     public static readonly string[] Names = { "slam", "sweep", "backhand", "jab", "stomp", "charge" };
 
@@ -231,13 +232,13 @@ public class Mason : Foe
     {
         Wake(); bool core = phase == 2 && Vector3.Dot(transform.forward, Flat(hero.Pos - Pos).normalized) > .5f; if (core) dmg *= 1.3f; if (Loose) dmg *= 1.4f;
         bool opening = Recovering; if (opening) str *= 1.35f;
-        health = Mathf.Max(phase == 1 ? maxHealth * .34f : 1, health - dmg); strain += Loose ? 0 : str; strainRest = 3.5f; Blink(new Color(.16f, .17f, .16f)); leanDir = Flat(Pos - hero.Pos).normalized; leanV += heavy ? 95 : 48;
+        health = Mathf.Max(phase == 1 ? maxHealth * .34f : 1, health - dmg); if (!Loose) Tire(str); strainRest = 3.5f; Blink(new Color(.16f, .17f, .16f)); leanDir = Flat(Pos - hero.Pos).normalized; leanV += heavy ? 95 : 48;
         Sound.At(what == "plate" ? "hit_plate" : what == "core" ? "hit_core" : "hit", at, heavy ? .9f : .8f, Random.Range(.94f, 1.06f)); if (heavy) Sound.At("hit_heavy", at, .9f); FX.Sparks(at, heavy ? 18 : 9); if (what == "core") FX.Arc(at, heavy ? 22 : 12); FX.Chips(at, heavy ? 6 : 3); CheckStrain();
     }
 
     public override void Shocked(float dmg, float str)
     {
-        if (Ending || Loose) return; Wake(); health = Mathf.Max(phase == 1 ? maxHealth * .34f : 1, health - dmg); strain += str; strainRest = 3.5f; Blink(new Color(.10f, .20f, .18f)); FX.Arc(Bone("chest").position, 20); CheckStrain();
+        if (Ending || Loose) return; Wake(); health = Mathf.Max(phase == 1 ? maxHealth * .34f : 1, health - dmg); Tire(str); strainRest = 3.5f; Blink(new Color(.10f, .20f, .18f)); FX.Arc(Bone("chest").position, 20); CheckStrain();
     }
 
     void CheckStrain()

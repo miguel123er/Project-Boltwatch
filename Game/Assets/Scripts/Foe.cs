@@ -10,6 +10,10 @@ public abstract class Foe : Actor
     [HideInInspector] public Hero hero; [HideInInspector] public Rig rig; [HideInInspector] public bool awake;
     public System.Action<string> Happened;
 
+    /// How much of every blow, jolt and perfect block adds to the strain. Bosses stand firmer; what the arena does to them (a pillar, their own hook) counts in full.
+    protected virtual float Gives => 1;
+    protected void Tire(float much) => strain += much * Gives;
+
     /// It has buckled and its bolt can be pulled.
     public abstract bool Loose { get; }
     public abstract bool Ending { get; }

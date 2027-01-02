@@ -19,6 +19,7 @@ public class Marshal : Small
     public override string Called => "marshal";
     float Len => Beat[stage - 1]; float Rate => B0 / Len; float Mult => stage == 1 ? 1 : stage == 2 ? 1.1f : 1.2f; float Least => Mathf.Max(1, maxHealth * Floor[stage - 1]);
     float Roll() => (float)dice.NextDouble(); public void Seed(int s) => dice = new System.Random(s);
+    protected override float Gives => .65f;
     public override bool Loose => mind == Mind.Kneel || mind == Mind.Stagger && t > .75f;
     public override bool Recovering => mind == Mind.Attack && cur != null && cur.active.Length == 2 && t > cur.active[1] + .05f;
     public override bool Unblockable => mind == Mind.Attack && cur != null && cur.name == "stamp";
@@ -195,7 +196,7 @@ public class Marshal : Small
         struck = true; freeze = .06f; if (hero.Dead) { Felled(); return; }
         if (r != Hero.Result.Parried) return; freeze = .14f; strainRest = 4;
         // A perfect block on the finale throws it out of time at once. On anything else it only shakes it
-        if (what == "finale") { Happened?.Invoke("out of time"); Buckle(); } else { strain += 26; Check2(); }
+        if (what == "finale") { Happened?.Invoke("out of time"); Buckle(); } else { Tire(26); Check2(); }
     }
 
     void LateUpdate()
@@ -224,13 +225,13 @@ public class Marshal : Small
         if (Ending) return; if (mind == Mind.Work) Rouse(); if (what == "core") dmg *= 1.25f; if (Loose) dmg *= 1.4f;
         // Spent after the finale: this is where a roll through it pays
         if (spent || Recovering) str *= spent ? hero.CounterReady ? 3.2f : 2.3f : 1.35f;
-        health = Mathf.Max(Least, health - dmg); strain += Loose ? 0 : str; strainRest = 3.5f; Blink(new Color(.16f, .17f, .16f)); leanDir = Flat(Pos - hero.Pos).normalized; leanV += heavy ? 110 : 56;
+        health = Mathf.Max(Least, health - dmg); if (!Loose) Tire(str); strainRest = 3.5f; Blink(new Color(.16f, .17f, .16f)); leanDir = Flat(Pos - hero.Pos).normalized; leanV += heavy ? 110 : 56;
         Sound.At(what == "plate" ? "hit_plate" : what == "core" ? "hit_core" : "hit", at, heavy ? .9f : .8f, Random.Range(.98f, 1.1f)); if (heavy) Sound.At("hit_heavy", at, .9f); FX.Sparks(at, heavy ? 18 : 9); if (what == "core") FX.Arc(at, heavy ? 22 : 12); FX.Chips(at, heavy ? 6 : 3); Check2();
     }
 
     public override void Shocked(float dmg, float str)
     {
-        if (Ending || Loose) return; if (mind == Mind.Work) Rouse(); health = Mathf.Max(Least, health - dmg); strain += str; strainRest = 3.5f; Blink(new Color(.10f, .20f, .18f)); FX.Arc(Bone("chest").position, 20); Check2();
+        if (Ending || Loose) return; if (mind == Mind.Work) Rouse(); health = Mathf.Max(Least, health - dmg); Tire(str); strainRest = 3.5f; Blink(new Color(.10f, .20f, .18f)); FX.Arc(Bone("chest").position, 20); Check2();
     }
 
     void Check2()

@@ -33,6 +33,7 @@ public class Bellringer : Small
     float Roll() => (float)dice.NextDouble(); public void Seed(int s) => dice = new System.Random(s);
     string TollName => stage >= 2 ? "toll2" : "toll";
     Vector3 Ball => Along("weapon", .95f);
+    protected override float Gives => .6f;
     public override bool Loose => mind == Mind.Kneel || mind == Mind.Stagger && t > .85f;
     public override bool Recovering => mind == Mind.Attack && cur != null && (spent || cur.name == "listen" || cur.active.Length == 2 && t > cur.active[1] + .05f || cur.hits.Length > 0 && t > cur.hits[cur.hits.Length - 1] + .2f);
     public override bool Unblockable => mind == Mind.Attack && cur != null && cur.name == "peal";
@@ -178,7 +179,7 @@ public class Bellringer : Small
     {
         if (Ending) return; var r = hero.TakeHit(8 * Mult, from, 16, true, false); if (r == Hero.Result.Missed) return; Happened?.Invoke(r.ToString().ToLowerInvariant() + " ring");
         if (r == Hero.Result.Dodged) { Lose(); return; }
-        if (r == Hero.Result.Parried) { Lose(); Sound.At("bell_choke", Pos + Vector3.up * 2.2f, 1); Blink(new Color(.10f, .20f, .14f)); leanDir = -transform.forward; leanV += 110; if (!Loose) { strain += 30; strainRest = 4; Check2(); } return; }
+        if (r == Hero.Result.Parried) { Lose(); Sound.At("bell_choke", Pos + Vector3.up * 2.2f, 1); Blink(new Color(.10f, .20f, .14f)); leanDir = -transform.forward; leanV += 110; if (!Loose) { Tire(30); strainRest = 4; Check2(); } return; }
         if (hero.Dead) { Felled(); return; } if (!heard) Hear("ring"); else mark = hero.Pos;
     }
 
@@ -300,7 +301,7 @@ public class Bellringer : Small
         var r = hero.TakeHit(dmg * Mult, from, weight, blockable, knock); if (r == Hero.Result.Missed) return r; Happened?.Invoke(r.ToString().ToLowerInvariant() + " " + what); if (r == Hero.Result.Dodged) return r;
         struck = true; freeze = .06f; if (hero.Dead) { Felled(); return r; }
         // whatever it touches, it has
-        if (!heard) Hear("blow"); if (r == Hero.Result.Parried) { freeze = .14f; strainRest = 4; strain += 26; Check2(); } return r;
+        if (!heard) Hear("blow"); if (r == Hero.Result.Parried) { freeze = .14f; strainRest = 4; Tire(26); Check2(); } return r;
     }
 
     void LateUpdate()
@@ -327,14 +328,14 @@ public class Bellringer : Small
         if (what == "bell" && stage >= 2) { dmg *= 1.3f; str *= 1.2f; } if (Loose) dmg *= 1.4f;
         // it struck at nothing, or the bell has just been right over: this is where running in pays
         if (spent) str *= hero.CounterReady ? 3.0f : 2.3f; else if (Recovering) str *= 1.35f;
-        health = Mathf.Max(Least, health - dmg); strain += Loose ? 0 : str; strainRest = 3.5f; Blink(new Color(.16f, .17f, .16f)); leanDir = Flat(Pos - hero.Pos).normalized; leanV += heavy ? 90 : 45;
+        health = Mathf.Max(Least, health - dmg); if (!Loose) Tire(str); strainRest = 3.5f; Blink(new Color(.16f, .17f, .16f)); leanDir = Flat(Pos - hero.Pos).normalized; leanV += heavy ? 90 : 45;
         Sound.At(what == "bell" ? "bell_hit" : what == "plate" ? "hit_plate" : "hit", at, heavy ? .9f : .8f, Random.Range(.92f, 1.04f)); if (heavy) Sound.At("hit_heavy", at, .9f, .9f); FX.Sparks(at, heavy ? 18 : 9); FX.Chips(at, heavy ? 6 : 3);
         if (Check2()) return; if (awake && !heard && !Loose && mind != Mind.Stagger && mind != Mind.Back && mind != Mind.Notice) Hear("hit");
     }
 
     public override void Shocked(float dmg, float str)
     {
-        if (Ending || Loose) return; if (mind == Mind.Work) Rouse(); health = Mathf.Max(Least, health - dmg); strain += str; strainRest = 3.5f; Blink(new Color(.10f, .20f, .18f)); FX.Arc(Bone("chest").position, 20); if (!Check2() && awake && !heard) Hear("jolt");
+        if (Ending || Loose) return; if (mind == Mind.Work) Rouse(); health = Mathf.Max(Least, health - dmg); Tire(str); strainRest = 3.5f; Blink(new Color(.10f, .20f, .18f)); FX.Arc(Bone("chest").position, 20); if (!Check2() && awake && !heard) Hear("jolt");
     }
 
     bool Check2()

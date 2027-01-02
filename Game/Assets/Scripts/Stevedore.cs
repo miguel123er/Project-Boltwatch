@@ -29,6 +29,7 @@ public class Stevedore : Small
     float Rate => Pace[stage - 1]; float Mult => stage == 1 ? 1 : stage == 2 ? 1.1f : 1.2f; float Least => Mathf.Max(1, maxHealth * Floor[stage - 1]); float Far => stage == 1 ? 5.2f : stage == 2 ? 5.8f : 6.2f;
     float Roll() => (float)dice.NextDouble(); public void Seed(int s) => dice = new System.Random(s);
     Vector3 Tip => Along("hand.R", Head);
+    protected override float Gives => .6f;
     public override bool Loose => mind == Mind.Kneel || mind == Mind.Stagger && t > .85f;
     public override bool Recovering => mind == Mind.Attack && cur != null && (rope == Rope.Stuck || rope == Rope.Lie || spent || cur.active.Length == 2 && t > cur.active[1] + .05f);
     public override bool Unblockable => mind == Mind.Attack && cur != null && (cur.name == "slam" || cur.name == "drop");
@@ -247,7 +248,7 @@ public class Stevedore : Small
     {
         var r = hero.TakeHit(dmg * Mult, from, weight, blockable, knock); if (r == Hero.Result.Missed) return r; Happened?.Invoke(r.ToString().ToLowerInvariant() + " " + what); if (r == Hero.Result.Dodged) return r;
         struck = true; freeze = .06f; if (hero.Dead) { Felled(); return r; }
-        if (r == Hero.Result.Parried) { freeze = .14f; strainRest = 4; if (what != "haul") { strain += 26; Check2(); } } return r;
+        if (r == Hero.Result.Parried) { freeze = .14f; strainRest = 4; if (what != "haul") { Tire(26); Check2(); } } return r;
     }
 
     /// The hook and its rope. The hook hangs and swings under the jib head, is cast, bites, is dragged and thrown; the pictures of the jib come from the movements, the hook from here.
@@ -319,19 +320,19 @@ public class Stevedore : Small
         if (Ending) return; if (mind == Mind.Work) Rouse();
         if (what == "hook")
         {
-            strain += Loose ? 0 : heavy ? 38 : 25; strainRest = 4; Blink(new Color(.12f, .13f, .12f)); leanDir = Flat(hookAt - Pos).normalized; leanV += heavy ? 150 : 95; rig.Shake(.2f);
+            if (!Loose) Tire(heavy ? 38 : 25); strainRest = 4; Blink(new Color(.12f, .13f, .12f)); leanDir = Flat(hookAt - Pos).normalized; leanV += heavy ? 150 : 95; rig.Shake(.2f);
             Sound.At("hook_ring", at, 1, Random.Range(.95f, 1.06f)); Sound.At("rope_creak", (Tip + hookAt) / 2, .8f, 1.3f); FX.Sparks(at, heavy ? 18 : 10); FX.Chips(at, 4); Happened?.Invoke("hook struck"); Check2(); return;
         }
         if (what == "core") dmg *= 1.3f; if (Loose) dmg *= 1.4f;
         // spent after the carousel, or busy with a hook that won't come: this is where running in pays
         if (spent) str *= hero.CounterReady ? 3.0f : 2.3f; else if (Recovering) str *= 1.35f;
-        health = Mathf.Max(Least, health - dmg); strain += Loose ? 0 : str; strainRest = 3.5f; Blink(new Color(.16f, .17f, .16f)); leanDir = Flat(Pos - hero.Pos).normalized; leanV += heavy ? 90 : 45;
+        health = Mathf.Max(Least, health - dmg); if (!Loose) Tire(str); strainRest = 3.5f; Blink(new Color(.16f, .17f, .16f)); leanDir = Flat(Pos - hero.Pos).normalized; leanV += heavy ? 90 : 45;
         Sound.At(what == "plate" ? "hit_plate" : what == "core" ? "hit_core" : "hit", at, heavy ? .9f : .8f, Random.Range(.84f, .96f)); if (heavy) Sound.At("hit_heavy", at, .9f, .9f); FX.Sparks(at, heavy ? 18 : 9); if (what == "core") FX.Arc(at, heavy ? 22 : 12); FX.Chips(at, heavy ? 6 : 3); Check2();
     }
 
     public override void Shocked(float dmg, float str)
     {
-        if (Ending || Loose) return; if (mind == Mind.Work) Rouse(); health = Mathf.Max(Least, health - dmg); strain += str; strainRest = 3.5f; Blink(new Color(.10f, .20f, .18f)); FX.Arc(Bone("chest").position, 20); Check2();
+        if (Ending || Loose) return; if (mind == Mind.Work) Rouse(); health = Mathf.Max(Least, health - dmg); Tire(str); strainRest = 3.5f; Blink(new Color(.10f, .20f, .18f)); FX.Arc(Bone("chest").position, 20); Check2();
     }
 
     bool Check2()
