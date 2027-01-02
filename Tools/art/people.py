@@ -1,7 +1,7 @@
 """The two heroes in the plain outfit of the Breaker, on the skeleton and movements of hero.py.
 Look: python people.py look sheet.png man|woman view,view size      views: front side back three head headside headback idle@time@angle
 The drawings they follow were made with Codex image generation, see CREDITS.md."""
-import sys, random
+import sys, random, os
 from rig import *
 
 X, F, U = np.eye(3)
@@ -132,7 +132,7 @@ def head(who, P, w, rng):
 
 def model(rig, arm, P, who, split=False):
     """Builds one hero on the given skeleton and returns the joined mesh. split: a dict of meshes instead, for armour (armour.py):
-    what a torso piece takes away (braces, tails) or a leg piece (trousers), and what it puts there (tails_out, tucked)."""
+    what a torso piece takes away (braces, tails, pouches), a leg piece (trousers, boots) or a helmet (hair), and what it puts there (tails_out, tucked, hair_flat)."""
     w = WHO[who]; rng = random.Random(11 if who == 'man' else 23); objs = []; o = lambda b: P[b][1]; tip = lambda b, k=1.0: P[b][1] + P[b][0][:, 1] * P[b][2] * k; torso = ['pelvis', 'spine', 'chest', 'neck', 'clavicle.L', 'clavicle.R']
     def add(ob, bones): supple(ob, arm, P, bones) if len(bones) > 1 else rigid(ob, arm, bones[0]); objs.append(ob); return ob
     zs, ws, ds = (np.array(k) for k in zip(*w['torso']))
@@ -262,8 +262,9 @@ def model(rig, arm, P, who, split=False):
     for ob, bones in head(who, P, w, rng): add(ob, bones)
     name = 'Man' if who == 'man' else 'Woman'
     if not split: return join(objs, name)
-    own = {'Brace': 'braces', 'Clasp': 'braces', 'Trousers': 'trousers', 'Tucked': 'tucked', 'Tail': 'tails', 'Outtail': 'tails_out'}; parts = {}
-    for ob in objs: parts.setdefault(own.get(ob.name.split('.')[0], 'body'), []).append(ob)
+    for ob in hair(who, P['head'][1] + V(0, -.012, .152), random.Random(7), 1): ob.name = 'Flat'; add(ob, ['head'])
+    own = {'Brace': 'braces', 'Clasp': 'braces', 'Trousers': 'trousers', 'Tucked': 'tucked', 'Tail': 'tails', 'Outtail': 'tails_out', 'Lock': 'hair', 'Cap': 'hair', 'Flat': 'hair_flat', **dict.fromkeys(('Pouch', 'Lid', 'Lip', 'Stud', 'Loop'), 'pouches'), **dict.fromkeys(('Boot', 'Collar', 'Sole'), 'boots')}; parts = {}
+    for ob in objs: k = ob.name.split('.')[0]; k = k.rstrip('0123456789') if k.startswith('Lock') else k[:-1] if k[:-1] in ('Boot', 'Collar', 'Sole') else k; parts.setdefault(own.get(k, 'body'), []).append(ob)
     return {k: join(v, f'{name}_{k}') for k, v in parts.items()}
 
 
@@ -297,7 +298,7 @@ def look(path, arm, rig, P, views, size, show):
         for l in rigs: bpy.data.objects.remove(l)
         d = lambda a, e, r: V(sin(rad(az + a)) * cos(rad(e)), cos(rad(az + a)) * cos(rad(e)), sin(rad(e))) * r + U * 1.1
         rigs = [lamp(d(-35, 45, 3.2), 165, (.80, .93, 1)), lamp(d(75, 15, 3.0), 60, (1, .72, .45)), lamp(d(170, 40, 3.0), 70, (.7, .85, 1))]
-        t = ROT @ V(0, 0, z); off = ROT @ (V(sin(rad(az)) * cos(rad(el)), cos(rad(az)) * cos(rad(el)), sin(rad(el))) * dist); cam.location = t + off; cam.rotation_euler = Vector(-off).to_track_quat('-Z', 'Y').to_euler(); sc.render.resolution_x = int(size * asp); sc.render.filepath = '/tmp/_people.png'; bpy.ops.render.render(write_still=True); im = Image.open('/tmp/_people.png').convert('RGB'); ImageDraw.Draw(im).text((4, 3), v, fill='white'); ims.append(im)
+        t = ROT @ V(0, 0, z); off = ROT @ (V(sin(rad(az)) * cos(rad(el)), cos(rad(az)) * cos(rad(el)), sin(rad(el))) * dist); cam.location = t + off; cam.rotation_euler = Vector(-off).to_track_quat('-Z', 'Y').to_euler(); sc.render.resolution_x = int(size * asp); sc.render.filepath = f'/tmp/_people{os.getpid()}.png'; bpy.ops.render.render(write_still=True); im = Image.open(f'/tmp/_people{os.getpid()}.png').convert('RGB'); ImageDraw.Draw(im).text((4, 3), v, fill='white'); ims.append(im)
     s = Image.new('RGB', (sum(i.width for i in ims), size)); x = 0
     for i in ims: s.paste(i, (x, 0)); x += i.width
     s.save(path)
