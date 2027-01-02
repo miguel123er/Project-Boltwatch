@@ -5,13 +5,13 @@ from embreex import rtcore_scene as rtcs
 from embreex.mesh_construction import TriangleMesh
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Game', 'Assets'); W = os.path.join(A, 'Art', 'World')
 CUT = ('ivy', 'fern', 'leaves', 'palm', 'bunting', 'banner', 'emblem'); D, DR, DW, C, CC, rooms = [], [], [], [], [], []; WALLS = ('limestone', 'flagstone', 'wall_core', 'plaster', 'setts', 'mural')      # these never fade in front of the lens
-for f in ('Lab', 'Square'): rooms += json.load(open(os.path.join(W, f + '.json')))['rooms']
+for f in ('Lab', 'Square', 'Heights'): rooms += json.load(open(os.path.join(W, f + '.json')))['rooms']
 rooms.append(dict(name='Hall', lo=[-13, -12.1, -1.5], hi=[13, 12.1, 20])); name = [r['name'] for r in rooms]; LO, HI = np.array([r['lo'] for r in rooms]), np.array([r['hi'] for r in rooms])
-src = open(os.path.join(A, 'Editor', 'Build.cs')).read(); OUT = ['Way', 'Terrace', 'Arcade', 'Tram', 'Square', 'Harbor', 'City']; sees = {m[0]: re.findall(r'"(\w+)"', m[1]) + (OUT if 'open' in m[2] else []) for m in re.findall(r'\{ "(\w+)", new\[\] \{ ([^}]*) \}(\.Concat\(open\)\.ToArray\(\))? \}', src)}; AIRY = [n for n in OUT if n != 'Way']
+src = open(os.path.join(A, 'Editor', 'Build.cs')).read(); OUT = ['Way', 'Terrace', 'Arcade', 'Tram', 'Square', 'Harbor', 'City', 'Climb', 'Lane', 'Ringers', 'Ledge', 'Yard', 'Hill']; sees = {m[0]: re.findall(r'"(\w+)"', m[1]) + (OUT if 'open' in m[2] else []) for m in re.findall(r'\{ "(\w+)", new\[\] \{ ([^}]*) \}(\.Concat\(open\)\.ToArray\(\))? \}', src)}; AIRY = [n for n in OUT if n != 'Way']
 see = np.zeros((len(name),) * 2, bool)
 for i, a in enumerate(name):
     for j, b in enumerate(name): see[i, j] = a == b or b in sees.get(a, OUT) or a in ('Hall', 'Stairs') and b in OUT
-for f in ('Hall', 'Lab', 'Square'):
+for f in ('Hall', 'Lab', 'Square', 'Heights'):
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=os.path.join(W, f + '.fbx'))
     for o in bpy.data.objects:
         if o.type != 'MESH' or o.name.startswith(('PROP_', 'Hatch', 'Gate', 'Entrance', 'Lid')): continue

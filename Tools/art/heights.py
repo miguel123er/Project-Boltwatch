@@ -87,14 +87,14 @@ def climb():
     # the great stair to the cathedral has come down; what is left of it still shows where one was meant to go
     scarp((-12, 100), (4, 100), 3, YH, (0, 90)); stone((6.4, 1.1, .5), (.4, 99.5, S + 3.25), 'limestone_trim', bev=.05, cut=3); col((6.4, 1.1, .5), (.4, 99.5, S + 3.25))
     for i in range(5): stone((2.2 - .1 * i, .9, .17), (-2.9 + .36 * i, 99.5, S + 3.1 + .17 * i), 'limestone_plain' if i % 2 else 'limestone_trim', 0, own.normal(0, 2), own.normal(0, 2), .03)
-    for i in range(3): stone((1.8, .8 - .15 * i, .18), (2.3 + .1 * i, 99.75 + .08 * i, S + 9.0 + .2 * i), 'limestone_trim', 0, 0, own.normal(0, 3), .04)
+    for i in range(3): stone((1.8, .8 - .15 * i, .24), (2.3 + .1 * i, 99.75 + .06 * i, S + 9.0 + .2 * i), 'limestone_trim', 0, 0, own.normal(0, 3), .04)
     heap((.6, 99.0), 1.5, 15, S + 3, against=((0, 1.0),)); heap((3.0, 98.6), .8, 6, S + 3, against=((90, 1.0),))
     # the yard in front of the lift, its hill and its little wild garden above
     front((17, 87), (17, 95), S, 3, (12, 91), 'plaster_sand', 2.7, h0=3.9, h=3.0, doors=(1,), bites=((5.5, 1.8, 3.4),)); scarp((8.5, 95), (17, 95), 0, LH, (12, 90), 4.2); ground(8.5, 17, 95.2, 100, S + LH, 'setts'); scarp((8.5, 100), (17, 100), LH, YH, (12, 90), 4.2); rail((8.9, 95.3), (16.7, 95.3), S + LH)
     palm(X3(15.4, 97.6, LH), 5.2, (.5, -.6)); palm(X3(9.9, 98.2, LH), 3.4, (-.2, -.5), 9); weeds(8.9, 16.6, 95.8, 99.6, S + LH, 18, (.5, 1.2)); [moss_pad(X3(x, y, LH + .02), .5, 5, .4) for x, y in ((11, 97), (14.2, 99))]; heap((16.0, 99.0), 1.0, 7, S + LH)
     # light and life: one lantern that still burns beside the steps, its twin gone dark; the gate-keeper's chair by the lift
-    for x, yaw, on in ((-6.3, 90, True), (6.55, 270, False)): lantern(X3(x, 88.8 if x < 0 else 85.0, 3.4), yaw, on, 2.3, 9)
-    lantern(X3(-3.7, 97.3, 5.9), 90, True, 2.1, 9); lantern(X3(16.7, 93.4, 3.5), 270, True, 2.0, 8)
+    for x, yaw, on in ((-6.57, 90, True), (6.57, 270, False)): lantern(X3(x, 88.8 if x < 0 else 85.0, 3.4), yaw, on, 2.3, 9)
+    lantern(X3(-3.97, 97.2, 5.9), 90, True, 2.1, 9); lantern(X3(16.97, 93.4, 3.5), 270, True, 2.0, 8)
     cable(X3(3.9, 95.5, 7.6), X3(2.6, 96.3, 4.2), .3, 8); sparks(X3(2.6, 96.3, 4.2)); cable(X3(-6.5, 90.6, 6.6), X3(3.9, 91.7, 7.0), .5, 9, .016); cable(X3(6.5, 84.2, 5.8), X3(5.4, 84.8, 2.0), .3, 8); sparks(X3(5.4, 84.8, 2.0))
     G = turn(X3(-5.4, 84.4), 90); filled(G(0, 0, 0), 84, 'amber', 10); prop('keg', X3(-5.9, 85.6)); prop('keg', X3(-5.5, 86.1)); prop('pot', X3(7.2, 90.5)); prop('pot', X3(-3.5, 98.2, 3)); prop('box', X3(16.3, 88.1), 10); prop('box', X3(16.35, 88.1, .34), -8); prop('bottle', X3(16.2, 88.0, .68)); chair(X3(15.9, 93.7), 250); prop('teapot', X3(15.3, 94.3, 0))
     L.note(X3(6.15, 90.2, .012), 200, 'To the cathedral: four hundred and ten steps, or the lift. The lift is for the old and for the ringers. Please send it back down.', 'At the foot of the hill', 0)
@@ -142,8 +142,8 @@ def lift():
             for d in (0, 1): x = -1.4 + .35 * i; keep(_rod('l', C(x + .35 * d, y_, z0 + h + .06), C(x + .35 * (1 - d), y_, z0 + h + 1.1), .012, 'steel', seg=5)); keep(_rod('l', C(x + .35 * d, y_, z0 + h + 1.1), C(x + .35 * (1 - d), y_, z0 + h + 2.2), .012, 'steel', seg=5))
         loose(f'LiftGate_{n}', k)
     spots_('lift', C(0, 0, top), 0, name='Lift'); lamp(C(0, 0, top + 1.9), WARM, 1.6, 6, 'lift')
-    for n, y, yaw, h in ((0, -2.05, 0, 0), (1, 2.05, 180, YH)):          # a box with a bell push at each landing
-        b = C(1.95, y, z0 + h); _part((.10, .10, 1.15), b + Ua * .57, 'steel_rust', bev=.02); _part((.24, .18, .30), b + Ua * 1.25, 'patina', bev=.03); keep(_lathe('push', [(.05, 0), (.05, .03), (.03, .05)], b + Ua * 1.27 + Fa * (-.09 if y < 0 else .09), Fa * np.sign(y), 'brass', 12)); col((.24, .2, 1.4), b + Ua * .7, name='COL_metal'); spots_('call', b + Fa * np.sign(y) * .55, yaw, name=f'Lift {n}')
+    for n, x_, y, yaw, h in ((0, 1.95, -2.05, 0, 0), (1, .90, 2.40, 180, YH)):          # a box with a bell push at each landing
+        b = C(x_, y, z0 + h); _part((.10, .10, 1.15), b + Ua * .57, 'steel_rust', bev=.02); _part((.24, .18, .30), b + Ua * 1.25, 'patina', bev=.03); keep(_lathe('push', [(.05, 0), (.05, .03), (.03, .05)], b + Ua * 1.27 + Fa * (-.09 if y < 0 else .09), Fa * np.sign(y), 'brass', 12)); col((.24, .2, 1.4), b + Ua * .7, name='COL_metal'); spots_('call', b + Fa * np.sign(y) * .55, yaw, name=f'Lift {n}')
     signboard('sign_lift', C(0, -W - .16, S + 3.02), 180, 1.3, .32, .05); [_part((.05, .16, .05), C(x, -W - .07, S + 3.0), 'steel_rust', bev=.008) for x in (-.5, .5)]
     # the bridge to the hill: two lattice girders with a deck of planks between them, and a trestle halfway
     a, b = BY + W + .1, 100.5; w = 1.1; n = round((b - a) / .24); [_part((2 * w, .21, .05), (BX, a + (b - a) * (i + .5) / n, top - .025), 'oak', own.normal(0, .5), 0, own.normal(0, .4), .006) for i in range(n) if i not in (11, 12)]; col((2 * w + .2, b - a + .3, .3), (BX, (a + b) / 2, top - .15))
@@ -165,7 +165,7 @@ def lane():
     # two flying arches between the hill and the houses keep both standing
     for x, z in ((-6.1, 3), (-16.6, LH)):
         rib_arch(X3(x, 96.25, z + 3.7), X3(x, 99.75, z + 3.7), 1.15, .46); stone((.50, 3.7, .24), X3(x, 98, z + 5.15), 'limestone_trim', bev=.05, cut=2); [stone((.56, .36, 3.8), X3(x, y, z + 1.85), 'limestone_plain', bev=.05, cut=2) for y in (96.2, 99.8)]; [stone((.72, .50, .26), X3(x, y, z + 3.62), 'limestone_trim', bev=.05) for y in (96.24, 99.76)]; [col((.56, .36, 3.8), X3(x, y, z + 1.9)) for y in (96.2, 99.8)]; [card(f'ivy{own.integers(2)}', X3(x + .1 * k, 97.0 + .8 * k, z + 5.0), Fa, -Ua, 1.3, own.uniform(.9, 1.7)) for k in range(3)]
-    washing(X3(-11.4, 96.3, 8.2), X3(-11.0, 99.8, 8.7)); washing(X3(-13.6, 96.3, 8.6), X3(-13.9, 99.7, 8.9), 3)
+    washing(X3(-11.4, 96.0, 8.2), X3(-11.0, 100.0, 8.7)); washing(X3(-13.6, 96.0, 8.6), X3(-13.9, 100.0, 8.9), 3)
     # the ledge: a stone railing over the drop, broken at its southern end and closed there with iron
     rail((-26.85, 94.6), (-26.85, 109), S + LH); fence((-26.8, 92.75), (-26.8, 94.3), S + LH, 1.3); fence((-26.8, 92.75), (-20.1, 92.75), S + LH, 1.3); sheet((-27.05, 92.6), (-27.05, 109), S - 1, S + LH, (-60, 100, 5)); sheet((-27.05, 92.6), (-20, 92.6), S - 1, S + LH, (-24, 60, 5)); col((.4, 17, 3), (-27.0, 100.8, S + LH - 1.5))
     scarp((-27, 109), (-20, 109), LH, UH, (-23, 100), 3.5); rail((-26.85, 109.2), (-20.3, 109.2), S + UH)
@@ -174,7 +174,7 @@ def lane():
     for y, k in ((96.2, 'pot'), (101.4, 'pot')): prop(k, X3(-26.3, y, LH))
     bench(X3(-26.15, 98.8, LH), 270); prop('bottle', X3(-26.2, 99.2, LH + .49)); filled(X3(-19.2 + .1, 96.75, LH), 4, 'orange', 11); prop('keg', X3(-18.2, 96.75, LH)); prop('vase', X3(-8.5, 99.5, 3)) ; prop('pot', X3(-4.5, 96.6, 3)); filled(X3(-20.6, 94.6, LH), 86, 'bottle', 12); prop('box', X3(-20.6, 95.5, LH), 80)
     L.note(X3(-26.05, 98.35, LH + .497), 90, 'You can see the whole harbor from this bench. On windy nights the big bell moves by itself. The ringers say it only does that when it has been left alone too long.', 'On the bench over the harbor', 0)
-    lantern(X3(-9.0, 99.75, 6.1), 180, False); lantern(X3(-14.4, 96.28, 8.0), 0, True, 2.2, 9); lantern(X3(-20.25, 91.4 + 3.2, 8.3), 270, True, 2.2, 10); cable(X3(-10.3, 99.8, 8.6), X3(-9.6, 98.9, 5.6), .25, 8); sparks(X3(-9.6, 98.9, 5.6)); cable(X3(-20.2, 97, 9.0), X3(-20.1, 108, 8.6), .7, 9, .016)
+    lantern(X3(-9.0, 99.97, 6.1), 180, False); lantern(X3(-14.4, 96.03, 8.0), 0, True, 2.2, 9); lantern(X3(-20.03, 94.6, 8.3), 270, True, 2.2, 10); cable(X3(-10.3, 100.0, 8.6), X3(-9.6, 98.9, 5.6), .25, 8); sparks(X3(-9.6, 98.9, 5.6)); cable(X3(-20.01, 97.3, 8.9), X3(-20.01, 108, 8.6), .7, 9, .016)
     palm(X3(-25.8, 104.2, LH), 5.0, (-1.3, .5)); moss_pad(X3(-25.8, 104.2, LH + .02), .6, 5, .35); worn(-26.3, -20.5, 93.2, 108, S + LH, 22, .5); worn(-19.4, -15, 96.5, 99.4, S + LH, 5, .5, (1.0, 1.8)); heave(-26, -21, 93.6, 106, S + LH, 14); weeds(-26.5, -26.2, 93.4, 108, S + LH, 9, (.4, .9)); weeds(-20.5, -20.25, 97, 108, S + LH, 6, (.4, .9)); weeds(-12, -4.5, 99.4, 99.7, S + 3.0, 2, (.4, .7)); heap((-21.0, 103.9), .9, 7, S + LH, against=((90, 1.1),))
     finish('Lane', (-28, 91, 2), (-7, 99.9, 30))
 
@@ -205,8 +205,8 @@ def ringers():
     board = X3(-15.9, RY0 + .03, LH); flat_ = flat('chalkboard', (-14.5, RY0 + .075, z + 1.75), Fa, 1.25, .9); keep(flat_); _part((1.4, .05, 1.05), (-14.5, RY0 + .04, z + 1.75), 'oak', bev=.01)
     G = turn(X3(-18.2, 103.0, LH), 90); _part((1.7, .85, .06), G(0, 0, .73), 'oak', 90, bev=.015); [_part((.08, .08, .71), G(x, y, .355), 'oak', 90, bev=.01) for x in (-.75, .75) for y in (-.33, .33)]; col((1.7, .85, .76), G(0, 0, .38), 90, name='COL_wood'); [prop('plate', G(x, y, .762)) for x, y in ((-.55, .22), (0, -.22), (.55, .22))]; [prop('cup', G(x, y, .762)) for x, y in ((-.28, .25), (.25, -.28), (.78, .05))]; prop('teapot', G(.08, .12, .762), 30); [L.stool(G(x, y, 0)) for x, y in ((-.55, .75), (.5, -.78))]
     L.note(G(-.42, -.20, .765), 270, 'Watch of three. Strike the hours, strike them evenly, and never let the great bell hang still: it listens when it is quiet. If the lift is up, the crank in the yard sends it down.', "Ringers' rules", 0)
-    for x, y, l in ((-17.9, 107.9, 5.6), (-16.1, 107.6, 3.9)): p = np.array([x, y, top - .3]); keep(_rod('rope', p, p - Ua * l, .022, 'rag', seg=6)); keep(_lathe('sally', [(.022, 0), (.05, .06), (.055, .5), (.022, .58)], p - Ua * (l - .2), Ua, 'paint_red', 10))
-    L.pendant((-18.0, 103.0, top - .9), 3.4, 2.0, 6.5); cable((-15.1, 104.2, top - .2), (-14.9, 103.9, z + 2.9), .1, 6); sparks((-14.9, 103.9, z + 2.9)); [card(f'ivy{i % 2}', (-16.6 + 1.75 * math.sin(a), 105.2 + 2.2 * math.cos(a), top - .1), aim(math.degrees(a) + 90, 0), -Ua, 1.4, own.uniform(1.2, 2.6)) for i, a in enumerate(np.arange(0, 6.2, .9))]
+    for x, y, l in ((-17.9, 107.9, 5.6), (-16.1, 107.9, 3.9)): p = np.array([x, y, top - .3]); keep(_rod('rope', p, p - Ua * l, .022, 'rag', seg=6)); keep(_lathe('sally', [(.022, 0), (.05, .06), (.055, .5), (.022, .58)], p - Ua * (l - .2), Ua, 'paint_red', 10))
+    L.pendant((-18.0, 103.25, top - .36), 3.4, 2.0, 6.5); cable((-15.1, 104.8, top - .3), (-14.9, 103.9, z + 2.9), .1, 6); sparks((-14.9, 103.9, z + 2.9)); [card(f'ivy{i % 2}', (-16.6 + 1.75 * math.sin(a), 105.2 + 2.2 * math.cos(a), top - .1), aim(math.degrees(a) + 90, 0), -Ua, 1.4, own.uniform(1.2, 2.6)) for i, a in enumerate(np.arange(0, 6.2, .9))]
     # under the gallery, behind boxes: what the ringers kept for themselves
     for x, a in ((-18.75, 4), (-18.1, -6), (-17.45, 3)): prop('box', X3(x, 110.0, LH), a); prop('box', X3(x + .05, 110.0, LH + .34), -a)
     city_bolt('CityBolt_ringers', X3(-18.5, 111.8, LH + .56)); crate(X3(-18.5, 111.8, LH), 8, .75, .55); spots_('bolt', X3(-18.5, 111.8, LH), 300, name='CityBolt_ringers'); lamp(X3(-18.3, 111.5, LH + 1.5), WARM, 1.0, 3.6); keep(_rod('candle', X3(-17.95, 112.0, LH), X3(-17.95, 112.0, LH + .22), .03, 'eyewhite', seg=8)); keep(ball('flame', X3(-17.95, 112.0, LH + .26), .025, 'lamp_warm', seg=8)); prop('keg', X3(-15.3, 112.1, LH)); prop('jar', X3(-15.9, 112.2, LH)); prop('jar', X3(-16.15, 112.25, LH))
@@ -231,7 +231,7 @@ def ledge():
     steps((-20, 116.5), 90, 4.1, 12, 2.0 / 12, .46, S + UH); x1 = -20 + 12 * .46; ground(x1 - .05, -12, 113.5, 118.6, S + YH, 'flagstone'); wall((-20, 118.5), (-12.9, 118.5), S + UH, S + 13.2, (-16, 114), (), course=S + 12.9); stone((7.2, .7, .26), (-16.5, 118.6, S + 13.3), 'limestone_trim', bev=.07, cut=4); ground(-20, -14.4, 113.5, 114.6, S + UH, 'flagstone'); sheet((-14.5, 113.5), (-14.5, 114.6), S + UH, S + YH, (-20, 114, 12)); scarp_ = None
     rail((-19.6, 114.35), (-14.7, 114.35), S + UH + 1.0) if False else iron_rail([X3(-20, 114.45, UH), X3(x1, 114.45, YH), X3(-12.4, 114.45, YH)][:2]); col((.3, 1.2, 2.6), X3(-14.45, 114.0, UH + 1.3)); iron_rail([X3(-14.45, 113.6, YH), X3(-14.45, 114.45, YH)])
     [fern_at(X3(own.uniform(-19.6, -15), own.uniform(113.7, 114.2), UH), own.uniform(.5, .9), rng) for _ in range(6)]; [card(f'ivy{i % 2}', (-18.9 + 1.5 * i, 118.2, S + 13.1), Xa, -Ua, 1.8, own.uniform(1.4, 3.2), -Fa * .1) for i in range(4)]
-    bench(X3(-26.15, 113.4, UH), 270); prop('cup', X3(-26.2, 113.0, UH + .49)); prop('pot', X3(-26.3, 110.3, UH)); prop('pot', X3(-20.5, 118.5, UH)); cable(X3(-20.1, 113.6, 11.4), X3(-20.9, 113.0, 10.2), .15, 6); sparks(X3(-20.9, 113.0, 10.2))
+    bench(X3(-26.15, 113.4, UH), 270); prop('cup', X3(-26.2, 113.0, UH + .49)); prop('pot', X3(-26.3, 110.3, UH)); prop('pot', X3(-20.5, 118.5, UH)); cable(X3(-20.0, 113.4, 11.4), X3(-20.9, 113.0, 10.2), .15, 6); sparks(X3(-20.9, 113.0, 10.2))
     worn(-26.3, -20.5, 109.8, 118.2, S + UH, 14, .5); worn(-14, -12.3, 115, 118, S + YH, 2, .5, (1, 1.5)); heave(-26, -21, 110.5, 117, S + UH, 8); weeds(-26.5, -26.2, 110, 118.5, S + UH, 6, (.4, .9)); weeds(-27 + 3.2, -20.4, 118.5, 118.8, S + UH, 3, (.3, .6))
     finish('Ledge', (-28, 100, 2), (-20, 123, 30))
 
@@ -331,7 +331,7 @@ def beyond(towers):
     for x, y, w, d, h, m in towers: stone((w, d, h), (x, y, S + h / 2 - 2), m, bev=.2, cut=3); [_part((.9, .2, 1.5), (x - w / 2 + 1.4 + i * 2.4, y - d / 2, S + 5 + j * 3.2), 'pupil', bev=.02, density=32) for i in range(int((w - 1) / 2.4)) for j in range(int((h - 8) / 3.2)) if own.random() < .8]; [stone((own.uniform(1.2, 3.2), own.uniform(1.5, d * .7), own.uniform(.8, 3.0)), (x + w * u, y, S + h - 1.9), 'wall_core' if i % 2 else m, own.normal(0, 4), 0, 0, .1) for i, u in enumerate((-.38, -.1, .3))]
     # roofs of the lower town under the ledge, and in the east
     g = np.random.default_rng(31)
-    for i, (x0, x1, y0, y1, h) in enumerate(((-38, -30.5, 86, 94, 1.0), (-37, -31, 97, 106, 2.2), (-39, -31.5, 109, 117, .6), (-50, -42, 90, 99, .4), (-49, -42, 103, 113, 1.8), (-37, -30, 120, 129, 2.8), (21, 29, 101, 110, 5.0), (22, 30, 113, 122, 6.4), (33, 41, 96, 106, 3.0))):
+    for i, (x0, x1, y0, y1, h) in enumerate(((-38, -30.5, 86, 94, 1.0), (-37, -31, 97, 106, 2.2), (-39, -31.5, 109, 117, .6), (-37, -30, 120, 129, 2.8), (21, 29, 101, 110, 5.0), (22, 30, 113, 122, 6.4), (33, 41, 96, 106, 3.0))):
         m = ('plaster_sand', 'plaster_rose', 'plaster_sea')[i % 3]; stone((x1 - x0, y1 - y0, h + 3), ((x0 + x1) / 2, (y0 + y1) / 2, S + (h - 3) / 2), m, bev=.1, cut=2); roof(x0, x1, y0, y1, h, 2.3, 40 + i, .30, 'xy'[i % 2])
         for k in range(3): _part((.10, .8, 1.2), (x1 + .02 if x1 < 0 else x0 - .02, y0 + (y1 - y0) * (k + .5) / 3, S + h - 1.3), 'pupil', bev=.02, density=32)
     ground(-60, -18.3, 125, 140, S - .05, 'setts'); ground(-18.3, 60, 125, 140, S - .05, 'setts')
