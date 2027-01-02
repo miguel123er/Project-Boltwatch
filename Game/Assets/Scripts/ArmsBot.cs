@@ -5,11 +5,11 @@ using UnityEngine;
 /// Part 27: one look at the weapons bosses leave: lying where the boss fell, in hand on both heroes, through every swing, over armor, and in one fight with a polisher whose bolt is pulled.
 public partial class Bot
 {
-    IEnumerator<Pad> Forge()
+    IEnumerator<Pad> Forge(int first = 1)
     {
         foreach (var x in Wait(1)) yield return x; foreach (var x in Pick("Begin")) yield return x; foreach (var x in Wait(1)) yield return x; var h = g.hero; foreach (var x in g.robots) x.gameObject.SetActive(false); g.mason.Down(); new[] { 2, 1, 2, 1 }.CopyTo(Traits.Fitted, 0); h.Rest(); foreach (var x in Wait(9)) yield return x; Vector3 m;
         Is(Arms.Held == 0 && Arms.Count == 1, "a new game starts with the wrench alone"); yield return Press(b => b.p.arm = true); Is(Arms.Held == 0, "with one weapon the button does nothing");
-        for (int w = 1; w < Arms.All.Length; w++)
+        for (int w = first; w < Arms.All.Length; w++)
         {
             var a = Arms.All[w]; Piece.Clear(); var lies = new Vector3(2.6f, .3f, -.9f); Piece.Put(a.set, Gear.Weapon, lies, lies, false); var q = Piece.All[Piece.All.Count - 1]; var stand = q.Top + new Vector3(-.3f, -.45f, -1.2f); Stand(stand, q.Top); foreach (var x in Wait(1)) yield return x; Shoot(a.key + "_prompt"); m = q.Top; From(a.key + "_lying", m + new Vector3(-1.2f, .9f, -1.1f), m + Vector3.down * .35f);
             yield return Press(b => { b.p.use = true; b.p.useHeld = true; }); for (float t = 0; t < .8f; t += Time.deltaTime) yield return Press(b => b.p.useHeld = true); Is(Arms.Held == w && Arms.Has(w), "holding the button takes the " + a.name + " in hand"); foreach (var x in Wait(.6f)) yield return x; Shoot(a.key + "_taken");
@@ -30,9 +30,9 @@ public partial class Bot
                 Is(best == Arms.Row, "swings asked for at the cue count as in time", "" + best); foreach (var x in Wait(1.5f)) yield return x; best = 0; for (float t = 0; t < 3; t += Time.deltaTime) { h.stamina = 100; best = Mathf.Max(best, h.Tempo); int f = Time.frameCount; yield return Press(b => b.p.light = f % 8 == 0); } Is(best == 0, "hammering on the button doesn't", "" + best); foreach (var x in Wait(1.5f)) yield return x;
             }
             // One fight: swings, the quake, and the wrench for the bolt
-            Put(Gear.Breaker); h.Dress(); Polisher foe = null; foreach (var r in g.robots) if (r is Polisher o && !foe && !o.Ending) foe = o; foe.gameObject.SetActive(true); foe.Return(); Stand(foe.Pos + new Vector3(0, 0, -4), foe.Pos); foreach (var x in Wait(.5f)) yield return x; float rest = 0; int shot = 0; bool pulled = false, wrench = false; float began = Time.time;
+            Put(Gear.Breaker); h.Dress(); Polisher foe = null; foreach (var r in g.robots) if (r is Polisher o && !foe && !o.Ending) foe = o; foe.gameObject.SetActive(true); foe.Return(); foreach (float d in new[] { 4f, 3, 2.4f, 2 }) if (Put(foe.Pos, d)) break; int before = h.hitsTaken; foreach (var x in Wait(.5f)) yield return x; float rest = 0; int shot = 0; bool pulled = false, wrench = false; float began = Time.time;
             for (float t = 0; t < 25 && !foe.Ending; t += Time.deltaTime) { h.health = h.maxHealth; h.foe = foe; var d = foe.Pos - h.Pos; d.y = 0; g.rig.yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; rest -= Time.deltaTime; bool pull = h.CanUnbolt, go = !pull && !foe.Loose && d.magnitude < 2.1f && rest < 0 && !h.Busy; if (go) { rest = 1.2f; } if (Time.frameCount % 30 == 0 && shot < 12) Shoot($"{a.key}_fight_{shot++:00}_{h.cur?.name}"); pulled |= h.Unbolting; yield return Press(x => { x.p.use = pull; x.p.light = go; if (d.magnitude > (foe.Loose ? 1.2f : 1.8f)) x.p.move = Vector2.up; }); }
-            for (float t = 0; t < 1.6f; t += Time.deltaTime) { if (h.Unbolting) { pulled = true; if (!wrench) { foreach (var r in h.anim.GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.name == Arms.All[0].key && r.enabled) wrench = true; Shoot(a.key + "_pull"); } } yield return Press(x => { }); } log.AppendLine($"{a.name}: polisher gone {foe.Ending} after {Time.time - began:0.0} s, hero hit {h.hitsTaken} times"); if (pulled) Is(wrench, "the wrench pulls the bolt");
+            for (float t = 0; t < 1.6f; t += Time.deltaTime) { if (h.Unbolting) { pulled = true; if (!wrench) { foreach (var r in h.anim.GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.name == Arms.All[0].key && r.enabled) wrench = true; Shoot(a.key + "_pull"); } } yield return Press(x => { }); } log.AppendLine($"{a.name}: polisher gone {foe.Ending} after {Time.time - began:0.0} s, hero hit {h.hitsTaken - before} times"); Is(foe.Ending, "the " + a.name + " beats a polisher"); if (pulled) Is(wrench, "the wrench pulls the bolt");
             foreach (var x in Wait(1.5f)) yield return x; yield return Press(b => b.p.arm = true); foreach (var x in Wait(.3f)) yield return x; Is(Arms.Held != w, "the button changes the weapon"); Shoot(a.key + "_changed");
         }
     }

@@ -13,7 +13,7 @@ public class Marshal : Small
     const float Tip = 1.62f, Reach = 13.2f;
     public int stage = 1;
     float clock, beat0, holdT, hugT, down, lean, leanV, sparkT, overT = -1; int lastBeat = -1, left, phrases; bool skip, skipped, spent, forced, last, saved, backRolled; string pending; Vector3 centre, homeAt, leanDir, lastTip, lastGrip; Quaternion homeTurn;
-    Renderer gorget, shako, epaulette; Material eyeMat, core; TrailRenderer trail; LineRenderer ring; float wave = -1, waveFar; Vector3 waveAt; readonly System.Collections.Generic.List<Drummer> band = new System.Collections.Generic.List<Drummer>(); System.Random dice = new System.Random();
+    Renderer gorget, shako, epaulette; Material eyeMat, core; Smear trail; LineRenderer ring; float wave = -1, waveFar; Vector3 waveAt; readonly System.Collections.Generic.List<Drummer> band = new System.Collections.Generic.List<Drummer>(); System.Random dice = new System.Random();
     GameObject bar; Image hp, lag, st; Image[] pip; Text over; float shown = 1;
 
     public override string Called => "marshal";
@@ -45,7 +45,7 @@ public class Marshal : Small
 
     void Start()
     {
-        var g = new GameObject("trail"); g.transform.SetParent(Bone("weapon"), false); g.transform.position = Along("weapon", Tip); trail = g.AddComponent<TrailRenderer>(); trail.time = .2f; trail.minVertexDistance = .07f; trail.widthCurve = AnimationCurve.Linear(0, .42f, 1, 0); trail.sharedMaterial = FX.Soft; trail.startColor = new Color(.80f, .82f, .74f, .28f); trail.endColor = new Color(.7f, .72f, .66f, 0); trail.emitting = false;
+        trail = Smear.On(this, "weapon", Tip - .75f, Tip + .18f, .20f, new Color(.80f, .82f, .74f, .40f));
         var w = new GameObject("marshal wave"); w.transform.SetParent(transform.parent, true); w.transform.rotation = Quaternion.Euler(90, 0, 0); ring = w.AddComponent<LineRenderer>(); ring.useWorldSpace = true; ring.loop = true; ring.positionCount = 56; ring.alignment = LineAlignment.TransformZ; ring.sharedMaterial = FX.Band; ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; ring.enabled = false;
         // Its band: the drummers that stand beside it. They play its time and keep out of the fight until the second tune.
         foreach (var f in All) if (f is Drummer d && Flat(d.Pos - homeAt).magnitude < 5.5f && band.Count < 2) { band.Add(d); d.waits = true; }
@@ -218,6 +218,7 @@ public class Marshal : Small
         bool hit = base.Touch(a, b, r, out at, out what); if (hit && what == "plate" && stage >= 2 && Vector3.Dot(transform.forward, Flat(hero.Pos - Pos).normalized) > .5f) what = "core"; return hit;
     }
 
+    protected override bool Jars => false;
     public override void Struck(float dmg, float str, Vector3 at, bool heavy, string what)
     {
         if (Ending) return; if (mind == Mind.Work) Rouse(); if (what == "core") dmg *= 1.25f; if (Loose) dmg *= 1.4f;

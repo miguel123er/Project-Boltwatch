@@ -59,6 +59,21 @@ public class FX : MonoBehaviour
 
     public static void Puff(Vector3 at, Color c, int n, float speed) { if (!me) return; for (int i = 0; i < n; i++) { var d = Random.insideUnitCircle; Emit(me.puff, at + new Vector3(d.x, 0, d.y) * .2f, new Vector3(d.x * speed, Random.value * speed * .35f, d.y * speed), c * Random.Range(.85f, 1.05f), Random.Range(.14f, .34f), Random.Range(.5f, 1.1f)); } }
     public static void Sparks(Vector3 at, int n) { if (!me) return; for (int i = 0; i < n; i++) Emit(me.spark, at, Random.onUnitSphere * Random.Range(2, 6.5f) + Vector3.up, new Color(.90f, .98f, .95f), Random.Range(.018f, .04f), Random.Range(.10f, .24f)); }
+    ParticleSystem flare; Light pop; float popped;
+    /// Where metal meets metal: streaks that fly on along the blow, a few hot flakes that fall, and a star that is gone at once.
+    public static void Bite(Vector3 at, Vector3 way, float much)
+    {
+        if (!me) return; if (!me.flare)
+        {
+            me.flare = me.Make("flare", me.pixel, 1, 0, 1, false, 0); const int n = 15, c = 7; var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { int a = Mathf.Abs(x - c), b = Mathf.Abs(y - c), lo = Mathf.Min(a, b), hi = Mathf.Max(a, b); float v = lo == 0 ? 1 - hi * .10f : a == b && a < 4 ? .8f - a * .18f : lo == 1 && hi < 4 ? .75f - hi * .12f : 0; t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Max(0, v))); } t.Apply();
+            var m = new Material(me.soft); m.SetTexture("_MainTex", t); m.SetFloat("_Dst", 1); me.flare.GetComponent<ParticleSystemRenderer>().sharedMaterial = m; var l = me.pop = new GameObject("pop").AddComponent<Light>(); l.transform.SetParent(me.transform, false); l.type = LightType.Point; l.color = new Color(1, .84f, .60f); l.shadows = LightShadows.None; l.enabled = false;
+        }
+        int many = Mathf.RoundToInt(Mathf.Lerp(5, 18, much)); for (int i = 0; i < many; i++) Emit(me.spark, at, (way + Random.insideUnitSphere * .6f + Vector3.up * .15f).normalized * Random.Range(4, 8 + 6 * much), new Color(1, .96f, .84f), Random.Range(.018f, .042f), Random.Range(.10f, .26f));
+        many = Mathf.RoundToInt(Mathf.Lerp(2, 9, much)); for (int i = 0; i < many; i++) Emit(me.arc, at, (way + Random.insideUnitSphere * .8f).normalized * Random.Range(1.5f, 3 + 3 * much) + Vector3.up * .9f, Color.white, Random.Range(.010f, .020f), Random.Range(.35f, .9f));
+        me.flare.Emit(new ParticleSystem.EmitParams { position = at, startColor = new Color(1, .95f, .80f, .9f), startSize = Mathf.Lerp(.34f, .95f, much), startLifetime = Mathf.Lerp(.07f, .12f, much), rotation = Random.Range(-30f, 30f) }, 1);
+        me.pop.transform.position = at - way * .15f + Vector3.up * .1f; me.pop.range = 2.5f + 2.5f * much; me.popped = Mathf.Max(me.popped, 1.0f + 2.6f * much); me.pop.enabled = true;
+    }
+    void Update() { if (!pop || !pop.enabled) return; popped -= popped * 16 * Time.deltaTime + .2f * Time.deltaTime; pop.intensity = Mathf.Max(0, popped); if (popped < .05f) { popped = 0; pop.enabled = false; } }
     /// Electrical sparks: white-hot, cooling to orange as they fall.
     public static void Arc(Vector3 at, int n) { if (!me) return; var cam = Camera.main; float near = cam ? Mathf.Clamp01((Vector3.Distance(cam.transform.position, at) - .6f) / 4) : 1; for (int i = 0; i < n; i++) Emit(me.arc, at, Random.onUnitSphere * Random.Range(.6f, 3.4f) + Vector3.up * .8f, Color.white * 1.0f, Random.Range(.010f, .020f) * Mathf.Lerp(.35f, 1, near), Random.Range(.35f, 1.0f)); }
     public static void Glint(Vector3 at) { if (!me) return; for (int i = 0; i < 10; i++) Emit(me.spark, at, Random.onUnitSphere * Random.Range(1.5f, 3.5f), new Color(.75f, 1, .92f), .03f, .28f); }

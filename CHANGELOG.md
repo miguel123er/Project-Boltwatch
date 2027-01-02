@@ -34,6 +34,13 @@
 **The Grand Marshal**
 - The four lights that count the Grand Marshal's beat are larger and stay lit for the first third of each beat.
 
+**Hits**
+- A swing leaves the whole curve of the weapon in the air, in streaks of pixels, for the hero, the Polishers, the Drummers, the Mason and the Marshal. Before it was a thin, angular ribbon.
+- A blow goes through the body: a robot's chest gives way in the direction of the swing and its head follows late, even when it goes on attacking. The hero's body answers too, on hits, blocks and parries. Bosses lean as before.
+- Sparks fly on along the blow, with a short star and a flash of light where metal meets metal, and the camera gives way a few centimetres in the same direction.
+- The hero can be heard on the third light swing, the heavy swing and the counter.
+- Timing, damage and reach are the same as before, for everybody.
+
 **The robots**
 - Polishers, Couriers and Drummers show their twenty-five years outside. Polisher: motor housing burst open to its copper coils, mains cable still wound on the push bar, air slots, a hose from the tank, worn bristles. Courier: torn open beside the door with gears and loose wires, a hose from the tank down its arm, the sign with the collection times, letters stuck in its slot and satchel. Drummer: a hole in the shell with the spring inside, flaps in the torn skin, a snapped rope, battery leads, a split hat. Moss and grass grow on all three.
 - The city's red paint has faded, and rust runs down from every old chip: on Couriers, Drummers and the Grand Marshal.
@@ -42,6 +49,8 @@
 **The way through the city**
 - A shortcut: the parade float on City Hall's steps runs on clockwork. Its brake is bolted on the side to the square. Pull the bolt and what is left in the spring rolls it aside, to the last notes of its music box. It stays there, so City Hall and the square are one walk.
 - In the lab and on the stairs the camera looks over the shoulder with more space, comes closer in good time when a wall is near, and a little higher when it has to be very close. It no longer jumps in the corridor beside home.
+- The camera passes behind posts, lamps and thin trees instead of jumping in front of them, and comes closer to walls smoothly everywhere, not only in the lab.
+- Should there ever be a hole in the floor, the hero comes back to where they last stood.
 
 ## Boltwatch 0.11 (January 2, 2027)
 

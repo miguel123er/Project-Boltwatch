@@ -29,7 +29,7 @@ public abstract class Actor : MonoBehaviour
         skins = anim.GetComponentsInChildren<Renderer>(); block = new MaterialPropertyBlock(); block.SetFloat("_Solid", this is Hero ? 1 : 0); block.SetColor("_Rim", new Color(.80f, 1.0f, .98f) * (this is Hero ? 1.5f : this is Mason ? 1.15f : 1.7f)); foreach (var r in skins) r.SetPropertyBlock(block);
     }
 
-    public Transform Bone(string n) => bones[n];
+    public Transform Bone(string n) => bones[n]; public bool Has(string n) => bones.ContainsKey(n);
     /// A point on a bone: metres along it.
     public Vector3 Along(string bone, float metres) { var b = bones[bone]; return b.position + b.up * metres; }
 

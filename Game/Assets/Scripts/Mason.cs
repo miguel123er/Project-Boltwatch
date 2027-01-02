@@ -9,7 +9,7 @@ public class Mason : Foe
     bool raged;
     enum Mind { Work, Notice, Stalk, Attack, Charge, Stuck, Stagger, Kneel, Opened, Dying, Dead }
     Mind mind; float wait, kneelT, strainRest, circle, chargeT, hugT, stepT, chargeHit; bool struck, finalPull, fromHalf, sawTonic; int chain; float hold, awayT, tonicT, lean, leanV, sparkT; Vector3 leanDir; Stack jam; Vector3 lastTip, lastGrip; Vector2 loco;
-    Material eyes, core; float glow = 1, glowTo = 1; TrailRenderer trail; System.Random dice = new System.Random();
+    Material eyes, core; float glow = 1, glowTo = 1; Smear trail; System.Random dice = new System.Random();
 
     public override bool Loose => mind == Mind.Kneel || mind == Mind.Stagger && t > .75f;
     public override bool Gone => mind == Mind.Dead;
@@ -45,9 +45,9 @@ public class Mason : Foe
 
     void Start()
     {
-        if (mind != Mind.Dead) cur = clips["work"]; var g = new GameObject("trail"); g.transform.SetParent(Bone("weapon"), false); g.transform.position = Along("weapon", 1.35f); trail = g.AddComponent<TrailRenderer>();
+        if (mind != Mind.Dead) cur = clips["work"]; trail = Smear.On(this, "weapon", .55f, 1.62f, .20f, new Color(.80f, .82f, .74f, .40f));
         var feet = gameObject.AddComponent<Feet>(); feet.Init(this, .27f, 1.9f, .28f); feet.Landed = p => { Sound.At("tread", p, .30f, Random.Range(1.0f, 1.15f)); FX.Puff(p, FX.Dust, 3, .6f); };
-        trail.time = .2f; trail.minVertexDistance = .08f; trail.widthCurve = AnimationCurve.Linear(0, .6f, 1, 0); trail.sharedMaterial = FX.Soft; trail.startColor = new Color(.80f, .82f, .74f, .28f); trail.endColor = new Color(.7f, .72f, .66f, 0); trail.emitting = false;
+
     }
 
     /// Already beaten on an earlier day: it lies where it fell.
@@ -226,6 +226,7 @@ public class Mason : Foe
         return best < r;
     }
 
+    protected override bool Jars => false;
     public override void Struck(float dmg, float str, Vector3 at, bool heavy, string what)
     {
         Wake(); bool core = phase == 2 && Vector3.Dot(transform.forward, Flat(hero.Pos - Pos).normalized) > .5f; if (core) dmg *= 1.3f; if (Loose) dmg *= 1.4f;

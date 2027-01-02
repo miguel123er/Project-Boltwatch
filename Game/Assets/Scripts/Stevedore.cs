@@ -313,6 +313,7 @@ public class Stevedore : Small
         if (hit && what == "plate" && stage >= 2 && Vector3.Dot(transform.forward, Flat(hero.Pos - Pos).normalized) < -.35f) what = "core"; return hit;
     }
 
+    protected override bool Jars => false;
     public override void Struck(float dmg, float str, Vector3 at, bool heavy, string what)
     {
         if (Ending) return; if (mind == Mind.Work) Rouse();
