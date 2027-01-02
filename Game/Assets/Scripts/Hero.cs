@@ -246,7 +246,7 @@ public class Hero : Actor
         // Nothing stops the jolt once the wrench is up, but standing there costs half of every blow
         if (act == Act.Jolt && t < cur.impact + .08f) { hitsTaken++; health -= dmg * .5f; Blink(new Color(.24f, .03f, .025f)); rig.Shake(.25f); Sound.At("hurt", Pos, .6f); if (health <= 0) Die(); return Result.Hit; }
         // In the Mason's whole armor a small robot's blow hurts, but doesn't stop a heavy swing
-        if (Gear.Four(Gear.Mason) && !Mason && (act == Act.Charge || act == Act.Attack && cur.name == "heavy") && health > dmg) { hitsTaken++; health -= dmg; Blink(new Color(.24f, .03f, .025f)); rig.Shake(.3f); Sound.At("hurt", Pos, .6f); Sound.At("knock_stone", Pos + Vector3.up, .6f); FX.Chips(Pos + Vector3.up * 1.2f, 5); return Result.Hit; }
+        if (Gear.Four(Gear.Mason) && !Mason && !(foe is Marshal) && (act == Act.Charge || act == Act.Attack && cur.name == "heavy") && health > dmg) { hitsTaken++; health -= dmg; Blink(new Color(.24f, .03f, .025f)); rig.Shake(.3f); Sound.At("hurt", Pos, .6f); Sound.At("knock_stone", Pos + Vector3.up, .6f); FX.Chips(Pos + Vector3.up * 1.2f, 5); return Result.Hit; }
         var dir = Flat(from - Pos).normalized; bool front = Vector3.Dot(transform.forward, dir) > .1f;
         if (act == Act.Block && front && blockable)
         {

@@ -68,7 +68,7 @@ public class Game : MonoBehaviour
         hero.foe = rig.foe = best;
     }
     bool CanLock => !hero.foe.Ending && (!story || hero.foe != mason || mason.awake || Vector3.Distance(mason.Pos, hero.Pos) < 13) && Mathf.Abs(hero.foe.Pos.y - hero.Pos.y) < 2.2f;
-    bool Threat { get { foreach (var p in robots) if (p.awake && !p.Ending && Vector3.Distance(p.Pos, hero.Pos) < (p is Courier ? 16 : p is Drummer ? 13 : 11)) return true; return mason.awake && !mason.Ending; } }
+    bool Threat { get { foreach (var p in robots) if (p.awake && !p.Ending && Vector3.Distance(p.Pos, hero.Pos) < (p is Courier || p is Marshal ? 16 : p is Drummer ? 13 : 11)) return true; return mason.awake && !mason.Ending; } }
 
     void Use(Spot s)
     {
