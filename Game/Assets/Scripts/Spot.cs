@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// Something the hero can use: a note, a bolted hatch, a city bolt, a radio or a punch clock.
+/// Something the hero can use: a note, a bolted hatch, a city bolt, a radio, a punch clock or the brake of the parade float.
 public class Spot : MonoBehaviour
 {
     public string kind, title; [TextArea] public string text; public GameObject thing; public float reach = 1.7f; [HideInInspector] public AudioSource voice; [HideInInspector] public bool done, read;
@@ -8,8 +8,8 @@ public class Spot : MonoBehaviour
     void Update()
     {
         if (kind == "note") { if (thing) Shine(Time.deltaTime); return; }
-        // A city bolt catches the light now and then, so a careful eye finds it
-        if (kind != "bolt" || done || !thing || (blink -= Time.deltaTime) > 0) return; blink = Random.Range(1.6f, 2.6f); FX.Glint(thing.GetComponent<Renderer>().bounds.center + Vector3.up * .12f);
+        // A city bolt catches the light now and then, so a careful eye finds it. So does the one on the float
+        if (kind != "bolt" && kind != "float" || done || !thing || (blink -= Time.deltaTime) > 0) return; blink = Random.Range(1.6f, 2.6f); FX.Glint(thing.GetComponent<Renderer>().bounds.center + (kind == "float" ? transform.forward * -.1f : Vector3.up * .12f));
     }
 
     /// Small stars rise from a note nobody has read yet, and the paper itself only just glows. It warms up while the player looks its way from not too far off, unless a wall is between them. Once read it only just does.
@@ -37,6 +37,8 @@ public class Spot : MonoBehaviour
         var v = transform.position - p;
         // The place to stand lies a step in front of a clock, but it can be used all the way up to the clock itself, whichever way the camera looks from there
         if (kind == "clock") { var f = transform.forward; float along = Mathf.Clamp(Vector3.Dot(p - transform.position, f), 0, 1.15f); var q = transform.position + f * along - p; q.y = 0; d = q.magnitude; if (d > reach || Mathf.Abs(v.y) > 2) return false; var to = transform.position + f * 1.5f - p; to.y = 0; bool close = d < .9f; d += Vector3.Angle(look, to) / 180; return close || Vector3.Angle(look, to) < 110; }
+        // Anywhere along the back of the float
+        if (kind == "stuck") v += transform.right * Mathf.Clamp(Vector3.Dot(-v, transform.right), -3, 3);
         float up = v.y; v.y = 0; d = v.magnitude; if (done || d > reach || Mathf.Abs(up) > 2) return false; bool by = d < .9f; d += Vector3.Angle(look, v) / 180; return by || Vector3.Angle(look, v) < 100;
     }
 }

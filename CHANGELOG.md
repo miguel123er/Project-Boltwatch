@@ -13,6 +13,10 @@
 **The Grand Marshal**
 - The four lights that count the Grand Marshal's beat are larger and stay lit for the first third of each beat.
 
+**The way through the city**
+- A shortcut: the parade float on City Hall's steps runs on clockwork. Its brake is bolted on the side to the square. Pull the bolt and what is left in the spring rolls it aside, to the last notes of its music box. It stays there, so City Hall and the square are one walk.
+- In the lab and on the stairs the camera looks over the shoulder with more space, comes closer in good time when a wall is near, and a little higher when it has to be very close. It no longer jumps in the corridor beside home.
+
 ## Boltwatch 0.11 (January 2, 2027)
 
 **The Grand Marshal**

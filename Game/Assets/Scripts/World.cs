@@ -29,7 +29,7 @@ public class World : MonoBehaviour
     public GameObject dark;
     public void Tick(Vector3 hero, float dt)
     {
-        var r = At(hero + Vector3.up); Small.Haven = r.name == "Canteen" || r.name == "Tram"; bool far = gateOpen && (r.name == "Hall" || r.name == "Stairs"); if (r != now || far != wide || !ready) { now = r; wide = far; foreach (var q in rooms) if (q.root) { bool on = Seen(r, q, far); if (q.root.activeSelf != on) q.root.SetActive(on); if (q.name == "Hall" && dark) dark.SetActive(!on); } sun.enabled = r.sunny; }
+        var r = At(hero + Vector3.up); Indoors = !r.outside; Small.Haven = r.name == "Canteen" || r.name == "Tram"; bool far = gateOpen && (r.name == "Hall" || r.name == "Stairs"); if (r != now || far != wide || !ready) { now = r; wide = far; foreach (var q in rooms) if (q.root) { bool on = Seen(r, q, far); if (q.root.activeSelf != on) q.root.SetActive(on); if (q.name == "Hall" && dark) dark.SetActive(!on); } sun.enabled = r.sunny; }
         float k = ready ? 1 - Mathf.Exp(-2.2f * dt) : 1; ready = true; Aim(r, k); s = Mathf.Lerp(s, r.day, k); if (!weather) weather = gameObject.AddComponent<Weather>(); weather.Tick(r, hero, dt); float w = 1 + weather.Flash; sun.intensity = s;
         Paint(w); FX.Floor(r.name == "Hall" ? 0 : hero.y);
     }
@@ -45,5 +45,7 @@ public class World : MonoBehaviour
         foreach (var p in near) Add(p.Bone("pelvis").position, p.Pos.y, p.Ending ? 1.05f : .95f); while (n < under.Length) under[n++] = new Vector4(0, -999, 0, .01f); Shader.SetGlobalVectorArray("_Under", under);
     }
     public bool Outside => now != null && now.outside;
+    /// Between walls and under a roof: the lab and the way up.
+    public static bool Indoors;
     public void Jump() => ready = false;
 }

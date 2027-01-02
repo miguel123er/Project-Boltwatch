@@ -17,6 +17,7 @@ for f in ('Hall', 'Lab', 'Square'):
         if o.type != 'MESH' or o.name.startswith(('PROP_', 'Hatch', 'Gate', 'Entrance', 'Lid')): continue
         m = o.data; m.calc_loop_triangles(); n = len(m.loop_triangles); v = np.empty(len(m.vertices) * 3); m.vertices.foreach_get('co', v); v = v.reshape(-1, 3); M = np.array(o.matrix_world); v = (v @ M[:3, :3].T + M[:3, 3]) * [-1, -1, 1]
         t = np.empty(n * 3, int); m.loop_triangles.foreach_get('vertices', t); T = v[t.reshape(-1, 3)]; mi = np.empty(n, int); m.loop_triangles.foreach_get('material_index', mi)
+        if '_float' in o.name: continue      # it can roll away, so look and walk as if it had
         if o.name.startswith('COL_'): (CC if o.name.startswith('COL_cam') else C).append(T); continue
         keep = np.array([not ('decal' in k.name or k.name.startswith(CUT)) if k else True for k in m.materials] or [True])[mi]; room = o.name[5:].split('.')[0] if o.name.startswith('Room_') else 'Hall'
         if room not in name: room = None

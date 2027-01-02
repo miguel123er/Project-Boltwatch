@@ -4,7 +4,7 @@ using UnityEngine;
 public class Rig : MonoBehaviour
 {
     public Camera cam; [HideInInspector] public Hero hero; [HideInInspector] public Foe foe;
-    public float yaw, pitch = 10, distance = 4.3f; float shake, punch, dist = 4.3f; float side = 46, sideT, lost, low; bool released, sided; Vector3 pivot; bool ready;
+    public float yaw, pitch = 10, distance = 4.3f; float shake, punch, dist = 4.3f; float side = 46, sideT, lost, low, lean = .35f, tight; bool released, sided; Vector3 pivot; bool ready;
     public static Vector3 Eye, Ahead = Vector3.forward;
     public void Shake(float a) => shake = Mathf.Max(shake, a);
     public void Punch(float a) => punch = a;
@@ -33,10 +33,12 @@ public class Rig : MonoBehaviour
         }
         else if (end) { yaw += pad.look.x; pitch = Mathf.Clamp(pitch - pad.look.y, -32, 62); aim = 5.6f; }
         else if (!hero.locked) { yaw += pad.look.x; pitch = Mathf.Clamp(pitch - pad.look.y, -32, 62); }
-        var rot = Quaternion.Euler(pitch + lost * (1.2f + low * 4), yaw, 0); Vector3 shoulder = pivot + rot * new Vector3(hero.locked ? .55f : .35f, .25f, 0), back = rot * Vector3.back;
+        var rot = Quaternion.Euler(pitch + lost * (1.2f + low * 4), yaw, 0); bool hall = InHall(hero.Pos), narrow = !hall && World.Indoors; float off = hero.locked ? .55f : .35f;
+        // In rooms and corridors the camera looks over the shoulder that has more space, and a little higher when it has to come very close
+        float free = narrow ? Mathf.Clamp(Clear(pivot, rot * Vector3.right, 1.2f) - .4f, -off, off) : off; lean = ready && narrow ? Mathf.Lerp(lean, free, 1 - Mathf.Exp(-7 * dt)) : off; Vector3 shoulder = pivot + rot * new Vector3(lean, .25f + .2f * tight, 0), back = rot * Vector3.back;
         if (pad.zoom != 0 && !hero.Dead) Options.Zoom -= pad.zoom * .07f; if (!hero.Unbolting && !end) aim *= Options.Zoom;
         // The camera stays inside the walls. What it loses in distance it gets back as a wider view
-        dist = Mathf.Lerp(dist, aim, 1 - Mathf.Exp(-5 * dt)); bool hall = InHall(hero.Pos); if (!hall) shoulder = pivot + (shoulder - pivot).normalized * Clear(pivot, shoulder - pivot, (shoulder - pivot).magnitude); float room = hall ? Room(shoulder, back) : Clear(shoulder, back, 7); dist = Mathf.Max(hall ? .6f : .05f, Mathf.Min(dist, room)); lost = Mathf.Lerp(lost, Mathf.Clamp(aim - room, 0, 3), 1 - Mathf.Exp(-5 * dt));
+        dist = Mathf.Lerp(dist, aim, 1 - Mathf.Exp(-5 * dt)); if (!hall) shoulder = pivot + (shoulder - pivot).normalized * Clear(pivot, shoulder - pivot, (shoulder - pivot).magnitude); float room = hall ? Room(shoulder, back) : narrow ? Ease(shoulder, back, aim) : Clear(shoulder, back, 7); tight = Mathf.Lerp(tight, narrow ? Mathf.InverseLerp(1.5f, .5f, room) : 0, 1 - Mathf.Exp(-6 * dt)); dist = Mathf.Max(hall ? .6f : .05f, Mathf.Min(dist, room)); lost = Mathf.Lerp(lost, Mathf.Clamp(aim - room, 0, 3), 1 - Mathf.Exp(-5 * dt));
         Vector3 stand = shoulder + back * dist; if (!hall) { stand = Aside(stand, rot * Vector3.right); stand = Aside(stand, rot * Vector3.up); }
         shake = Mathf.Max(0, shake - dt * (1.6f + shake * 2)); punch = Mathf.Lerp(punch, 0, 1 - Mathf.Exp(-6 * dt)); float s = shake * shake * 1.3f * Options.Shake, q = Time.time * 27;
         var eye = stand; eye.y = Mathf.Max(eye.y, hall ? .35f : hero.Pos.y + .2f); transform.SetPositionAndRotation(eye, rot * Quaternion.Euler((Mathf.PerlinNoise(q, 0) - .5f) * s * 9, (Mathf.PerlinNoise(0, q) - .5f) * s * 9, (Mathf.PerlinNoise(q, q) - .5f) * s * 6)); cam.fieldOfView = Options.Fov + lost * 4 - punch; Eye = eye; Ahead = transform.forward; var h0 = hero.Pos + Vector3.up * .95f; Shader.SetGlobalVector("_HeroAt", new Vector4(h0.x, h0.y, h0.z, hall ? 1 : 2));
@@ -61,6 +63,11 @@ public class Rig : MonoBehaviour
     {
         float free = Physics.SphereCast(p, .22f, dir, out var hit, max, Walls, QueryTriggerInteraction.Ignore) ? hit.distance : max;
         return Physics.Raycast(p, dir, out hit, free + .22f, Walls, QueryTriggerInteraction.Ignore) ? Mathf.Clamp(hit.distance - .2f, 0, free) : free;
+    }
+    /// In a narrow place a wall behind the camera comes up within a few degrees of turning. So it feels to both sides too and comes closer in good time: never more than this far for each degree.
+    static float Ease(Vector3 p, Vector3 back, float aim)
+    {
+        const float Each = .1f; float free = Clear(p, back, 7); for (float k = 3; k < 40 && k * Each < aim; k *= 1.5f) for (int s = -1; s < 2; s += 2) free = Mathf.Min(free, Clear(p, Quaternion.AngleAxis(k * s, Vector3.up) * back, aim) + k * Each); return free;
     }
     /// A wall beside the camera, even one it slides along, stays this far from the lens, or the picture would cut into it.
     static Vector3 Aside(Vector3 p, Vector3 axis)
