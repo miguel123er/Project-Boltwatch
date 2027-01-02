@@ -1,6 +1,6 @@
 # Changelog
 
-## Next build (not built or run in Unity yet)
+## Boltwatch 0.12.1 (January 2, 2027)
 
 - The sloping iron railings of Cathedral Heights are solid along their whole length. Their colliders leaned the wrong way and left both ends open.
 - The flying arch over the lane no longer stands in front of the ringers' door.
