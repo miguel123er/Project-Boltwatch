@@ -1,5 +1,10 @@
 # Changelog
 
+## Next build, not out yet
+
+**The square**
+- New robot, the scuff: a shoeshine box on four legs with two brushes for jaws and a lamp on a stalk. Four of them wait in the east of Centennial Square, rush in together and jump one after another. One heavy hit or two light ones break a scuff, and a perfect block breaks it in the air. Each leaves three bolts.
+
 ## Boltwatch 0.9.1 (January 2, 2027)
 
 Small things that still looked wrong in the pictures of 0.9. Nothing else changed.

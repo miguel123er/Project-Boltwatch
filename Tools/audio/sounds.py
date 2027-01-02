@@ -166,3 +166,15 @@ def voice(d, f0, f1, tract, breath, rough, peak):
 male, female = ((590, 90, 1.0), (1090, 120, .9), (2380, 200, .8), (3300, 300, .5)), ((740, 110, 1.0), (1420, 150, .8), (2850, 240, .7), (3900, 350, .45))
 for who, tract, f in (('a', male, 122), ('b', female, 226)):
     for k, (d, r0, r1, br, pk) in enumerate(((.24, 1.10, .80, 1.3, .30), (.20, 1.24, .92, 1.0, .26), (.29, 1.0, .74, 1.8, .36))): v = voice(d, f * r0, f * r1, tract, br, .004, pk); v = v / np.abs(v).max(); save(f'grunt_{who}{k}', mix((0, 1, v), (d * .55, .16 + .05 * k, filt(noise(.20), 700, 4200) * env(T(.20), .03, .05))), .6)
+
+# ---- The scuffs: a pack of shoeshine boxes. Bristles, wood, a tin lid and a spring. Their own dice, so nothing above changes
+rng = np.random.default_rng(1951)
+bristle = lambda d, a, dec: filt(noise(d), 1700, 8200) * env(T(d), a, dec) * (.6 + .4 * np.sin(2 * np.pi * 46 * T(d)) ** 2)
+wood = lambda f: mix((0, 1, metal(f, .16, (1, 2.1, 3.3, 4.6), .022, .65)), (0, 1.1, burst(.04, 500, 3400, .0005, .008)), (0, 1.2, thump(f * .55, f * .28, .10, .022)))
+save('scuff_call', hall(mix((0, 1, wood(620)), (.11, 1, wood(700)), (.19, .8, wood(760)), (.02, .30, metal(1660, .7, BELL, .16, .5)), (.19, .22, metal(1860, .6, BELL, .14, .5)), (.06, .5, bristle(.22, .03, .06))), .24, .8), .8)
+t = T(.5); f = 150 + 420 * np.exp(-t * 9) + 26 * np.sin(2 * np.pi * 27 * t); save('scuff_leap', hall(mix((0, .9, filt(np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * .4 + np.sin(2 * np.pi * np.cumsum(f * 2.01) / SR), 140, 2800) * env(t, .003, .10)), (0, 1.0, wood(430)), (.02, .55, bristle(.30, .08, .08))), .18, .6), .75)
+save('scuff_clap', hall(mix((0, 1.5, wood(540)), (.012, 1.1, wood(660)), (0, 1.1, bristle(.24, .002, .05)), (0, 1.0, thump(210, 90, .14, .03))), .22, .6), .85)
+save('scuff_break', hall(mix((0, 2.4, thump(185, 70, .3, .06)), (0, 1.6, burst(.09, 500, 4200, .0005, .016)), (.0, 1.0, wood(360)), (.01, .9, many(10, .8, .22, lambda: wood(float(rng.uniform(380, 980))))), (.05, .5, many(6, .9, .45, lambda: metal(float(rng.uniform(900, 2100)), .25, (1, 1.34, 2.11, 2.9), .05, .7))), (.30, .5, metal(1320, .8, BELL, .2, .5))), .26, .8), .9)
+n = int(1.2 * SR); x = np.zeros(2 * n)
+for k in range(16): i = int((k * .075 + rng.uniform(-.008, .008) + .01) * SR); c = (.7 + .3 * (k % 2)) * rng.uniform(.7, 1) * mix((0, 1, metal(float(rng.uniform(620, 980)), .07, (1, 2.1, 3.3), .010, .6)), (0, .9, burst(.03, 900, 4600, .0005, .006))); x[i:i + len(c)] += c
+save('scuttle', loopify(x, n), .5, True)
