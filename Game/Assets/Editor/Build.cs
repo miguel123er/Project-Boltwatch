@@ -198,7 +198,7 @@ public static class Build
                 else if (r.name == "Gallery") { q.sky = C(.088f, .118f, .134f); q.side = C(.072f, .096f, .108f); q.ground = C(.066f, .074f, .072f); q.haze = C(.034f, .054f, .064f); q.thick = .024f; }      // cold blue from the shaft
                 else if (r.name == "Stairs" || r.name == "Way") { q.sky = C(.092f, .110f, .112f); q.side = C(.074f, .090f, .092f); q.ground = C(.067f, .069f, .062f); q.haze = C(.030f, .042f, .044f); q.thick = .024f; }      // tight and dark before the square opens
                 else { q.sky = C(.100f, .120f, .118f); q.side = C(.080f, .095f, .094f); q.ground = C(.073f, .074f, .066f); q.haze = C(.036f, .050f, .050f); q.thick = .024f; }
-                if (r.name == "Arcade") { q.sky = C(.104f, .130f, .112f); q.side = C(.088f, .108f, .094f); q.ground = C(.064f, .068f, .052f); q.haze = C(.140f, .178f, .160f); }      // green, through the leaves
+                if (r.name == "Arcade") { q.sky = C(.110f, .138f, .118f); q.side = C(.112f, .130f, .112f); q.ground = C(.076f, .080f, .062f); q.haze = C(.140f, .178f, .160f); }      // green, through the leaves
                 if (r.name == "Tram") { q.sky = C(.128f, .144f, .136f); q.side = C(.110f, .124f, .117f); q.ground = C(.084f, .082f, .068f); q.haze = C(.130f, .152f, .144f); }
             }
             Transform In(Vector3 p) { Room best = null; float near = 1e9f; foreach (var q in rooms) { if (!q.root.transform.IsChildOf(lab.transform)) continue; float k = q.space.SqrDistance(p); if (k < near) { near = k; best = q; } } return best.root.transform; }

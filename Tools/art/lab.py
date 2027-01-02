@@ -10,6 +10,7 @@ rng = np.random.default_rng(1951); H.rng = rng
 info = {'lamps': [], 'spots': [], 'foes': [], 'route': [], 'rooms': [], 'props': []}
 rooms = []
 P3 = lambda x, y, z=0.0: np.array([x, y, Z + z], float)
+from mathutils.bvhtree import BVHTree
 
 
 def lamp(at, colour, power, reach, kind='', tube=''): info['lamps'].append(dict(at=[round(float(v), 3) for v in at], colour=colour, power=power, reach=reach, kind=kind, tube=tube))
@@ -183,6 +184,7 @@ def vault(p, q, w, zs, r, ribs=(), mat='limestone_wall', gone=None, slope=None, 
     """Pointed barrel vault from p to q. slope(s) lifts it along the way."""
     p, q = np.array(p, float), np.array(q, float); L = np.linalg.norm(q - p); t = (q - p) / L; T, S = np.array([*t, 0]), np.array([t[1], -t[0], 0]); O = np.array([*p, zs]); f = arc(w, r); lift = slope or (lambda s: 0.0); girth = 2 * math.hypot(w, r) * 1.06
     def fn(u, v, off=0.0): x, h, n = f(u * 2 - 1); s = v * L; return O + T * s + S * (x - n[0] * off) + Ua * (h - n[1] * off + lift(s)), (u * girth, s)
+    if gone: reveal(fn, 18, max(2, round(L / .8)), gone, .36, 'limestone_plain')
     o = grid('v', fn, 18, max(2, round(L / .8)), mat, gone); keep(face_in(o, O + T * L / 2 + Ua * (.2 + lift(L / 2)), T, S, O, lift))
     c = grid('COL_vault', lambda u, v: fn(u, v), 10, max(1, round(L / 2)) if slope else 1, 'col'); cols.append(face_in(c, None, T, S, O, lift))
     for s in ribs:
@@ -193,6 +195,22 @@ def vault(p, q, w, zs, r, ribs=(), mat='limestone_wall', gone=None, slope=None, 
                 B = np.column_stack([np.cross(S * d[0] + Ua * d[1], T) / l, T, (S * d[0] + Ua * d[1]) / l]); W = np.eye(4); W[:3, :3] = ROT @ B @ ROT.T; W[:3, 3] = ROT @ (O + T * s + S * m[0] + Ua * (m[1] + lift(s))); M.data.transform(Matrix(W.tolist())); M.data.update(); keep(M)
         stone((.34, .46, .40), O + T * s + Ua * (r - .10 + lift(s)), yaw=math.degrees(math.atan2(t[0], t[1])), bev=.07)
     return fn
+
+
+def reveal(fn, nu, nv, there, deep, mat, out=None):
+    """The broken edge of a wall or vault: from every cell that is left to every one that is gone, as deep as the stones are. fn(u, v, off) gives the surface, off metres further out."""
+    V, F, T = [], [], []
+    for i in range(nu):
+        for j in range(nv):
+            if not there((i + .5) / nu, (j + .5) / nv): continue
+            for di, dj, a, b in ((1, 0, (i + 1, j), (i + 1, j + 1)), (-1, 0, (i, j), (i, j + 1)), (0, 1, (i, j + 1), (i + 1, j + 1)), (0, -1, (i, j), (i + 1, j))):
+                if not (0 <= i + di < nu and 0 <= j + dj < nv) or there((i + di + .5) / nu, (j + dj + .5) / nv): continue
+                q = [fn(a[0] / nu, a[1] / nv, 0)[0], fn(b[0] / nu, b[1] / nv, 0)[0], fn(b[0] / nu, b[1] / nv, deep)[0], fn(a[0] / nu, a[1] / nv, deep)[0]]; to = fn((i + di + .5) / nu, (j + dj + .5) / nv, deep / 2)[0]
+                if np.cross(q[1] - q[0], q[3] - q[0]) @ (to - sum(q) / 4) < 0: q = q[::-1]
+                n = len(V); l = np.linalg.norm(q[1] - q[0]); V += q; F.append((n, n + 1, n + 2, n + 3)); k = (i * 7 + j * 3) % 5 * .37; T += [(k, 0), (k + l, 0), (k + l, deep), (k, deep)]
+    me = bpy.data.meshes.new('edge'); me.from_pydata([tuple(ROT @ p) for p in V], [], F); uv = me.uv_layers.new(name='UVMap')
+    for l in me.loops: uv.data[l.index].uv = (T[l.vertex_index][0] / 4, T[l.vertex_index][1] / 4)
+    me.materials.append(material(mat)); o = bpy.data.objects.new('edge', me); bpy.context.collection.objects.link(o); return keep(o)
 
 
 def face_in(o, _, T, S, O, lift):
@@ -319,10 +337,30 @@ def toppled(at, yaw):
     for x, y, s in ((-1.05, 1.4, .7), (1.1, .9, .6), (.3, 2.75, .55), (0, 1.3, 1.2)): fern_at(G(x, y, .02 if s < 1 else .35), s, rng)
 
 
+def limb(pts, radii, mat, n=14, ridges=5, deep=.10, turn=.5):
+    """One grown piece of wood along a line: a single skin, a little ridged, the ridges winding slowly round it."""
+    pts = [np.array(p, float) for p in pts]; m = len(pts) - 1; side = None; frames = []
+    for i in range(m + 1):
+        d = unit(pts[min(i + 1, m)] - pts[max(i - 1, 0)]); side = unit(np.cross(d, [0, 1, .1])) if side is None else unit(side - d * (side @ d)); frames.append((side, np.cross(d, side)))
+    run = [0.0]; [run.append(run[-1] + np.linalg.norm(q - p)) for p, q in zip(pts, pts[1:])]
+    def fn(u, v): j = int(round(v * m)); a = 2 * math.pi * u; r = radii[j] * (1 + deep * math.sin(ridges * a + turn * j) + deep * .5 * math.sin(2 * a + j)); return pts[j] + frames[j][0] * math.cos(a) * r + frames[j][1] * math.sin(a) * r, (u * .8, run[j])
+    o = grid('limb', fn, n, m, mat, smooth=True); me = o.data; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0004); out = []
+    for f in bm.faces:
+        c = ROT.T @ np.array(f.calc_center_median()); k = min(pts, key=lambda p: np.linalg.norm(p - c)); out += [f] if (ROT.T @ np.array(f.normal)) @ (c - k) < 0 else []
+    bmesh.ops.reverse_faces(bm, faces=out); bm.to_mesh(me); bm.free(); return keep(o)
+
+
 def little_tree(at):
     """The only tree any of them has sat under."""
     a = np.array(at, float); keep(lathe('ring', [(.92, 0), (.98, .03), (.98, .36), (1.02, .40), (1.02, .47), (.80, .47), (.78, .36)], a, Ua, 'limestone_plain', 40, 32)); keep(lathe('soil', [(.79, .30), (.79, .40), (.5, .45), (.1, .48)], a, Ua, 'moss', 28, 32)); col((1.45, 1.45, .5), a + Ua * .25); col((1.45, 1.45, .5), a + Ua * .25, 45)
-    pts = [a + np.array(p) for p in ((0, 0, .40), (.05, .02, .85), (-.03, .08, 1.25), (.06, .05, 1.62))]; [keep(rod('trunk', p, q, r, 'leather', r * .82, 10)) for p, q, r in zip(pts, pts[1:], (.085, .07, .058))]; top = pts[-1]; col((.24, .24, 1.3), a + Ua * 1.05)
+    pts = [a + np.array(p) for p in ((0, 0, .40), (.05, .02, .85), (-.03, .08, 1.25), (.06, .05, 1.62))]; way = [2 * pts[0] - pts[1] + Ua * .08, *pts, 2 * pts[3] - pts[2]]; fine = []
+    for i in range(3):                     # bent like something that grew, not like pipes put together
+        p0, p1, p2, p3 = way[i:i + 4]; fine += [.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3) for t in (0, .2, .4, .6, .8)]
+    fine.append(pts[3]); wide = [.088 * (1 - .42 * i / 15) + .10 * math.exp(-i / 1.15) for i in range(16)]; limb(fine, wide, 'leather')
+    for i in range(6):                     # the roots run out over the soil and down into it
+        y_ = 60 * i + (17, -12, 9, -20, 14, -6)[i]; l = (.34, .24, .40, .28, .36, .22)[i]; w_ = aim(y_ + 14, 0); q0, q1, q2, q3 = a + aim(y_, 0) * .07 + Ua * .56, a + aim(y_, 0) * .17 + Ua * .472, a + aim(y_, 0) * .20 + w_ * l * .45 + Ua * .462, a + aim(y_, 0) * .20 + w_ * l + Ua * .36
+        bend = lambda t: (1 - t) ** 3 * q0 + 3 * t * (1 - t) ** 2 * q1 + 3 * t * t * (1 - t) * (q2 + Ua * .02) + t ** 3 * q3; limb([bend(t / 7) for t in range(8)], [.060 - .046 * t / 7 for t in range(8)], 'leather', 9, 3, .08)
+    top = pts[-1]; col((.24, .24, 1.3), a + Ua * 1.05)
     for i in range(7): rng.uniform(.45, .75)
     def spray(p, d, size): d = unit(d); side_ = unit(np.cross(d, craft.normal(0, 1, 3))); card('leaves', p + d * size * .96, side_, -d, size * 1.05, size, np.cross(side_, d) * craft.uniform(-.05, .05), n=2)
     for i in range(9):           # a round crown: limbs that fork twice, leaves at the ends and along the way
@@ -400,15 +438,39 @@ def run_pipe(p, q, r, mat, joints=2):
     for i in range(joints): keep(lathe('j', [(r, 0), (r + .04, .01), (r + .04, .08), (r, .09)], p + d * L * (i + .5) / joints, d, 'steel', 12, 32))
 
 
+def handrail(pts, s, arches, gap=.24, r=.030):
+    """A rail along a wall on the side s, in lengths from arch to arch. Each length turns back into the wall at both ends, as real ones do, and sits on brackets."""
+    ys = [p[1] for p in pts]; at = lambda y: np.array([pts[0][0], y, np.interp(y, ys, [p[2] for p in pts])]); cuts = [ys[0] - gap + .02, *[a for a in arches if ys[0] + .5 < a < ys[-1] - .5], ys[-1] + gap - .02]
+    for a, b in zip(cuts, cuts[1:]):
+        y0, y1 = a + gap, b - gap; way = [at(y0), *[p for p in pts if y0 + .1 < p[1] < y1 - .1], at(y1)]
+        if y1 - y0 < .5: continue
+        for p, q in zip(way, way[1:]): keep(rod('rail', p, q, r, 'patina', seg=10)); keep(ball('el', q, r * 1.04, 'patina', seg=10))
+        keep(ball('el', way[0], r * 1.04, 'patina', seg=10)); [keep(rod('rail', e, e + Xa * s * .16, r, 'patina', seg=10)) for e in (way[0], way[-1])]; [keep(lathe('pl', [(.062, 0), (.062, .03), (.03, .035)], e + Xa * s * .115, Xa * -s, 'steel_rust', 12)) for e in (way[0], way[-1])]
+        for k in (.33, .67): m = at(y0 + (y1 - y0) * k); keep(rod('br', m - Ua * r, m - Ua * .09, .010, 'steel_rust', seg=6)); keep(rod('br', m - Ua * .085, m + [s * .14, 0, -.085], .012, 'steel_rust', seg=6)); keep(lathe('pl', [(.040, 0), (.040, .02)], m + [s * .115, 0, -.085], Xa * -s, 'steel_rust', 10))
+
+
 def roots(at, L, n=5, spread=.35, up=.5, over=None):
     """Roots that have found the joint in the vault: brown, thin as a finger, never straight, with finer ones branching off."""
     def wander(p, d, l, r, k):
         for j in range(k): d = unit(d + craft.normal(0, .26, 3) * [1, 1, .25] + Ua * -.10); q = p + d * l / k; r1 = r * (1 - .72 * (j + 1) / k); keep(rod('root', p, q + d * .008, max(r * (1 - .72 * j / k), .004), 'leather', max(r1, .003), 6, density=32)); p = q; yield p, d, r1
+    starts = []
     for _ in range(n):
         q = np.array(at, float) + [rng.normal(0, spread), rng.normal(0, spread), 0]; d = np.array([rng.normal(0, .10), rng.normal(0, .10), -1]); l = L * rng.uniform(.45, 1); rng.normal(0, .25); rng.normal(0, .25)
         if over is not None: q[1] = over[int(np.argmin([abs(y - q[1]) for y in over]))]      # only where there is something to hang from
+        starts.append(q)
         for p, d_, r in list(wander(q + Ua * up, d, l + up, craft.uniform(.016, .030), 7))[2:6]:
             if craft.random() < .6: list(wander(p, unit(d_ + craft.normal(0, .7, 3) * [1, 1, .2]), l * craft.uniform(.15, .35), r * .6, 3))
+    # the joint they came through: earth and broken mortar pushed out around them
+    V, F = [], []; lump = np.random.default_rng(int(abs(at[0] * 131 + at[1] * 17)) + n)
+    for o in H.parts:
+        if o.name.split('.')[0] in ('v', 'dome', 'core', 'cell'): b = len(V); V += [v.co for v in o.data.vertices]; F += [[i + b for i in f.vertices] for f in o.data.polygons]
+    if not F: return
+    tree_ = BVHTree.FromPolygons(V, F)
+    for q in starts:
+        hit = tree_.ray_cast(Vector(ROT @ (q - Ua * 1.0)), Vector((0, 0, 1)), 4)[0]
+        if hit is None: continue
+        h_ = ROT.T @ np.array(hit)
+        for k in range(5): w_ = lump.uniform(.07, .17); part((w_, w_ * lump.uniform(.6, 1), w_ * .7), h_ + [lump.normal(0, .07), lump.normal(0, .07), lump.uniform(-.01, .03)], ('wall_core', 'wall_core', 'limestone_plain')[k % 3], lump.uniform(0, 360), lump.normal(0, 25), lump.normal(0, 25), .022)
 
 
 def patch(x0, x1, y0, y1, n, crack=.4, size=(1.0, 2.0)):
@@ -437,7 +499,8 @@ def home():
         pilaster([*corner[i], Z] - aim(22.5 + 45 * i, 0) * .22, 22.5 + 45 * i, hs, .6, .5)
     def ceiling(u, v, name='d'): a = 22.5 + 360 * u; k = (a - 22.5) % 45 - 22.5; r = CR / cos(rad(k)) * (1 - v) + .75 * v; return np.array([cx, cy, Z + hs]) + aim(a, 0) * r + Ua * 2.0 * math.sin(v * math.pi / 2) ** .9, (u * 4 + .30, v * 4)
     w_ = lambda u, v, k: math.sin(u * 2 * math.pi * k + 5 * v + 1.7 * k); off = lambda u, v: w_(u, v, 3) + w_(u, -1.6 * v, 7) * .8 + math.sin(v * 9 + u * 31) * .5 + .45 * w_(u, 4 * v, 19) + .3 * w_(u, -9 * v, 41) > 1.55
-    keep(face_to(grid('dome', ceiling, 224, 34, 'mural', lambda u, v: v < .07 or not off(u, v)), (cx, cy, Z))); back = lambda u, v: (ceiling(u, v)[0] + Ua * .05 + aim(22.5 + 360 * u, 0) * .05, ceiling(u, v)[1]); keep(face_to(grid('dome', back, 64, 8, 'wall_core'), (cx, cy, Z))); o = grid('COL_dome', ceiling, 16, 2, 'col'); cols.append(face_to(o, (cx, cy, Z)))
+    keep(face_to(grid('dome', ceiling, 224, 34, 'mural', lambda u, v: v < .07 or not off(u, v)), (cx, cy, Z))); left = lambda u, v: v < .07 or not off(u, v); plaster = lambda u, v, d: (ceiling(u, v)[0] + (Ua + aim(22.5 + 360 * u, 0)) * d, 0); reveal(plaster, 224, 34, left, .06, 'limestone_plain'); back = lambda u, v: (plaster(u, v, .06)[0], (u * 30, v * 6)); keep(face_to(grid('dome', back, 224, 34, 'limestone_wall', lambda u, v: any(not left(u + a / 224, v + b / 34) for a in (-1, 0, 1) for b in (-1, 0, 1))), (cx, cy, Z)));      # where the painted plaster came off, the stones behind it
+    o = grid('COL_dome', ceiling, 16, 2, 'col'); cols.append(face_to(o, (cx, cy, Z)))
     for i in range(0, 8, 2):                # four thin ribs, so the painting has room, and an iron ring under a drain that lets a little day through
         pts = [ceiling((i * 45) / 360, v / 8)[0] - Ua * .06 for v in range(9)]
         for a, b in zip(pts, pts[1:]): d = b - a; L = np.linalg.norm(d); yaw = math.degrees(math.atan2(d[0], d[1])); keep(place(box('rib', (.16, .20, L + .05), (0, 0, 0), 'limestone_trim', bev=.04, density=32, seg=2), (a + b) / 2, yaw, 90 - math.degrees(math.asin(d[2] / L))))
@@ -646,8 +709,7 @@ def stairs():
     ly = SY0 + n * go; floor(-SX, SX, ly, ly + land, 2.7, 'flagstone_new'); floor(-SX, SX, KY1 + .9, SY0 + .02)
     for s in (-1, 1):                       # walls that climb with the steps
         O = lambda u, v: (np.array([s * SX, (KY1 + 1) + (SY1 - KY1 - 1) * u, level((KY1 + 1) + (SY1 - KY1 - 1) * u) - .3 + 3.3 * v]), ((SY1 - KY1 - 1) * u, level((KY1 + 1) + (SY1 - KY1 - 1) * u) + 3.3 * v)); col((.5, SY1 - KY1 + 1, 11), (s * (SX + .25), (SY1 + KY1) / 2, -1.5))
-        pts = [np.array([s * (SX - .11), y, level(y) + .95]) for y in (SY0 + .05, ly, ly + land, SY1 - .05)]; [keep(rod('rail', p, q, .035, 'patina', seg=10)) for p, q in zip(pts, pts[1:])]
-        for p, q in zip(pts, pts[1:]): keep(rod('br', (p + q) / 2, (p + q) / 2 + [s * .12, 0, -.06], .02, 'steel', seg=8))
+        pts = [np.array([s * (SX - .11), y, level(y) + .95]) for y in (SY0 + .05, ly, ly + land, SY1 - .05)]; handrail(pts, s, [KY1 + 1 + a for a in (.2, 2.6, 5.0, 7.4, 9.8, 12.4)])
     # the whole way up is one arch, which opens out towards the hall's tall doorway
     SE = -12.36; LT = SE - KY1 - 1; spr = lambda s: 1.25 + 1.75 * s / LT; at_ = tunnel((0, KY1 + 1), (0, SE), SX, spr, 2.7, lambda s: level(KY1 + 1 + s), (.2, 2.6, 5.0, 7.4, 9.8, 12.4, LT - .2)); mouth(SE, 1, 0, SX, 3.0, 2.7); on = lambda y, h: at_(y - KY1 - 1, h)
     wall((-SX, KY1 + 1), (SX, KY1 + 1), Z, Z + 4.1, (0, -20), [(SX - 1.2, SX + 1.2, 2.7)], plinth=False, reveal=False)

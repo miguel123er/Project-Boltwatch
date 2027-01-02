@@ -199,17 +199,27 @@ def fern():
 
 
 def crack_decal(i):
-    """A crack that branches from the middle, with chipped edges."""
-    rng = np.random.default_rng(240 + i); im = np.zeros((64, 64, 4))
+    """A crack that branches from the middle: now wide, now a hair, broken off in places, with a chip gone here and there."""
+    rng = np.random.default_rng(240 + i); im = np.zeros((64, 64, 4)); lit = []
     def run(x, y, a, L, w):
+        fat = rng.uniform(.5, 1.2); a0 = a
         for k in range(int(L)):
-            a += rng.normal(0, .22); x += np.cos(a); y += np.sin(a)
-            for q in range(-int(w * (1 - k / L)) , int(w * (1 - k / L)) + 1):
+            a += rng.normal(0, .42) + (a0 - a) * .30; x += np.cos(a); y += np.sin(a); fat = np.clip(fat + rng.normal(0, .28), .15, 1.25); half = w * fat * (1 - k / L)
+            if k > 5 and rng.random() < .07: continue
+            for q in range(-int(half + .35), int(half + .35) + 1):
                 X, Y = int(x - q * np.sin(a)), int(y + q * np.cos(a))
-                if 1 < X < 62 and 1 < Y < 62: im[Y, X] = (52, 51, 43, 255)
-                if 1 < X < 62 and 1 < Y < 61 and im[Y + 1, X, 3] == 0: im[Y + 1, X] = (150, 145, 126, 255)
+                if 1 < X < 62 and 1 < Y < 62: im[Y, X] = (30, 30, 26, 255) if abs(q) < half else (47, 46, 39, 255)
+                lit.append((X, Y + 1, fat))
+            if rng.random() < .06:                                      # a chip out of the edge: bare stone, darker than the face
+                r = rng.uniform(1.0, 2.3); cx, cy = x + rng.uniform(-2, 2), y + rng.uniform(-2, 2)
+                for Y in range(int(cy - 3), int(cy + 4)):
+                    for X in range(int(cx - 3), int(cx + 4)):
+                        if 1 < X < 62 and 1 < Y < 62 and np.hypot(X - cx, (Y - cy) * 1.3) < r + rng.uniform(-.5, .4) and im[Y, X, 3] == 0: im[Y, X] = (72, 70, 60, 255) if Y < cy + .6 else (92, 89, 76, 255)
             if rng.random() < .055 and L > 12: run(x, y, a + rng.choice((-1, 1)) * rng.uniform(.5, 1.1), L * .5, w * .6)
-    b = rng.uniform(0, 6.28); run(32, 32, b, 30, 1.2); run(32, 32, b + np.pi + rng.uniform(-.5, .5), 30, 1.2); run(32, 32, b + 1.6, 18, .9); save(f'crack_decal{i}', im)
+    b = rng.uniform(0, 6.28); run(32, 32, b, 30, 1.5); run(32, 32, b + np.pi + rng.uniform(-.5, .5), 30, 1.5); run(32, 32, b + 1.6, 18, 1.1)
+    for X, Y, fat in lit:                                               # only the wide parts catch light on their lower edge
+        if fat > .95 and 1 < X < 62 and 1 < Y < 62 and im[Y, X, 3] == 0: im[Y, X] = (104, 101, 87, 255)
+    save(f'crack_decal{i}', im)
 
 
 def rust_decal():
