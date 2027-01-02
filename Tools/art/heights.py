@@ -372,10 +372,10 @@ def nave():
     _part((11.4, 1.5, .30), (2, 121.8, z + 9.2), 'oak', bev=.04, density=32); [_part((.26, 1.3, 1.0), (x, 121.7, z + 8.6), 'limestone_trim', bev=.05, density=32, taper=.9) for x in (-3.2, .2, 3.8, 7.2)]; _part((10.6, .7, 1.2), (2, 121.5, z + 9.9), 'oak', bev=.04, density=32)
     for i in range(21):
         u = abs(i - 10) / 10
-        if own.random() < .74: h = 2.1 + 3.4 * (1 - u) ** 1.3 if i % 7 else 4.9; x = 2 + (i - 10) * .49; keep(_lathe('pipe', [(.05, 0), (.17, .45), (.17, h), (.15, h), (.15, h - .1)], (x, 121.55 + .1 * (i % 2), z + 10.45), unit(np.array([own.normal(0, .015), own.normal(.02, .02), 1])), 'patina' if i % 5 else 'steel_rust', 12, 32))
+        if own.random() < .74: h = 2.1 + 3.4 * (1 - u) ** 1.3 if i % 7 else 4.9; x = 2 + (i - 10) * .49; keep(_lathe('pipe', [(.05, 0), (.17, .45), (.17, h), (.15, h), (.15, h - .1)], (x, 121.55 + .1 * (i % 2), z + 10.36), unit(np.array([own.normal(0, .015), own.normal(.02, .02), 1])), 'patina' if i % 5 else 'steel_rust', 12, 32))
     for x, y, a, l in ((-8.95, 124.4, 10, 2.6), (-9.0, 124.9, -6, 1.9)): d = aim(a, 3); keep(_lathe('pipe', [(.05, 0), (.17, .45), (.17, l), (.15, l), (.15, l - .1)], (x - .45, y - .9, z + .17), d, 'patina', 12, 32))
     # bell ropes that hang through the vault, out of reach
-    for x, y, l in ((-4.6, 129.0, 8.4), (8.2, 131.2, 9.2), (-5.2, 143.4, 7.6), (9.4, 143.8, 8.8)): h = f(abs(x - 2) / 11.9 and 1 - 2 * math.asin(min(1, abs(x - 2) / 11.9)) / math.pi)[1]; p = np.array([x, y, z + 14.6]); keep(_rod('rope', p + Ua * 1.6, p - Ua * l, .03, 'rag', seg=6, density=32)); keep(_lathe('sally', [(.03, 0), (.07, .08), (.075, .8), (.03, .9)], p - Ua * (l - .2), Ua, 'paint_red', 10, 32))
+    for x, y, l in ((-4.6, 129.0, 8.4), (8.2, 126.7, 9.2), (-5.2, 143.4, 7.6), (9.4, 143.8, 8.8)): h = f(abs(x - 2) / 11.9 and 1 - 2 * math.asin(min(1, abs(x - 2) / 11.9)) / math.pi)[1]; p = np.array([x, y, z + 14.6]); keep(_rod('rope', p + Ua * 1.6, p - Ua * l, .03, 'rag', seg=6, density=32)); keep(_lathe('sally', [(.03, 0), (.07, .08), (.075, .8), (.03, .9)], p - Ua * (l - .2), Ua, 'paint_red', 10, 32))
     # the benches stand stacked in the aisles, somebody made room here
     for x, y, a in ((-12.1, 126.0, 90), (-12.1, 129.6, 92), (16.1, 132.6, 90), (16.1, 142.2, 88), (-12.1, 141.0, 90)):
         G = turn((x, y, z), a)
