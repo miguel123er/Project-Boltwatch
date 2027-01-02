@@ -581,6 +581,15 @@ def icons(folder):
             k = np.sign(v[:, 0]); near = .125 if p == 'legs' else .15; off = -k * (np.array([np.abs(v[k == s][:, 0]).mean() for s in (-1, 1)])[((k + 1) / 2).astype(int)] - near)
             for x, d in zip(o.data.vertices, off): x.co = ROT @ (ROT.T @ np.array(x.co) + X * d)
             v[:, 0] += off
+        if p == 'legs':                   # what was held by the thigh has sunk onto what stands on the ground, as on the floor in the game
+            for s in (-1, 1):
+                mine = k == s; spans = sorted((v[list(f.vertices), 2].min(), v[list(f.vertices), 2].max()) for f in o.data.polygons if mine[f.vertices[0]]); top = spans[0][0]; drop = 0; cuts = []
+                for a_, b_ in spans:
+                    if a_ > top + .002: drop += a_ - top + .004; cuts.append((a_, drop))
+                    top = max(top, b_)
+                z = v[:, 2].copy()
+                for a_, d_ in cuts: v[:, 2] = np.where(mine & (z >= a_ - 1e-6), z - d_, v[:, 2])
+            for x, q in zip(o.data.vertices, v): x.co = ROT @ q
         az, el = {'head': (28, 8), 'torso': (205, 10), 'arms': (20, 35), 'legs': (25, 8)}[p]; d = V(sin(rad(az)) * cos(rad(el)), cos(rad(az)) * cos(rad(el)), sin(rad(el))); mid = (v.min(0) + v.max(0)) / 2; r = unit(np.cross(d, U)); u = np.cross(r, d); q = v - mid; size = max(np.ptp(q @ r), np.ptp(q @ u)) * 1.06; mid = mid + r * (q @ r).max() / 2 + r * (q @ r).min() / 2 + u * ((q @ u).max() + (q @ u).min()) / 2
         cam.data.ortho_scale = size; cam.location = ROT @ (mid + d * 4); cam.rotation_euler = Vector(ROT @ -d).to_track_quat('-Z', 'Y').to_euler(); f = f'{folder}/{n}_{p}.png'; sc.render.filepath = f; bpy.ops.render.render(write_still=True); im = Image.open(f).convert('RGBA'); a = np.array(im); a[..., 3] = np.where(a[..., 3] > 110, 255, 0); Image.fromarray(a).save(f)
 

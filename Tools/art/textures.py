@@ -481,7 +481,7 @@ def poster(i):
 poster(0); poster(1); save('bark', bark()); save('neck', shaft()); save('porcelain', porcelain()); save('carton', carton())
 # ---- Armour (armour.py)
 save('armour_teal', chipped(910, '35484a 465b59 566e69 678078', '33211a 4a2e21 633d29', '8c8a72', .56)); save('armour_cream', chipped(920, '6b6350 7c735c 8f856b a0967b', '3a2a20 54392a 6b4a34', 'b3a98d', .60)); save('armour_steel', chipped(930, '403d3a 4f4c47 5f5b54 6f6a61', '3b2a21 4a3428', '777268', .66))
-save('armour_stone', chipped(940, '35332f 434039 514d45 605b51', '3f431f 50552a 626733', '726c60', .68, 14)); save('armour_iron', chipped(950, '23242a 2f3136 3d4045 4f5256', '35241d 46301f 5a3d2a', '666762', .72))
+save('armour_stone', chipped(940, '4b4941 5f5b50 737060 888371', '464b23 5a5f2e 6d7339', '9d9684', .68, 14)); save('armour_iron', chipped(950, '23242a 2f3136 3d4045 4f5256', '35241d 46301f 5a3d2a', '666762', .72))
 save('armour_olive', chipped(960, '3d3519 4d4422 5d5229 6e6233', '35241a 47301f 593d29', '70643a', .75)); save('armour_hide', chipped(970, '6a5d48 7c6e56 8f8067 a29278', '4a3a2a 5b4835 6b5640', '75664e', .70, 10))
 save('armour_maroon', chipped(980, '331a18 42221e 522b25 60352d', '261815 33221c 412c24', '6b4238', .68)); save('armour_red', chipped(990, '371416 48191b 591f21 6a282a', '211c1b 302a27 403733', '8a4f48', .66))
 save('armour_bone', chipped(1000, '5b5444 6d6551 7f765f 918870', '3a241a 52331f 6b4429', '9c937a', .745)); save('armour_rubber', chipped(1010, '131416 1b1d1f 25272a 313438', '24211e 302b26 3c362f', '3d4043', .80))

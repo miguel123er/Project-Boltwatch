@@ -39,7 +39,7 @@ public class Game : MonoBehaviour
         int own = Gear.Owned(set); string two = Gear.Says(set, 2), four = Gear.Says(set, 4); hud.Found(Wardrobe.Of(set, place).icon, Gear.Title(set, place), $"<color=#8FC9B6>{Gear.Trait(set)}</color>   {Gear.Names[set]} {own} of {Gear.Size(set)}\n{(on && Gear.Heavy ? "Too heavy now: costlier rolls, slower sprint." : own < 2 || Gear.Count(set) < 2 ? "Two worn: " + two : "Four worn: " + four)}");
         if (!on && !Save.Now.Has("first armor")) Say("Put it on at any punch clock.", 5); Save.Now.Add("first armor"); Stats.Journey($"armor {Gear.Keys[set]} {Gear.PlaceKeys[place]}{(on ? " on" : "")}", this);
     }
-    Piece lying; float held = -1; bool fitting; Spot at; float fitT;
+    Piece lying; float held = -1; bool fitting; Spot at; float fitT, aside_;
     Spot Of(string kind, string title = null) { foreach (var s in spots) if (s.kind == kind && (title == null || s.title == title)) return s; throw new System.Exception("No spot " + kind); }
     void Say(string s, float t = 4, bool first = false) { toast = s; toastT = t; urgent = first; }
 
@@ -185,13 +185,18 @@ public class Game : MonoBehaviour
     /// Changing armor at a punch clock: the list on the left, the hero turning on the right, back first.
     void Fitting(bool on)
     {
-        fitting = on; if (on) { fitT = 0; hud.Clock(-1, null, null, 0, 0, "", ""); hud.Veil(0); menu.Show(ArmorPage(), () => Fitting(false)); Mouse(true); return; }
+        fitting = on; if (on) { fitT = 0; aside_ = View(); hud.Clock(-1, null, null, 0, 0, "", ""); hud.Veil(0); menu.Show(ArmorPage(), () => Fitting(false)); Mouse(true); return; }
         menu.Hide(); Mouse(false); if (mirror) mirror.enabled = false; Pad.Eat(); since = .31f; float y = at.transform.eulerAngles.y; hero.Place(at.transform.position + Vector3.up * .03f, y); rig.yaw = y + 30; rig.Snap(); Save.Write();
+    }
+    /// From behind the hero, or from as little to the side as it takes to see the legs past a table.
+    float View()
+    {
+        float best = 0, far = 0; foreach (float a in new[] { 0f, 20, -20, 40, -40, 60, -60, 80, -80 }) { var back = Quaternion.Euler(0, a, 0) * -at.transform.forward; float d = 3.3f; foreach (float h in new[] { .45f, .8f, 1.2f }) if (Physics.SphereCast(at.transform.position + Vector3.up * h, .2f, back, out var hit, 3.3f, 1 << 6)) d = Mathf.Min(d, hit.distance); if (d > far + .15f) { far = d; best = a; } if (d > 3.1f) break; } return best;
     }
     void Turnaround(float dt)
     {
-        fitT += dt; var f = at.transform.forward; var p = at.transform.position; if (!mirror) { mirror = new GameObject("mirror light").AddComponent<Light>(); mirror.type = LightType.Point; mirror.color = new Color(1, .86f, .68f); } mirror.enabled = true; mirror.intensity = 2.2f; mirror.range = 6;
-        hero.Place(p + Vector3.up * .03f, at.transform.eulerAngles.y + Mathf.Max(0, fitT - 2) * 26); var from = p + Vector3.up * 1.2f; float d = Physics.SphereCast(from, .22f, -f, out var hit, 3.3f, 1 << 6) ? Mathf.Max(1.6f, hit.distance) : 3.3f; var eye = from - f * d; mirror.transform.position = p - f * Mathf.Min(2, d * .7f) + Vector3.Cross(Vector3.up, f) * .9f + Vector3.up * 2.2f; rig.Portrait(eye, Quaternion.LookRotation(f) * Quaternion.Euler(3, -20.5f, 0)); rig.cam.fieldOfView = Mathf.Lerp(62, 40, Mathf.InverseLerp(1.6f, 3.1f, d));
+        fitT += dt; var f = Quaternion.Euler(0, aside_, 0) * at.transform.forward; var p = at.transform.position; if (!mirror) { mirror = new GameObject("mirror light").AddComponent<Light>(); mirror.type = LightType.Point; mirror.color = new Color(1, .86f, .68f); } mirror.enabled = true; mirror.intensity = 2.2f; mirror.range = 6;
+        hero.Place(p + Vector3.up * .03f, at.transform.eulerAngles.y + aside_ + Mathf.Max(0, fitT - 2) * 26); var from = p + Vector3.up * 1.2f; float d = Physics.SphereCast(from, .22f, -f, out var hit, 3.3f, 1 << 6) ? Mathf.Max(1.6f, hit.distance) : 3.3f; var eye = from - f * d; mirror.transform.position = p - f * Mathf.Min(2, d * .7f) + Vector3.Cross(Vector3.up, f) * .9f + Vector3.up * 2.2f; rig.Portrait(eye, Quaternion.LookRotation(f) * Quaternion.Euler(3, -20.5f, 0)); rig.cam.fieldOfView = Mathf.Lerp(62, 40, Mathf.InverseLerp(1.6f, 3.1f, d));
     }
     Menu.Page ArmorPage()
     {

@@ -31,7 +31,7 @@ public class Hud : MonoBehaviour
         }
         punchSays = Ink1(new Vector2(0, 1), new Vector2(48, -540), 42, TextAnchor.UpperLeft, 944); punchCost = Ink1(new Vector2(0, 1), new Vector2(48, -652), 44, TextAnchor.UpperLeft, 944); punchKeys = Label(punch.transform, new Vector2(.5f, 0), new Vector2(0, -44), 38, TextAnchor.MiddleCenter, 1400); punch.SetActive(false);
         // A piece of armor just taken: its picture, its name, whose it is and what it does
-        foundBack = Box("found", root, new Vector2(1, 0), new Vector2(-760, 250), new Vector2(700, 188), Ink); foundPic = new GameObject("picture", typeof(RectTransform)).AddComponent<RawImage>(); foundPic.transform.SetParent(foundBack.transform, false); var fr = foundPic.rectTransform; fr.anchorMin = fr.anchorMax = new Vector2(0, .5f); fr.pivot = new Vector2(0, .5f); fr.anchoredPosition = new Vector2(16, 0); fr.sizeDelta = new Vector2(136, 136);
+        foundBack = Box("found", root, new Vector2(1, 0), new Vector2(-760, 452), new Vector2(700, 188), Ink); foundPic = new GameObject("picture", typeof(RectTransform)).AddComponent<RawImage>(); foundPic.transform.SetParent(foundBack.transform, false); var fr = foundPic.rectTransform; fr.anchorMin = fr.anchorMax = new Vector2(0, .5f); fr.pivot = new Vector2(0, .5f); fr.anchoredPosition = new Vector2(16, 0); fr.sizeDelta = new Vector2(136, 136);
         foundHead = Label(foundBack.transform, new Vector2(0, 1), new Vector2(172, -14), 46, TextAnchor.UpperLeft, 516); foundLine = Label(foundBack.transform, new Vector2(0, 1), new Vector2(172, -68), 33, TextAnchor.UpperLeft, 510); foundLine.lineSpacing = .95f; foundBack.gameObject.SetActive(false);
         foreach (var t in GetComponentsInChildren<Graphic>(true)) t.raycastTarget = false;
     }
