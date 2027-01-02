@@ -45,8 +45,10 @@ def cable(a, b, sag=.5, n=8, r=.022):
     a, b = np.array(a, float), np.array(b, float); f = lambda u: a + (b - a) * u - Ua * sag * 4 * u * (1 - u); [keep(_rod('cable', f(i / n), f((i + 1) / n), r, 'pupil', seg=6, cap=.2)) for i in range(n)]
 def torn(a, foot, d):
     """A line that came off its mast: it falls by its own weight, lies in a curve on the ground, and its bare end still sparks."""
-    a, foot = np.array(a, float), np.array([*np.array(foot, float)[:2], S + .03]); side = np.array([d[1], -d[0], 0]); h = a[2] - foot[2]; f = lambda u: a + (foot - a) * [1, 1, 0] * (1 - (1 - u) ** 2.6) - Ua * h * u ** 1.25
-    pts = [f(i / 12) for i in range(13)] + [foot + d * .30 + side * .05, foot + d * .62 + side * .22, foot + d * .80 + side * .52, foot + d * .70 + side * .84, foot + d * .44 + side * .98 + Ua * .05]; [keep(_rod('cable', p, q, .018, 'pupil', seg=6, cap=.2)) for p, q in zip(pts, pts[1:])]
+    a = np.array(a, float); h = a[2] - S; side = np.array([d[1], -d[0], 0]); at = lambda x, y, z: np.array([a[0], a[1], S]) + d * x + side * y + Ua * z
+    way = [at(-.08, 0, h - .02), at(0, 0, h), at(.10, 0, h * .72), at(.17, .02, h * .42), at(.27, .03, h * .17), at(.44, .05, .30), at(.74, .09, .055), at(1.12, .20, .022), at(1.50, .44, .022), at(1.66, .80, .022), at(1.48, 1.12, .022), at(1.14, 1.20, .022), at(.92, 1.06, .07), at(.86, .98, .12)]; pts = []
+    for p0, p1, p2, p3 in zip(way, way[1:], way[2:], way[3:]): pts += [.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3) for t in (0, .25, .5, .75)]
+    [keep(_rod('cable', p, q, .018, 'pupil', seg=6, cap=.2)) for p, q in zip(pts, pts[1:])]
     e = pts[-1]; w = unit(e - pts[-2]); [keep(_rod('wire', e, e + unit(w + side * k * .5 + Ua * j * .5) * .07, .005, 'brass', seg=4)) for k, j in ((-1, .3), (0, 1), (1, .2))]; sparks(e + Ua * .10)
 def sparks(at): lamp(at, [1, .74, .42], 0, 5, 'spark')
 
@@ -455,7 +457,7 @@ def arcade():
         if i < n - 1 or True: fence((AX0, AY0 + i * b + .35), (AX0, AY0 + (i + 1) * b - .35), S, 2.3)
     for y, lit in ((AY0 + b * .5, 1), (AY0 + b * 2.5, 0), (AY0 + b * 4.5, 0), (AY0 + b * 6.5, 0)): pendant((20.5, y, S + 4.4), .9, 1.6, 7, bool(lit))
     for y, a in ((47.7, 8), (53.2, -14), (61.5, 20)): bench((22.3, y, S), 90 + a * .2) if a < 20 else crate((22.2, y, S), a, .8, .6)
-    for y in (AY0 + b * 1.5, AY0 + b * 3.5, AY0 + b * 5.5): lamp((19.2, y, S + 2.5), PALE, .9, 6)
+    for y in (AY0 + b * 1.5, AY0 + b * 3.5, AY0 + b * 5.5): lamp((19.9, y, S + 2.7), PALE, 1.5, 6.5)
     # the photographer's tripod with the camera still pointing at the square
     p = np.array([19.4, 50.6, S]); [keep(rod('leg', p + Ua * 1.25, p + aim(a, 0) * .42, .022, 'leather', seg=6)) for a in (20, 140, 260)]; part((.26, .30, .24), p + Ua * 1.38, 'leather', 90, bev=.04); keep(lathe('lens', [(.07, 0), (.08, .12), (.09, .14)], p + Ua * 1.38 - Xa * .14, -Xa, 'patina', 14)); col((.4, .4, 1.5), p + Ua * .75)
     for y in (41.42, 44.72): prop('pot', (22.42, y, S))
@@ -716,6 +718,8 @@ def float_(at, yaw):
     """A parade float: a cake for a hundred years with the city's shield on top."""
     G = turn(at, yaw); floatbed(G, yaw, 5.2, 2.5, .92, (-1.7, 1.7)); z = cake(turn(G(0, 0, .92), yaw), yaw, ((1.05, .62, 'paint_rose'), (.76, .52, 'paint_cream'), (.47, .42, 'paint_mint')), -.9)
     crest_on_post(G(-.9, .06, .92 + z + .02), yaw, 1.35, -5, ((.60, .085, .36),), 9, (.20, .36)); chair(G(1.3, .4, .93), yaw + 90); chair(G(1.5, -.5, .93), yaw + 80)
+    p = G(.55, 1.02, 1.10); d = unit(G(-.9, .06, 3.15) - p); keep(_lathe('can', [(.02, -.11), (.09, -.10), (.11, -.04), (.11, .08), (.13, .10), (.12, .11), (.10, .085)], p, d, 'steel_rust', 16)); keep(_lathe('lens', [(.10, .080), (.06, .095), (.0, .10)], p, d, 'lamp_warm', 14))      # one footlight still burns
+    x_ = unit(np.cross(d, Ua)); [keep(_rod('yoke', p + x_ * k * .125, G(.55, 1.02, .95) + x_ * k * .09, .011, 'steel_rust', seg=6)) for k in (-1, 1)]; _part((.26, .14, .03), G(.55, 1.02, .94), 'steel_rust', yaw, bev=.006); lamp(p + d * .45, WARM, 1.5, 5)
 
 
 # ------------------------------------------------------------------ the gate to the harbor, and the street behind it
@@ -836,7 +840,7 @@ def build():
     return rooms + H.pieces, None
 
 
-VIEWS = {'way0': ((.3, 11.6, 1.0), (-.1, 20, 4.2)), 'way2': ((.2, 22.5, 4.4), (0, 30, 8.2)), 'title': ((4.8, 46.6, 4.9), (-7.0, 76, 8.2)), 'way': ((.3, 17.2, 1.7), (0, 27, 5.5)), 'vestibule': ((-1.5, 27.4, 6.4), (1.0, 36, 6.3)), 'terrace': ((-6.5, 35.3, 6.5), (6, 60, 4.6)), 'terrace2': ((2.0, 50.0, 5.4), (0, 34, 10)), 'arcade': ((19.9, 42.6, 5.2), (20.9, 58, 5.0)), 'arcade2': ((22.2, 56.0, 5.2), (8, 64, 4.8)), 'tram': ((20.0, 70.8, 5.6), (27, 77, 4.9)), 'tram2': ((29.3, 78.8, 5.4), (20, 80.5, 5.0)), 'intram': ((24.9, 75.1, 5.5), (20, 74.3, 5.1)), 'square': ((9.5, 45.5, 5.8), (-4, 76, 6.5)), 'square2': ((-13.5, 72, 5.8), (10, 44, 6.0)), 'square3': ((0, 48.5, 5.3), (0, 76, 6.2)), 'high': ((-22, 38, 26), (4, 66, 2)), 'harbor': ((-10.8, 58.9, 5.2), (-30, 58.3, 5.7)), 'harbor2': ((-10.5, 54.0, 5.3), (-20, 59.6, 5.0)), 'harbor3': ((-17.2, 58.6, 5.0), (-34, 58.5, 6.3)), 'market': ((-12.2, 69.4, 5.2), (-16.6, 64.2, 4.1)), 'market2': ((-13.2, 48.0, 5.0), (-15.7, 45.4, 4.2)), 'market3': ((-10.9, 75.9, 5.1), (-13.6, 78.9, 4.2)), 'market4': ((11.6, 75.6, 5.1), (13.8, 79.2, 4.2))}
+VIEWS = {'way0': ((.3, 11.6, 1.0), (-.1, 20, 4.2)), 'way2': ((.2, 22.5, 4.4), (0, 30, 8.2)), 'title': ((4.8, 46.6, 4.9), (-7.0, 76, 8.2)), 'shield': ((10.3, 48.9, 5.3), (12.9, 45.5, 5.9)), 'way': ((.3, 17.2, 1.7), (0, 27, 5.5)), 'vestibule': ((-1.5, 27.4, 6.4), (1.0, 36, 6.3)), 'terrace': ((-6.5, 35.3, 6.5), (6, 60, 4.6)), 'terrace2': ((2.0, 50.0, 5.4), (0, 34, 10)), 'arcade': ((19.9, 42.6, 5.2), (20.9, 58, 5.0)), 'arcade2': ((22.2, 56.0, 5.2), (8, 64, 4.8)), 'tram': ((20.0, 70.8, 5.6), (27, 77, 4.9)), 'tram2': ((29.3, 78.8, 5.4), (20, 80.5, 5.0)), 'intram': ((24.9, 75.1, 5.5), (20, 74.3, 5.1)), 'square': ((9.5, 45.5, 5.8), (-4, 76, 6.5)), 'square2': ((-13.5, 72, 5.8), (10, 44, 6.0)), 'square3': ((0, 48.5, 5.3), (0, 76, 6.2)), 'high': ((-22, 38, 26), (4, 66, 2)), 'harbor': ((-10.8, 58.9, 5.2), (-30, 58.3, 5.7)), 'harbor2': ((-10.5, 54.0, 5.3), (-20, 59.6, 5.0)), 'harbor3': ((-17.2, 58.6, 5.0), (-34, 58.5, 6.3)), 'market': ((-12.2, 69.4, 5.2), (-16.6, 64.2, 4.1)), 'market2': ((-13.2, 48.0, 5.0), (-15.7, 45.4, 4.2)), 'market3': ((-10.9, 75.9, 5.1), (-13.6, 78.9, 4.2)), 'market4': ((11.6, 75.6, 5.1), (13.8, 79.2, 4.2))}
 PLAIN.update({'wood': (.16, .13, .10), 'lamp_warm': (1, .74, .42)})
 if __name__ == '__main__':
     reset(); [material(n, emit=e) for n, e in (('lamp', (.75, .95, .88)), ('lamp_warm', (1, .70, .36)))]; objs, _ = build()
