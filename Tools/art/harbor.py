@@ -261,13 +261,21 @@ BX, BY0, BY1, DECK_ = -66.9, 46.6, 82.0, 3.4; HB = 3.55
 def beam(y):
     """Half her width at the deck: a pointed bow in the south, a round stern in the north."""
     a = (y - BY0) / 7.5; b = (BY1 - y) / 2.6; return HB * (min(1, max(0, a)) * (2 - min(1, max(0, a)))) ** .8 * (1 - (1 - min(1, max(0, b))) ** 2) ** .5
+import bmesh
+def outward(o):
+    """Turns every face of the hull away from the ship's middle line. One far point to face would turn the last planks of the stern inside out."""
+    me = o.data; bm = bmesh.new(); bm.from_mesh(me); flip = []
+    for f in bm.faces:
+        c = ROT.T @ np.array(f.calc_center_median()); n = ROT.T @ np.array(f.normal); d = c - np.array([BX, min(74, max(56, c[1])), c[2]])
+        if n @ d < 0: flip.append(f)
+    bmesh.ops.reverse_faces(bm, faces=flip); bm.to_mesh(me); bm.free(); return o
 def ship():
     sheer = lambda y: .55 * max(0, (54 - y) / 7.4) ** 2; ys = np.concatenate([BY0 + 7.5 * np.linspace(0, 1, 9) ** 1.5, np.linspace(56, 78, 12), BY1 - 2.6 * (1 - np.linspace(0, 1, 8)[1:]) ** 1.8]); ny = len(ys) - 1; open_ = lambda y, s: s > 0 and 49.6 < y < 51.5
     gate = (49.72, 51.12); ys = np.sort(np.concatenate([ys[(ys < gate[0] - .15) | (ys > gate[1] + .15)], gate])); ny = len(ys) - 1; Y = lambda u: ys[int(round(u * ny))]
     for s in (-1, 1):
-        side_ = lambda u, v: (lambda y, z: (np.array([BX + s * (beam(y) + .0) * (1 - .42 * max(0, (1.3 - z) / 3.4) ** 1.6), y + .9 * max(0, (DECK_ - z) / 5) * (min(1, max(0, (55 - y) / 7)) - .4 * min(1, max(0, (y - 76) / 5))), z]), (y, z)))(Y(u), -1.9 + (DECK_ + 1.9) * v); keep(face_to(grid('hull', side_, ny, 8, 'rust', smooth=True), (BX + s * 60, 64, 1))); keep(face_to(grid('hull', lambda u, v: (side_(u, .62 + .38 * v)[0] + Xa * s * .02, side_(u, .62 + .38 * v)[1]), ny, 3, 'steel_rust', smooth=True), (BX + s * 60, 64, 1)))
+        side_ = lambda u, v: (lambda y, z: (np.array([BX + s * (beam(y) + .0) * (1 - .42 * max(0, (1.3 - z) / 3.4) ** 1.6), y + .9 * max(0, (DECK_ - z) / 5) * (min(1, max(0, (55 - y) / 7)) - .4 * min(1, max(0, (y - 76) / 5))), z]), (y, z)))(Y(u), -1.9 + (DECK_ + 1.9) * v); keep(outward(grid('hull', side_, ny, 8, 'rust', smooth=True))); keep(outward(grid('hull', lambda u, v: (side_(u, .62 + .38 * v)[0] + Xa * s * .02 + Fa * (.02 if Y(u) > 78 else -.02 if Y(u) < 52 else 0), side_(u, .62 + .38 * v)[1]), ny, 3, 'steel_rust', smooth=True)))
         mids = lambda u: (ys[int(u * ny)] + ys[min(ny, int(u * ny) + 1)]) / 2; stern = lambda y: y > (81.75 if s > 0 else 81.94); inside = lambda u, v: not (s > 0 and gate[0] < mids(u) < gate[1] or stern(mids(u)))      # open at the gangway amidships and at the one over the stern
-        for k, look, mat in ((0, s * 60, 'steel_rust'), (-.07, -s * .01, 'paint_cream')): keep(face_to(grid('bulwark', lambda u, v: (np.array([BX + s * max(0, beam(Y(u)) + k), Y(u), DECK_ - .02 + (1.02 + sheer(Y(u))) * v]), (Y(u), v)), ny, 1, mat, inside), (BX + look, 64, DECK_ + .5)))
+        for k, look, mat in ((0, s * 60, 'steel_rust'), (-.07, -s * .01, 'paint_cream')): keep((face_to if k else lambda o, _: outward(o))(grid('bulwark', lambda u, v: (np.array([BX + s * max(0, beam(Y(u)) + k), Y(u), DECK_ - .02 + (1.02 + sheer(Y(u))) * v]), (Y(u), v)), ny, 1, mat, inside), (BX + look, 64, DECK_ + .5)))
         for y0, y1 in zip(ys, ys[1:]):
             a, b = np.array([BX + s * beam(y0), y0, DECK_]), np.array([BX + s * beam(y1), y1, DECK_]); mid = (a + b) / 2; d = b - a; l = np.linalg.norm(d)
             if s > 0 and gate[0] - .01 <= y0 and y1 <= gate[1] + .01: continue
