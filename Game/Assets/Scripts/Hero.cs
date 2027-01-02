@@ -9,12 +9,16 @@ public class Hero : Actor
     [HideInInspector] public Pad pad;
     [HideInInspector] public Foe foe; [HideInInspector] public Rig rig; [HideInInspector] public Transform view;
 
-    enum Act { Move, Attack, Charge, Roll, Block, Hurt, Heal, Unbolt, Jolt, Dead }
-    Act act; enum Want { None, Light, Heavy, Roll, Heal, Use, Jolt } Want want; float wantT;
+    enum Act { Move, Attack, Charge, Roll, Block, Hurt, Heal, Unbolt, Jolt, Dead, Shoot }
+    Act act; enum Want { None, Light, Heavy, Roll, Heal, Use, Jolt, Off } Want want; float wantT;
     float rest, blockT, charge, stepPhase, blend; Vector3 vel, rollDir; bool landed, healed; int combo; float counterT; Vector3 lastA, lastB; TrailRenderer trail;
     Vector2 blendDir;
+    /// What the hero is doing by its plain name. Sticks, shield and gun have movements of their own for some of it: "block" may really be "tro_block".
+    public string Kind { get; private set; } = "";
+    new void Do(string name, float fade = .1f, float speed = 1, float from = 0) { Kind = name; base.Do(Own(name), fade, speed, from); }
+    string Own(string n) { if (Offs.InHand && clips.Has(Offs.Now.moves + "_" + n)) return Offs.Now.moves + "_" + n; var m = Arms.Now.moves; return m != "" && clips.Has(m + "_" + n) ? m + "_" + n : n; }
 
-    public override bool FeetFree => act == Act.Roll || act == Act.Dead || cur != null && (cur.name == "knockdown" || cur.name == "backstep" && t > .04f && t < .30f);
+    public override bool FeetFree => act == Act.Roll || act == Act.Dead || cur != null && (Kind == "knockdown" || Kind == "backstep" && t > .04f && t < .30f);
     public bool Busy => act != Act.Move && act != Act.Block;
     public bool Unbolting => act == Act.Unbolt; public bool Drinking => act == Act.Heal && !healed; public bool CounterReady => counterT > 0;
     /// Where its feet are taking it, for anything that has to aim ahead.
@@ -32,10 +36,10 @@ public class Hero : Actor
     public bool CanUnbolt => act != Act.Hurt && act != Act.Unbolt && act != Act.Dead && act != Act.Heal && act != Act.Charge && foe.Loose && Flat(foe.Pos - Pos).magnitude < foe.Grip + .95f && Vector3.Dot(foe.transform.forward, Flat(Pos - foe.Pos).normalized) > .25f;
     static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
 
+    TrailRenderer trail2; TrailRenderer Streak(string bone, float far) { var g = new GameObject("trail"); g.transform.SetParent(Bone(bone), false); g.transform.position = Along(bone, far); var trail = g.AddComponent<TrailRenderer>(); trail.time = .16f; trail.minVertexDistance = .04f; trail.widthCurve = AnimationCurve.Linear(0, .24f, 1, 0); trail.sharedMaterial = FX.Soft; trail.startColor = new Color(.85f, .93f, .90f, .42f); trail.endColor = new Color(.6f, .8f, .78f, 0); trail.emitting = false; return trail; }
     void Start()
     {
-        var g = new GameObject("trail"); g.transform.SetParent(Bone("weapon"), false); g.transform.position = Along("weapon", .74f); trail = g.AddComponent<TrailRenderer>();
-        trail.time = .16f; trail.minVertexDistance = .04f; trail.widthCurve = AnimationCurve.Linear(0, .24f, 1, 0); trail.sharedMaterial = FX.Soft; trail.startColor = new Color(.85f, .93f, .90f, .42f); trail.endColor = new Color(.6f, .8f, .78f, 0); trail.emitting = false;
+        trail2 = Streak("offhand", .56f); trail = Streak("weapon", .74f);
         anim.Play("Move"); gameObject.AddComponent<Tail>().Init(this, 4); gameObject.AddComponent<Feet>().Init(this, .12f, 1, .15f);
         // Drawn last and marked, so the part of the hero behind the Mason can show through as a quiet outline
         var bare = anim.GetComponentsInChildren<SkinnedMeshRenderer>(); outfit.Init();
@@ -47,19 +51,32 @@ public class Hero : Actor
             var all = new Material[r.sharedMaterials.Length]; for (int i = 0; i < all.Length; i++) all[i] = FX.Behind; c.sharedMaterials = all;
         }
         // Every weapon hangs in the same hand, and only one of them shows
-        held = new Renderer[Arms.All.Length][]; for (int i = 0; i < held.Length; i++) held[i] = System.Array.Find(bare, r => r.name == Arms.All[i].key).GetComponentsInChildren<Renderer>(true); Wield(Arms.Held);
+        held = new Renderer[Arms.All.Length][]; for (int i = 0; i < held.Length; i++) held[i] = System.Array.Find(bare, r => r.name == Arms.All[i].key).GetComponentsInChildren<Renderer>(true); lefts = new Renderer[Arms.All.Length + Offs.All.Length][]; for (int i = 0; i < lefts.Length; i++) { string k = i < Arms.All.Length ? Arms.All[i].key + "_left" : Offs.All[i - Arms.All.Length].key; var l = System.Array.Find(bare, r => r.name == k); lefts[i] = l ? l.GetComponentsInChildren<Renderer>(true) : new Renderer[0]; } Wield(Arms.Held);
         Be(woman);
     }
-    Renderer[][] held; int shown = -1;
+    Renderer[][] held, lefts; int shown = -1, shownLeft = -2; float leftArm; string leftRest = "";
+    /// The left hand: the second stick, the shield or the gun, or nothing while it is needed for a bottle or a bolt. Its arm is laid over the walking and the wrench's swings.
+    void Left()
+    {
+        bool two = Arms.Now.both && Arms.Now.moves != "", busy = act == Act.Unbolt || act == Act.Heal || act == Act.Jolt; int n = busy ? -1 : two ? Arms.Held : Offs.InHand ? Arms.All.Length + Offs.Held : -1;
+        if (n != shownLeft) { shownLeft = n; for (int i = 0; i < lefts.Length; i++) foreach (var r in lefts[i]) r.enabled = i == n; trail2.Clear(); }
+        string m = two ? Arms.Now.moves : Offs.InHand ? Offs.Now.moves : ""; bool own = cur != null && m != "" && cur.name.StartsWith(m + "_"); float to = n >= 0 && !own && (act == Act.Move || act == Act.Attack || act == Act.Charge || act == Act.Block) ? 1 : 0;
+        if (anim.layerCount < 2) return; if (m != "" && m != leftRest) { leftRest = m; anim.CrossFadeInFixedTime(m + "_rest", leftArm > .1f ? .12f : 0, 1); } leftArm = Mathf.MoveTowards(leftArm, to, Time.deltaTime * 10); anim.SetLayerWeight(1, leftArm);
+    }
     void Wield(int n) { if (held == null || n == shown) return; shown = n; for (int i = 0; i < held.Length; i++) foreach (var r in held[i]) r.enabled = i == n; trail.transform.position = Along("weapon", Arms.All[n].trail); trail.Clear(); }
     /// Takes the next weapon in hand.
-    public bool Swap() { int n = Arms.Next; if (n == Arms.Held || act != Act.Move && act != Act.Block) return false; Arms.Hold(n); rest = Mathf.Max(rest, .3f); Sound.At("clank", Pos, .45f, Arms.Now.pitch); FX.Glint(Along("weapon", Arms.Now.trail)); return true; }
+    public bool Swap() { int n = Arms.Next; if (n == Arms.Held || act != Act.Move && act != Act.Block) return false; if (act == Act.Block) Free(); Arms.Hold(n); rest = Mathf.Max(rest, .3f); Sound.At("clank", Pos, .45f, Arms.Now.pitch); FX.Glint(Along("weapon", Arms.Now.trail)); return true; }
+
+    /// The next thing for the left hand, or nothing there.
+    public bool SwapOff() { int n = Offs.Next; if (n == Offs.Held || Arms.Now.both || act != Act.Move && act != Act.Block) return false; if (act == Act.Block) Free(); Offs.Hold(n); rest = Mathf.Max(rest, .3f); Sound.At("clank", Pos, .4f, n == Offs.Trowel ? .75f : 1.25f); if (n > 0) FX.Glint(Along("offhand", .2f)); return true; }
+    /// Rivets in the gun. Every hit with the weapon in the right hand brings some back.
+    public float load = Offs.None; void Load(float by) { if (!Offs.Has(Offs.Riveter)) return; int was = (int)(load + .01f); load = Mathf.Min(Offs.Full, load + by); if ((int)(load + .01f) > was && Offs.Gun) Sound.At("rivet_load", Pos + Vector3.up, .45f, .95f + .06f * was); }
 
     public void Tick(float dt)
     {
-        if (pad.light) Queue(Want.Light); if (pad.heavy) Queue(Want.Heavy); if (pad.roll) Queue(Want.Roll); if (pad.heal) Queue(Want.Heal); if (pad.use) Queue(Want.Use); if (pad.jolt) Queue(Want.Jolt);
+        if (pad.light) Queue(Want.Light); if (pad.off || pad.heavy && Offs.InHand && act == Act.Block) Queue(Want.Off); else if (pad.heavy) Queue(Want.Heavy); if (pad.roll) Queue(Want.Roll); if (pad.heal) Queue(Want.Heal); if (pad.use) Queue(Want.Use); if (pad.jolt) Queue(Want.Jolt);
         if ((pad.light || pad.heavy) && act == Act.Attack && cur != null) { taps++; tapT = t; } if (act != Act.Attack && act != Act.Charge) Tempo = 0;
-        wantT -= dt; if (wantT <= 0) want = Want.None; Dud -= dt; if (Traits.Jolt && act != Act.Dead && !Mason && coil < 100) Coil(Traits.JoltFill * dt);
+        wantT -= dt; if (wantT <= 0) want = Want.None; Dud -= dt; Dry -= dt; if (Traits.Jolt && act != Act.Dead && !Mason && coil < 100) Coil(Traits.JoltFill * dt);
         dt = Step(dt); if (dt <= 0) return; Sprinting = false;
         counterT -= dt; guardRest = act == Act.Block ? .32f : guardRest - dt; rest -= dt; if (rest <= 0 && act != Act.Dead) stamina = Mathf.Min(Traits.Stamina, stamina + Regen * (act == Act.Block ? .4f : 1) * dt);
         Vector3 wish = Wish(), planar = Vector3.zero; if (locked && foe.Dead) locked = false;
@@ -68,25 +85,30 @@ public class Hero : Actor
         {
             case Act.Move: planar = Walk(wish, dt); if (!TryAct(wish) && pad.block) StartBlock(); break;
             case Act.Block:
-                blockT += dt; if (cur.name != "block" && t >= cur.Free) Do("block", .1f);
-                planar = cur.name == "block" ? wish * 1.5f : Vector3.zero; if (cur.name == "block") Face(wish, 420 * dt);
-                if (cur.name == "block_hit" && t < .18f) break;
-                if (!TryAct(wish) && !pad.block && blockT > .18f && (cur.name == "block" || t >= cur.Free)) Free();
+                blockT += dt; if (Kind != "block" && t >= cur.Free) Do("block", .1f);
+                planar = Kind == "block" ? wish * 1.5f : Vector3.zero; if (Kind == "block") Face(wish, 420 * dt);
+                if (Kind == "block_hit" && t < .18f) break;
+                if (!TryAct(wish) && !pad.block && blockT > .18f && (Kind == "block" || t >= cur.Free)) Free();
                 break;
             case Act.Charge:
-                Face(wish, 300 * dt); charge += dt * Arms.Pace; if (cur.name == "heavy_charge" && t >= cur.length) Do("heavy_hold", .05f, Arms.Pace);
+                Face(wish, 300 * dt); charge += dt * Arms.Pace; if (Kind == "heavy_charge" && t >= cur.length) Do("heavy_hold", .05f, Arms.Pace);
                 if (want == Want.Roll) { want = Want.None; if (Spend(Traits.RollCost)) { Roll(wish); break; } }
                 if (charge > .38f && !pad.heavyHeld || charge > 1.5f) { stepFrom = Flat(foe.Pos - Pos).magnitude; Eye(); Do("heavy", .04f, Arms.Pace); Stats.Swung(Arms.Tag("heavy")); act = Act.Attack; landed = false; struck.Clear(); combo = 0; Sound.At("whoosh_heavy", Pos, .8f, Arms.Now.pitch, .22f / Arms.Pace); }
                 break;
             case Act.Attack:
                 if (t < (cur.active.Length > 0 ? cur.active[0] : 0) - .02f) Aim(wish, dt);
-                if (Arms.Now.timed && cur.cancel > 0 && cur.name.StartsWith("light") && Crossed(cur.cancel - .06f)) { Sound.At("drum", Pos + Vector3.up, .32f, 1.5f + .12f * Tempo); FX.Glint(Along("weapon", Arms.Now.trail)); }
-                if (Arms.Now.quake > 0 && cur.name == "heavy" && Crossed(cur.active[1])) Quake();
+                // Several blows in one movement: each may land on the same robot again
+                if (cur.hits.Length > 0) for (int i = 0; i < cur.hits.Length; i++) if (Crossed(cur.hits[i])) { struck.Clear(); landed = false; Sound.At("whoosh", Pos, .45f, 1.15f + .04f * i); }
+                if (Arms.Now.timed && cur.cancel > 0 && Kind.StartsWith("light") && Crossed(cur.cancel - .06f)) { Sound.At("drum", Pos + Vector3.up, .32f, 1.5f + .12f * Tempo); FX.Glint(Along("weapon", Arms.Now.trail)); }
+                if (Arms.Now.quake > 0 && Kind == "heavy" && Crossed(cur.active[1])) Quake();
                 // A roll can break off a wind-up, or follow straight after the blow
                 if ((t >= cur.cancel || want == Want.Roll && (t < cur.active[0] - .03f || t > cur.active[1] + .02f)) && TryAct(wish)) break;
                 if (t >= cur.Free && (wish.sqrMagnitude > .01f || pad.block)) Free(); else if (t >= cur.length) Free();
                 break;
             case Act.Roll: if ((t >= cur.Free || counterT > 0 && want == Want.Light && t > .46f) && TryAct(wish)) break; if (t >= cur.Free && wish.sqrMagnitude > .01f || t >= cur.length) Free(); break;
+            case Act.Shoot:
+                if (t < cur.impact) Turn(Target() - Pos, 900 * dt); if (Crossed(cur.impact)) Fire();
+                if (t >= cur.cancel && TryAct(wish)) break; if (t >= cur.Free && (wish.sqrMagnitude > .01f || pad.block) || t >= cur.length) Free(); break;
             case Act.Hurt: if (t >= cur.Free && !TryAct(wish)) Free(); break;
             case Act.Heal:
                 planar = wish * .7f;
@@ -118,7 +140,7 @@ public class Hero : Actor
             else if (!foe.Ending && along > 0 && from.magnitude < foe.Bulk) cc.Move(from.normalized * Mathf.Min(foe.Bulk - from.magnitude, 3.2f * dt));
         }
         if (foe.Arena > 0 && foe.awake && !foe.Ending && act != Act.Unbolt) { var o = Flat(Pos - foe.Middle); if (o.magnitude > foe.Arena) cc.Move(o.normalized * Mathf.Max(foe.Arena - o.magnitude, -6 * dt)); }      // the deep edge is out of bounds while it fights
-        trail.emitting = act == Act.Attack && cur.active.Length == 2 && t > cur.active[0] - .05f && t < cur.active[1] + .03f;
+        trail.emitting = act == Act.Attack && cur.active.Length == 2 && t > cur.active[0] - .05f && t < cur.active[1] + .03f; trail2.emitting = trail.emitting && Arms.Now.both && Arms.Now.moves != "" && Kind != "bash"; if (Kind == "bash") trail.emitting = false;
     }
 
     void Queue(Want w) { want = w; wantT = w == Want.Use ? .6f : .28f; if (w == Want.Roll) rollWish = Wish(); }
@@ -164,9 +186,20 @@ public class Hero : Actor
             case Want.Light:
                 if (CanUnbolt) { want = Want.Use; return TryAct(wish); } stepFrom = Flat(foe.Pos - Pos).magnitude;
                 if (counterT > 0 && Spend(LightCost * Arms.Now.cost)) { counterT = 0; combo = 0; act = Act.Attack; landed = false; struck.Clear(); vel = Vector3.zero; Turn(foe.Pos - Pos, 180); Do("counter", .05f, Arms.Pace); Stats.Swung(Arms.Tag("counter")); Sound.At("whoosh_heavy", Pos, .8f, 1.15f * Arms.Now.pitch, .12f / Arms.Pace); return true; }
-                if (!Spend(LightCost * Arms.Now.cost)) break; Keep(); int next = act == Act.Attack && cur.name.StartsWith("light") ? combo % 3 + 1 : 1; combo = next; act = Act.Attack; landed = false; struck.Clear(); vel = Vector3.zero;
+                if (!Spend(LightCost * Arms.Now.cost)) break; Keep(); int next = act == Act.Attack && Kind.StartsWith("light") ? combo % 3 + 1 : 1; combo = next; act = Act.Attack; landed = false; struck.Clear(); vel = Vector3.zero;
                 if (wish.sqrMagnitude > .1f && !locked) Turn(wish, 90); Eye(); Do("light" + next, next == 1 ? .07f : .05f, Arms.Pace); Stats.Swung(Arms.Tag("light" + next)); Sound.At(next == 3 || Arms.Now.quake > 0 ? "whoosh_heavy" : "whoosh", Pos, .55f, (.95f + next * .05f) * Arms.Now.pitch, (next == 3 ? .42f : .30f) / Arms.Pace); return true;
             case Want.Heavy: if (!Spend(HeavyCost * Arms.Now.cost)) break; Keep(); act = Act.Charge; charge = 0; vel = Vector3.zero; Do("heavy_charge", .08f, Arms.Pace); return true;
+            case Want.Off:
+                if (Offs.Shield)
+                {
+                    if (!Spend(Offs.BashCost)) break; act = Act.Attack; combo = 0; landed = false; struck.Clear(); vel = Vector3.zero; stoop = 0; prey = null; stepFrom = Flat(foe.Pos - Pos).magnitude; if (wish.sqrMagnitude > .1f && !locked) Turn(wish, 90); Do("bash", .05f); Stats.Swung("trowel"); Sound.At("whoosh_heavy", Pos, .6f, .9f, .05f); return true;
+                }
+                if (Offs.Gun)
+                {
+                    if (load < .99f) { if (Dry <= 0) { Dry = .4f; Sound.At("clank", Pos, .3f, 1.8f); } break; }
+                    act = Act.Shoot; combo = 0; vel = Vector3.zero; Do("shoot", .06f); Stats.Swung("riveter"); return true;
+                }
+                break;
             case Want.Jolt: if (!Traits.Jolt) break; if (coil < 100) { if (Dud <= 0) { Dud = .4f; Sound.At("clank", Pos, .3f, .6f); } break; } coil = 0; Jolted?.Invoke(); act = Act.Jolt; vel = Vector3.zero; Do("jolt", .07f); Sound.At("jolt_up", Pos + Vector3.up, .8f); return true;
             case Want.Heal: if (flasks > 0 && health < maxHealth) { act = Act.Heal; healed = false; vel = Vector3.zero; Do("heal", .1f); return true; } break;
         }
@@ -177,7 +210,7 @@ public class Hero : Actor
     public int Tempo { get; private set; } int taps, note; float tapT;
     void Keep()
     {
-        bool kept = Arms.Now.timed && act == Act.Attack && cur.name.StartsWith("light") && taps == 1 && tapT > cur.cancel - Arms.Early && tapT < cur.cancel + Arms.Late; taps = 0; if (!kept) { Tempo = 0; return; }
+        bool kept = Arms.Now.timed && act == Act.Attack && Kind.StartsWith("light") && taps == 1 && tapT > cur.cancel - Arms.Early && tapT < cur.cancel + Arms.Late; taps = 0; if (!kept) { Tempo = 0; return; }
         Tempo = Mathf.Min(Arms.Row, Tempo + 1); Sound.Beat("march" + Tempo + "_" + (note++ & 7), .6f); Stats.Swung("in time");
     }
 
@@ -186,7 +219,7 @@ public class Hero : Actor
         rolls++; act = Act.Roll; vel = Vector3.zero;
         if (wish.sqrMagnitude <= .04f) wish = rollWish; if (wish.sqrMagnitude > .04f) { Turn(wish, 360); Do("roll", .04f); } else Do("backstep", .04f);
         // The same three efforts in turn, so the fights of the test bot stay as they were
-        bool tumbles = cur.name == "roll"; Sound.At("tumble", Pos, tumbles ? .75f : .35f, .94f + .04f * (rolls * 2 % 4), tumbles ? .05f : 0); Sound.At("grunt_" + Voice + rolls % 3, Pos + Vector3.up * 1.3f, tumbles ? .55f : .35f, .97f + .02f * (rolls * 3 % 4)); FX.Puff(Pos, FX.Dust, 6, .8f);
+        bool tumbles = Kind == "roll"; Sound.At("tumble", Pos, tumbles ? .75f : .35f, .94f + .04f * (rolls * 2 % 4), tumbles ? .05f : 0); Sound.At("grunt_" + Voice + rolls % 3, Pos + Vector3.up * 1.3f, tumbles ? .55f : .35f, .97f + .02f * (rolls * 3 % 4)); FX.Puff(Pos, FX.Dust, 6, .8f);
     }
 
     void StartBlock() { act = Act.Block; blockT = guardRest > 0 ? .2f : 0; vel = Vector3.zero; Do("block", .06f); Sound.At("guard", Pos, .25f); }
@@ -203,21 +236,35 @@ public class Hero : Actor
     {
         if (freeze <= 0) lean = Mathf.Lerp(lean, act == Act.Attack && t < cur.Free ? stoop : 0, 1 - Mathf.Exp(-Time.deltaTime * (act == Act.Attack ? 22 : 9))); Bend();
         if (flask) flask.enabled = act == Act.Heal && cur != null && t > .20f && t < 1.16f;
-        Wield(act == Act.Unbolt ? 0 : Arms.Held); var arm = Arms.Now;
+        Left(); Wield(act == Act.Unbolt || act == Act.Jolt && Arms.Now.both && Arms.Now.moves != "" ? 0 : Arms.Held); var arm = Arms.Now; bool bash = Kind == "bash", twin = arm.both && arm.moves != "";
         Vector3 a = Along("weapon", arm.root), b = Along("weapon", arm.tip);
-        if (act == Act.Attack && freeze <= 0 && cur.Hot(t))
+        // Which hand strikes now: sticks take turns, and come down together at the end of a row
+        int blow = 0, blows = 1; bool right = !bash, left = bash; if (act == Act.Attack) { blows = cur.hits.Length + 1; foreach (float x in cur.hits) if (t >= x) blow++; if (twin && !bash) { bool end = blow == blows - 1 && Kind != "light1" && Kind != "light2"; left = end || (blow % 2 == 1) != cur.left; right = end || !left; } }
+        Vector3 la = Along("offhand", bash ? Offs.Now.root : arm.root), lb = Along("offhand", bash ? Offs.Now.tip : arm.tip); bool hot = act == Act.Attack && freeze <= 0 && cur.Hot(t);
+        if (hot && right) Cut(a, b, lastA, lastB, arm, blow, blows); if (hot && left) Cut(la, lb, lastC, lastD, arm, blow, blows);
+        if (hot) { bool broke = right && Breakable.Sweep(lastA, lastB, a, b, Mathf.Max(.16f, arm.thick - .05f), Pos, Kind == "heavy" ? 3.4f : 2.4f) > 0; broke |= left && Breakable.Sweep(lastC, lastD, la, lb, bash ? .24f : Mathf.Max(.16f, arm.thick - .05f), Pos, Kind == "heavy" || bash ? 3.4f : 2.4f) > 0; if (broke) rig.Shake(.07f); if (!bash) Ring(right ? b : lb, right ? lastB : lastD); }
+        if (act == Act.Roll && t < .5f) Breakable.Sweep(Pos + Vector3.up * .15f, Pos + Vector3.up * .7f, Pos + transform.forward * .3f + Vector3.up * .15f, Pos + transform.forward * .3f + Vector3.up * .7f, .30f, Pos - transform.forward, 2.2f); if (act != Act.Attack) rang = false;
+        lastA = a; lastB = b; lastC = la; lastD = lb;
+    }
+    Vector3 lastC, lastD;
+
+    /// One blow of one hand, from where it was a frame ago to where it is now.
+    void Cut(Vector3 a, Vector3 b, Vector3 lastA, Vector3 lastB, Arm arm, int blow, int blows)
+    {
+            bool bash = Kind == "bash", last = blow == blows - 1; float thick = bash ? Offs.Now.thick : arm.thick;
+            // A row of blows shares what one swing does. In a heavy one the last counts double
+            float part = blows == 1 ? 1 : Kind == "heavy" ? (last ? 2f : 1f) / (blows + 1) : 1f / blows;
             for (int n = Foe.All.Count - 1; n >= 0; n--)
             for (int i = 0; i <= 8; i++)
             {
                 // Each swing can land once on every robot in its way
-                var foe = Foe.All[n]; if (struck.Contains(foe) || (foe.Pos - Pos).sqrMagnitude > 49) break; float k = i / 8f; if (!foe.Touch(Vector3.Lerp(lastA, a, k), Vector3.Lerp(lastB, b, k), arm.thick, out var at, out var what)) continue;
-                struck.Add(foe); bool first = !landed; landed = true; bool heavy = cur.name == "heavy", counter = cur.name == "counter"; float full = heavy ? Mathf.InverseLerp(.38f, 1.1f, charge) : 0;
-                if (first) Charge(heavy ? 18 : counter ? 25 : cur.name == "light3" ? 13 : 9); if (heavy) heaviesLanded++; else if (counter) counters++; else lightsLanded++;
-                float dmg = heavy ? Mathf.Lerp(24, 38, full) : counter ? 28 : cur.name == "light3" ? 15 : 10; dmg *= Traits.Damage * arm.damage * (1 + Arms.InTime * Tempo); float strain = heavy ? Mathf.Lerp(20, 32, full) : counter ? 26 : cur.name == "light3" ? 11 : 7; strain *= Traits.Strain * arm.strain * (1 + Arms.InTimeStrain * Tempo);
-                if (foe.open) { foe.open = false; dmg *= Gear.Open; FX.Arc(at, 14); } float was = foe.health; foe.Struck(dmg, strain, at, heavy || counter, what); Stats.Landed(Arms.Tag(cur.name), was - foe.health); float stop = heavy ? Mathf.Lerp(.13f, .18f, full) : counter ? .14f : cur.name == "light3" ? .11f : .08f; stop *= arm.stop; if (arm.quake > 0) Sound.At("knock_stone", at, .7f, .7f); freeze = stop; foe.freeze = Mathf.Max(foe.freeze, stop * .7f); rig.Shake(heavy || counter ? .36f : .17f); rig.Punch(heavy || counter ? 4 : 1.2f);
+                var foe = Foe.All[n]; if (struck.Contains(foe) || (foe.Pos - Pos).sqrMagnitude > 49) break; float k = i / 8f; if (!foe.Touch(Vector3.Lerp(lastA, a, k), Vector3.Lerp(lastB, b, k), thick, out var at, out var what)) continue;
+                struck.Add(foe); bool first = !landed; landed = true; bool heavy = Kind == "heavy", counter = Kind == "counter", hard = (heavy || counter) && last || bash; float full = heavy ? Mathf.InverseLerp(.38f, 1.1f, charge) : 0;
+                if (first) { Charge((heavy ? 18 : counter ? 25 : Kind == "light3" ? 13 : 9) * part); if (!bash) Load((heavy || counter ? Offs.Big : Offs.Small) * part); } if (heavy) heaviesLanded++; else if (counter) counters++; else lightsLanded++;
+                float dmg = heavy ? Mathf.Lerp(24, 38, full) : counter ? 28 : Kind == "light3" ? 15 : 10; dmg *= Traits.Damage * arm.damage * (1 + Arms.InTime * Tempo); float strain = heavy ? Mathf.Lerp(20, 32, full) : counter ? 26 : Kind == "light3" ? 11 : 7; strain *= Traits.Strain * arm.strain * (1 + Arms.InTimeStrain * Tempo);
+                if (Offs.InHand) { dmg *= Offs.OneHand; strain *= Offs.OneHand; } dmg *= part; strain *= part; if (bash) { dmg = Offs.BashHarm * Traits.Damage; strain = Offs.BashStrain * Traits.Strain; }
+                if (foe.open) { foe.open = false; dmg *= Gear.Open; FX.Arc(at, 14); } float was = foe.health; foe.Struck(dmg, strain, at, hard, what); Stats.Landed(bash ? "trowel" : Arms.Tag(Kind), was - foe.health); float stop = heavy ? Mathf.Lerp(.13f, .18f, full) : counter ? .14f : Kind == "light3" ? .11f : .08f; stop = bash ? .11f : stop * arm.stop * (last ? 1 : .6f); if (bash) Sound.At("bash", at, .85f, Random.Range(.95f, 1.05f)); else if (arm.both && arm.moves != "") Sound.At("stick", at, last ? .75f : .5f, .95f + .05f * blow); if (arm.quake > 0 && !bash) Sound.At("knock_stone", at, .7f, .7f); freeze = stop; foe.freeze = Mathf.Max(foe.freeze, stop * .7f); rig.Shake(hard ? .36f : .17f); rig.Punch(hard ? 4 : 1.2f);
             }
-        if (act == Act.Attack && freeze <= 0 && cur.Hot(t)) { if (Breakable.Sweep(lastA, lastB, a, b, Mathf.Max(.16f, arm.thick - .05f), Pos, cur.name == "heavy" ? 3.4f : 2.4f) > 0) rig.Shake(.07f); Ring(b); } else if (act == Act.Roll && t < .5f) Breakable.Sweep(Pos + Vector3.up * .15f, Pos + Vector3.up * .7f, Pos + transform.forward * .3f + Vector3.up * .15f, Pos + transform.forward * .3f + Vector3.up * .7f, .30f, Pos - transform.forward, 2.2f); if (act != Act.Attack) rang = false;
-        lastA = a; lastB = b;
     }
 
     /// A heavy weapon's heavy swing ends in the ground: whoever stands close and wasn't hit by it is shaken.
@@ -243,13 +290,13 @@ public class Hero : Actor
 
     bool rang; string rung; public int knocks; public string knocked = "";
     /// The wrench meets something solid: sparks and a ring, and with nobody around to fight it bounces back.
-    void Ring(Vector3 tip)
+    void Ring(Vector3 tip, Vector3 lastB)
     {
-        if (rung != cur.name) { rung = cur.name; rang = false; } if (prevT < cur.active[0]) rang = false; if (rang) return; var chest = Pos + Vector3.up * 1.15f;
+        if (rung != Kind) { rung = Kind; rang = false; } if (prevT < cur.active[0]) rang = false; if (rang) return; var chest = Pos + Vector3.up * 1.15f;
         // What the swing was meant for breaks, even if a wall or a shelf behind it would have caught the wrench first
-        if (prey && !prey.Broken && Open(chest, prey.Foot + Vector3.up * prey.Tall * .5f)) { if (t > (cur.active[0] + cur.active[1]) * .5f) { prey.Break(Pos, cur.name == "heavy" ? 3.4f : 2.4f); rig.Shake(.07f); } return; }
+        if (prey && !prey.Broken && Open(chest, prey.Foot + Vector3.up * prey.Tall * .5f)) { if (t > (cur.active[0] + cur.active[1]) * .5f) { prey.Break(Pos, Kind == "heavy" ? 3.4f : 2.4f); rig.Shake(.07f); } return; }
         if (!Solid(chest, tip, out var hit) && !Solid(lastB, tip, out hit)) return; rang = true; knocks++; knocked = hit.collider.name;
-        bool fight = landed || Hunted || prey; Breakable.Burst(hit.point, .42f, 1.6f); string n = hit.collider.name; bool heavy = cur.name == "heavy"; var was = Random.state;
+        bool fight = landed || Hunted || prey; Breakable.Burst(hit.point, .42f, 1.6f); string n = hit.collider.name; bool heavy = Kind == "heavy"; var was = Random.state;
         if (n.Contains("wood")) { Sound.At("knock_wood", hit.point, heavy ? 1 : .8f, Random.Range(.92f, 1.08f)); FX.Bits(hit.point, new Color(.42f, .33f, .23f), heavy ? 9 : 5, 2, .035f); } else if (n.Contains("metal")) { Sound.At("knock_metal", hit.point, heavy ? 1 : .8f, Random.Range(.92f, 1.08f)); FX.Sparks(hit.point, heavy ? 20 : 12); } else { Sound.At("knock_stone", hit.point, heavy ? 1 : .8f, Random.Range(.92f, 1.08f)); FX.Sparks(hit.point, heavy ? 12 : 7); FX.Chips(hit.point, heavy ? 8 : 4); FX.Puff(hit.point, FX.Dust, 3, .5f); }
         if (!fight)
         {
@@ -272,16 +319,16 @@ public class Hero : Actor
         // Nothing stops the jolt once the wrench is up, but standing there costs half of every blow
         if (act == Act.Jolt && t < cur.impact + .08f) { hitsTaken++; health -= dmg * .5f; Blink(new Color(.24f, .03f, .025f)); rig.Shake(.25f); Sound.At("hurt", Pos, .6f); if (health <= 0) Die(); return Result.Hit; }
         // In the Mason's whole armor a small robot's blow hurts, but doesn't stop a heavy swing
-        if (Gear.Four(Gear.Mason) && !Mason && !(foe is Marshal) && (act == Act.Charge || act == Act.Attack && cur.name == "heavy") && health > dmg) { hitsTaken++; health -= dmg; Blink(new Color(.24f, .03f, .025f)); rig.Shake(.3f); Sound.At("hurt", Pos, .6f); Sound.At("knock_stone", Pos + Vector3.up, .6f); FX.Chips(Pos + Vector3.up * 1.2f, 5); return Result.Hit; }
-        var dir = Flat(from - Pos).normalized; bool front = Vector3.Dot(transform.forward, dir) > .1f;
+        if (Gear.Four(Gear.Mason) && !Mason && !(foe is Marshal) && (act == Act.Charge || act == Act.Attack && Kind == "heavy") && health > dmg) { hitsTaken++; health -= dmg; Blink(new Color(.24f, .03f, .025f)); rig.Shake(.3f); Sound.At("hurt", Pos, .6f); Sound.At("knock_stone", Pos + Vector3.up, .6f); FX.Chips(Pos + Vector3.up * 1.2f, 5); return Result.Hit; }
+        var dir = Flat(from - Pos).normalized; bool front = Vector3.Dot(transform.forward, dir) > (Offs.Shield ? -.15f : .1f);
         if (act == Act.Block && front && blockable)
         {
-            if (blockT < .20f && cur.name == "block")
+            if (blockT < (Offs.Shield ? Offs.Window : .20f) && Kind == "block")
             {
                 parries++; Ready(1.2f); stamina = Mathf.Min(Traits.Stamina, stamina + (Gear.Four(Gear.Drummer) ? Gear.Parry : 12)); Charge(12); Do("parry", .03f); act = Act.Hurt; freeze = .12f; Blink(new Color(.16f, .19f, .18f)); rig.Shake(.25f); rig.Punch(5);
-                Sound.At("parry", Pos, 1); FX.Sparks(Along("weapon", .5f), 22); return Result.Parried;
+                Sound.At("parry", Pos, 1); FX.Sparks(Offs.Shield ? Along("offhand", 0) : Along("weapon", .5f), 22); return Result.Parried;
             }
-            stamina -= weight * Traits.Guard; rest = .8f; health -= dmg * .12f; FX.Sparks(Along("weapon", .3f), 8); Sound.At("clank", Pos, .9f, Random.Range(.9f, 1.05f)); rig.Shake(.22f); freeze = .07f;
+            stamina -= weight * Traits.Guard * (Offs.Shield ? Offs.Guard : 1); rest = .8f; health -= Offs.Shield ? 0 : dmg * .12f; FX.Sparks(Offs.Shield ? Along("offhand", 0) : Along("weapon", .3f), 8); Sound.At(Offs.Shield ? "bash" : "clank", Pos, .9f, Random.Range(.9f, 1.05f)); rig.Shake(.22f); freeze = .07f;
             if (health <= 0) { stamina = Mathf.Max(0, stamina); Die(); return Result.Broken; }
             if (stamina > 0) { Do("block_hit", .03f); return Result.Blocked; }
             stamina = 0; rest = 1.3f; act = Act.Hurt; Do("guard_break", .04f); Sound.At("break", Pos, .9f); return Result.Broken;
@@ -299,6 +346,19 @@ public class Hero : Actor
     public void Place(Vector3 at, float yaw) { cc.enabled = false; transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; vel = push = Vector3.zero; }
     /// Lying on the floor, then getting up.
     public void GetUp() { act = Act.Hurt; Do("knockdown", 0, .6f, .62f); }
+    /// Where a shot goes: at the robot the hero faces or looks at, else wherever the camera points.
+    Vector3 Target()
+    {
+        var eye = view.forward; if (foe && !foe.Ending) { var to = foe.Pos - Pos; if (to.magnitude < 20 && (locked || Vector3.Angle(Flat(eye), Flat(to)) < 24) && Mathf.Abs(to.y) < 6) return foe.Bone("chest").position; }
+        return Physics.Raycast(view.position, eye, out var hit, 40, 1 << 6, QueryTriggerInteraction.Ignore) && Vector3.Dot(hit.point - Pos, transform.forward) > 1 ? hit.point : view.position + eye * 40;
+    }
+    void Fire()
+    {
+        load = Mathf.Max(0, load - 1); var at = Along("offhand", Offs.Now.tip) + Bone("offhand").forward * .08f; var from = Pos + Vector3.up * 1.2f; if (Physics.Linecast(from, at, out var wall, 1 << 6, QueryTriggerInteraction.Ignore)) at = wall.point - (at - from).normalized * .05f; var way = Target() - at; if (Vector3.Angle(way, transform.forward) > 50) way = transform.forward;
+        Rivet.Shoot(this, at, way); Sound.At("rivet", at, .8f, Random.Range(.96f, 1.04f)); FX.Sparks(at, 8); FX.Puff(at, FX.Dust, 5, .9f); rig.Shake(.16f); rig.Punch(2);
+    }
+    /// Seconds the line on screen still shows that the gun is empty.
+    public float Dry { get; private set; }
     /// Seconds the ring on screen still shakes after a jolt on an empty coil.
     public float Dud { get; private set; }
     public System.Action Jolted;
@@ -306,7 +366,7 @@ public class Hero : Actor
     /// Against the Mason the coil fills as it always did. Anywhere else it takes about half the hits.
     void Charge(float by) => Coil(by * (Mason ? 1 : 1.9f));
     void Coil(float by) { bool was = coil >= 100; coil = Mathf.Min(100, coil + by); if (!was && coil >= 100 && Traits.Jolt) { Sound.At("zap", Pos, .35f, 1.9f); Sound.At("glint", Pos, .5f, .8f); FX.Glint(Along("weapon", .8f)); } }
-    public void Rest() { maxHealth = Traits.Health; health = maxHealth; stamina = Traits.Stamina; flasks = 3; }
+    public void Rest() { maxHealth = Traits.Health; health = maxHealth; stamina = Traits.Stamina; flasks = 3; load = Offs.Full; }
 
     /// A well-timed roll or block opens a short window for the counter swing.
     void Ready(float time) { if (counterT <= 0) { Sound.At("glint", Pos, .7f); FX.Glint(Along("weapon", .8f)); } counterT = time * Traits.Window; }
