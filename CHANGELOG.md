@@ -1,5 +1,9 @@
 # Changelog
 
+## Next build, not out yet
+
+- The four lights that count the Grand Marshal's beat are larger and stay lit for the first third of each beat.
+
 ## Boltwatch 0.11 (January 2, 2027)
 
 **The Grand Marshal**
