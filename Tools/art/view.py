@@ -8,7 +8,7 @@ DOORS=os.environ.get('DOORS','shut')
 for f in os.environ.get('MAPS','Hall,Lab,Square').split(','):
     had=set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=W+f+'.fbx')
     for o in set(bpy.data.objects)-had:
-        if o.type=='MESH' and o.name.startswith(('COL_','Lid','Solid')) : bpy.data.objects.remove(o)
+        if o.type=='MESH' and o.name.startswith(('COL_','Lid','Solid',*[a+b for b in os.environ.get('HIDE','').split(',') if b for a in ('Room_','Decals_','Growth_')])) : bpy.data.objects.remove(o)
 PLAIN=None
 import re
 src=open(A+'Editor/Build.cs').read(); pl={m[0]:tuple(float(x.strip().rstrip('f')) for x in m[1].split(',')[:3]) for m in re.findall(r'\{ "(\w+)", new Color\(([^)]*)\)',src)}
@@ -32,6 +32,12 @@ sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SPP','8')); sc.
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(1,.2,.9,1) if os.environ.get('PINK') else (.62,.68,.72,1); w.node_tree.nodes['Background'].inputs[1].default_value=1
 c=bpy.data.cameras.new('c'); cam=bpy.data.objects.new('c',c); sc.collection.objects.link(cam); sc.camera=cam; c.clip_start=.05; c.clip_end=400
 l=bpy.data.objects.new('l',bpy.data.lights.new('l','POINT')); l.data.energy=260; l.data.shadow_soft_size=.4; sc.collection.objects.link(l)
+if os.environ.get('MOOD'):      # MOOD=1: the lamps of the maps and a low sun, about as dark as the game
+    l.data.energy=0; w.node_tree.nodes['Background'].inputs[0].default_value=(.20,.25,.28,1); w.node_tree.nodes['Background'].inputs[1].default_value=.7; sc.cycles.use_denoising=True; sc.view_settings.exposure=float(os.environ.get('EXP','.4'))
+    q=bpy.data.objects.new('sun',bpy.data.lights.new('sun','SUN')); q.data.energy=1.0; q.data.color=(.90,.93,.90); q.rotation_euler=Vector((-.38,-.15,1)).to_track_quat('Z','Y').to_euler(); sc.collection.objects.link(q)
+    for f in os.environ.get('MAPS','Hall,Lab,Square').split(','):
+        if os.path.exists(W+f+'.json'):
+            for k in json.load(open(W+f+'.json'))['lamps']: d=bpy.data.lights.new('k','POINT'); d.energy=k['power']*42; d.color=k['colour']; d.shadow_soft_size=.15; o=bpy.data.objects.new('k',d); o.location=(-k['at'][0],-k['at'][1],k['at'][2]); sc.collection.objects.link(o)
 out,size,cols=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); ims=[]
 from PIL import Image, ImageDraw
 V=sys.argv[4:] if len(sys.argv)>5 else sys.argv[4].split(',')

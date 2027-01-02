@@ -8,14 +8,14 @@ CUT = ('ivy', 'fern', 'leaves', 'palm', 'bunting', 'banner', 'emblem'); D, DR, D
 MAPS = [f for f in ('Hall', 'Lab', 'Square', 'Docks', 'Heights') if os.path.exists(os.path.join(W, f + '.fbx'))]
 for f in MAPS[1:]: rooms += json.load(open(os.path.join(W, f + '.json')))['rooms']
 rooms.append(dict(name='Hall', lo=[-13, -12.1, -1.5], hi=[13, 12.1, 20])); name = [r['name'] for r in rooms]; LO, HI = np.array([r['lo'] for r in rooms]), np.array([r['hi'] for r in rooms])
-src = open(os.path.join(A, 'Editor', 'Build.cs')).read(); OUT = ['Way', 'Terrace', 'Arcade', 'Tram', 'Square', 'Harbor', 'City', 'Quay', 'Steps', 'Shed', 'Pier', 'Ship', 'Office', 'Wharf', 'Mole', 'Yard', 'Sea', 'Climb', 'Lane', 'Ringers', 'Ledge', 'Close', 'Hill']; sees = {m[0]: re.findall(r'"(\w+)"', m[1]) + (OUT if 'open' in m[2] else []) for m in re.findall(r'\{ "(\w+)", new\[\] \{ ([^}]*) \}(\.Concat\(open\)\.ToArray\(\))? \}', src)}; AIRY = [n for n in OUT if n != 'Way']
+src = open(os.path.join(A, 'Editor', 'Build.cs')).read(); OUT = ['Way', 'Terrace', 'Arcade', 'Tram', 'Square', 'Harbor', 'City', 'Quay', 'Steps', 'Shed', 'Pier', 'Ship', 'Office', 'Wharf', 'Mole', 'Yard', 'Sea', 'Climb', 'Lane', 'Ringers', 'Ledge', 'Close', 'Hill']; sees = {m[0]: re.findall(r'"(\w+)"', m[1]) + (OUT if 'open' in m[2] else []) for m in re.findall(r'\{ "(\w+)", new\[\] \{ ([^}]*) \}(\.Concat\(open\)\.ToArray\(\))? \}', src)}; AIRY = [n for n in OUT if n != 'Way'] + ['Nave']
 see = np.zeros((len(name),) * 2, bool)
 for i, a in enumerate(name):
     for j, b in enumerate(name): see[i, j] = a == b or b in sees.get(a, OUT) or a in ('Hall', 'Stairs') and b in OUT
 for f in MAPS:
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=os.path.join(W, f + '.fbx'))
     for o in bpy.data.objects:
-        if o.type != 'MESH' or o.name.startswith(('PROP_', 'Hatch', 'Gate', 'Entrance', 'Lid', 'HarborGate', 'QuayGate', 'COL_harborgate', 'COL_quaygate', 'Lift', 'COL_lift', 'CathedralStreet', 'COL_cathedralstreet')): continue
+        if o.type != 'MESH' or o.name.startswith(('PROP_', 'Hatch', 'Gate', 'Entrance', 'Lid', 'HarborGate', 'QuayGate', 'COL_harborgate', 'COL_quaygate', 'Lift', 'COL_lift', 'CathedralStreet', 'COL_cathedralstreet', 'CathedralDoor', 'COL_cathedraldoor')): continue
         m = o.data; m.calc_loop_triangles(); n = len(m.loop_triangles); v = np.empty(len(m.vertices) * 3); m.vertices.foreach_get('co', v); v = v.reshape(-1, 3); M = np.array(o.matrix_world); v = (v @ M[:3, :3].T + M[:3, 3]) * [-1, -1, 1]
         t = np.empty(n * 3, int); m.loop_triangles.foreach_get('vertices', t); T = v[t.reshape(-1, 3)]; mi = np.empty(n, int); m.loop_triangles.foreach_get('material_index', mi)
         if '_float' in o.name: continue      # it can roll away, so look and walk as if it had
