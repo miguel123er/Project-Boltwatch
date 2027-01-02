@@ -851,7 +851,9 @@ def build():
     info['foes'] += [dict(kind='Courier', at=[10.2, 36.9, T], yaw=270, room='Terrace'), dict(kind='Polisher', at=[20.4, 51.5, S], yaw=20, room='Arcade'), dict(kind='Courier', at=[20.6, 61.0, S], yaw=180, room='Arcade'),
         # the square: a marksman on the bandstand over two sweepers, the parade in the middle, a second drummer before the harbour gate, and stragglers in the south
         dict(kind='Courier', at=[.9, 75.0, S + .97], yaw=120, room='Square', hold=1.5), dict(kind='Polisher', at=[9.0, 69.0, S], yaw=40, room='Square'), dict(kind='Polisher', at=[5.6, 66.2, S], yaw=60, room='Square'),
-        dict(kind='Drummer', at=[-1.2, 58.6, S], yaw=35, room='Square'), dict(kind='Polisher', at=[-4.4, 61.2, S], yaw=70, room='Square'), dict(kind='Drummer', at=[-13.0, 62.2, S], yaw=95, room='Square'), dict(kind='Courier', at=[-8.6, 44.0, S], yaw=20, room='Square'), dict(kind='Polisher', at=[3.6, 47.2, S], yaw=-20, room='Square')]
+        dict(kind='Drummer', at=[-1.2, 58.6, S], yaw=35, room='Square'), dict(kind='Polisher', at=[-4.4, 61.2, S], yaw=70, room='Square'), dict(kind='Drummer', at=[-13.0, 62.2, S], yaw=95, room='Square'), dict(kind='Courier', at=[-8.6, 44.0, S], yaw=20, room='Square'), dict(kind='Polisher', at=[3.6, 47.2, S], yaw=-20, room='Square'),
+        # a pack of four in the east, on the way from the parade to the south
+        dict(kind='Scuff', at=[8.4, 54.6, S], yaw=-60, room='Square'), dict(kind='Scuff', at=[10.0, 53.2, S], yaw=-35, room='Square'), dict(kind='Scuff', at=[8.2, 52.4, S], yaw=-80, room='Square'), dict(kind='Scuff', at=[10.2, 55.4, S], yaw=-100, room='Square')]
     info['route'] = [[0, 15, 0], [0, 20, .9], [0, 29, T], [0, 35.5, T], [9, 36.6, T], [14, 36.6, S + .6], [19.8, 38, S], [20.5, 44, S], [20.5, 67.5, S], [23.4, 71.5, S], [24.7, 73, S], [24.7, 74.8, S + .55], [22.4, 74.8, S + .55], [22.4, 76.8, S], [24, 79.6, S], [18, 79.6, S], [12, 74, S], [7, 67, S], [0, 60, S], [-13.9, 61.5, S], [-6, 52, S], [0, 48, S]]
     return rooms + H.pieces, None
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## Boltwatch 0.11, not out yet
+
+**The square**
+- New robot, the scuff: a shoeshine box on four legs with two brushes for jaws and a lamp on a stalk. Four of them wait in the east of Centennial Square, rush in together and jump one after another. One heavy hit or two light ones break a scuff, and a perfect block breaks it in the air. Each leaves three bolts.
+
+**Sound**
+- Every area has its own quiet background sound. Every 20 to 60 seconds something can be heard from far off, such as a door, a bell or groaning iron, but not during a fight.
+- The hall's dripping water stays in the hall. The lab has no music, so the Mason's music starts from silence.
+
 ## Boltwatch 0.10 (January 2, 2027)
 
 Armor. Each robot's set belongs to one attribute, looks like that robot taken apart, and sits on both heroes.

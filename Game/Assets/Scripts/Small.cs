@@ -56,7 +56,7 @@ public abstract class Small : Foe
                 // Its rounds: a slow loop over the same few stones
                 round += dt * .32f; var spot = post + new Vector3(Mathf.Sin(round) * 1.1f, 0, Mathf.Sin(round * 2) * .6f); var way = Flat(spot - Pos); if (way.magnitude > .05f) { Turn(way, 60 * dt); planar = Vector3.ClampMagnitude(way, 1) * .7f; }
                 if (!hero.Dead && level && !Haven && Sees(dist, ang)) Wake(); break;
-            case Mind.Notice: Turn(to, 260 * dt); if (Crossed(.20f)) { Sound.At("horn", Pos, .35f, 2.1f); glowTo = 2.4f; } if (t >= cur.Free) Stalk(.2f + Random.value * .5f); break;
+            case Mind.Notice: Turn(to, 260 * dt); if (Crossed(.20f)) { Alarm(); glowTo = 2.4f; } if (t >= cur.Free) Stalk(.2f + Random.value * .5f); break;
             case Mind.Stalk: planar = Lost(dist, level, dt, out bool back) ? Home(dt) : back ? Vector3.zero : Prowl(to, dist, ang, level, dt); break;
             case Mind.Attack: if (cur.Hot(t)) Breakable.Burst(Pos + transform.forward * .9f + Vector3.up * .7f, .75f, 2.8f); Fight(to, dist, dt); break;
             case Mind.Flinch: if (t >= cur.Free) Stalk(.25f); break;
@@ -72,6 +72,8 @@ public abstract class Small : Foe
         if (cc.enabled) Move(planar, dt); Done(dt);
     }
     protected virtual void Done(float dt) { }
+    /// What it lets everybody hear when it has seen the hero.
+    protected virtual void Alarm() => Sound.At("horn", Pos, .35f, 2.1f);
     /// Another post, for tests.
     public void Shift(Vector3 at, float yaw) { cc.enabled = false; transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; post = at; }
     /// Robots that are after somebody don't walk around a crate.
@@ -146,7 +148,7 @@ public abstract class Small : Foe
     public override void Shocked(float dmg, float str) { if (Ending) return; if (mind == Mind.Work) Wake(); FX.Arc(Bone("chest").position + Vector3.up * .3f, 16); health -= dmg; Blink(new Color(.10f, .22f, .20f)); if (health <= 0) { Fall("fall"); return; } if (Loose) return; strain += str * 2.4f; strainRest = 3; if (!Check()) Flinch(); }
 
     protected void Flinch() { Release(); mind = Mind.Flinch; glowTo = 1; Do("flinch", .04f); }
-    protected bool Check()
+    protected virtual bool Check()
     {
         if (strain < StrainMax || Loose || Ending) return false; Release(); strain = StrainMax; kneelT = 4.2f; mind = Mind.Stagger; glowTo = .25f; Do("stagger", .06f); Sound.At("stagger", Pos, .6f, 1.5f); Happened?.Invoke("buckled"); return true;
     }
