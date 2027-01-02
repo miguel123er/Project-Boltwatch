@@ -10,6 +10,13 @@
 - The Grand Marshal leaves its mace: longer than the wrench and as quick, at full speed from Dexterity 2. Right when a swing ends there is a tap and a glint. One press then, and the next swing is in time: up to three in a row, each 20% stronger, and the Marshal's march plays along. Pressing over and over is never in time.
 - Bolts are still pulled with the wrench.
 
+**Harbor Works, the new area**
+- When the Grand Marshal is down, the harbor gate in the west of Centennial Square swings open. The street behind it ends at a broken ramp: one way down, and no way back up there.
+- The way leads through the transit shed, along the timber pier and over the deck of a moored freighter to the south wharf. Thirteen robots, a new punch clock in the harbor master's office, five notes and two city bolts.
+- Behind the office stairs lead back up to the street. The gate there is bolted from the harbor side: draw the bolt once, and it is a short cut for good.
+- The mole leads on to No. 4 Yard, where the Stevedore works. A big crane that nobody steers turns slowly behind it and can be seen from the street.
+- Dull orange light in sea mist, its own sounds, water on three sides with solid chain railings along it.
+
 **The Stevedore (made, not yet in a build)**
 - The boss of Harbor Works: the top of a quay crane that climbed off its portal. A riveted machinery house on a toothed slewing ring, the driver's cab out in front with one working lamp, a lattice jib with the red lamp every crane carries, the counterweight on a balance arm, and portal legs that end in rail bogies. Weed hangs from the jib.
 - It is slow and fights with its hook on a long rope, so the fight is about where to stand, not about timing.

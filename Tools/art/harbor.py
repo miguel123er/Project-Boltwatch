@@ -227,7 +227,7 @@ def shed():
 PX, PY0, PY1 = -83.0, 86.6, 91.0
 def pier():
     deck(-62, SX1 + .3, SY1 - .1, 92.2); deck(-62, SX0 + .1, 67.1, SY1, QUAY); front((-62.2, 92), (-42, 92), QUAY, 3, (-52, 60), 'plaster_sea', 2.9, h0=4.6, h=3.1, bites=((6.5, 3.0, 5.0), (15.0, 2.2, 3.6)), lit=((4, 0),)); solidwall((-42.3, 88.9), (-42.3, 92.1), QUAY, QUAY + 4.7)
-    coping((-62, 67.2), (-62, PY0), (-90, 75), bollards=(4, 10, 16)); chainrail((-61.7, 67.2), (-61.7, PY0 - .1)); coping((-62, PY1), (-62, 92.2), (-90, 92), fender=9); chainrail((-61.7, PY1 + .05), (-61.7, 91.9))
+    coping((-62, 67.2), (-62, PY0), (-90, 75), bollards=(5.6, 14.0)); chainrail((-61.7, 67.2), (-61.7, PY0 - .1)); coping((-62, PY1), (-62, 92.2), (-90, 92), fender=9); chainrail((-61.7, PY1 + .05), (-61.7, 91.9))
     Q.fence((-61.6, 67.5), (SX0 - .1, 67.5), QUAY, 2.5); rails((-60.9, 67.6), (-60.9, 89))      # shut off from the landing: you see what lies there long before you can reach it
     # planks on beams, beams on piles; some boards have gone, none of them wide enough for a boot
     L_ = -62 - PX; n = round(L_ / .30)
@@ -275,7 +275,7 @@ def ship():
             if l > .05: keep(rrod('cap', a + Ua * (1.0 + sheer(y0)), b + Ua * (1.0 + sheer(y1)), .075, 'leather', seg=8, density=32)); col((l + .1, .16, 2.3), mid + Ua * 1.15, math.degrees(math.atan2(d[0], d[1])) + 90, name='COL_metal')
         for y in np.arange(53.5, 80, 1.9): keep(rrod('stan', (BX + s * (beam(y) - .07), y, DECK_ + .95), (BX + s * (beam(y) - .42), y, DECK_ + .02), .03, 'steel_rust', seg=5, density=32))      # the props that hold the bulwark up
         for y in np.arange(56, 78, 3.6): p = np.array([BX + s * beam(y), y, 2.55]); keep(rlathe('port', [(.15, 0), (.24, 0), (.24, .06), (.18, .08)], p, Xa * s, 'patina', 14)); keep(rlathe('port', [(.01, .01), (.17, .01), (.17, .04), (.01, .05)], p, Xa * s, 'pupil', 14))
-    keep(face_to(grid('deck', lambda u, v: (np.array([BX + (2 * v - 1) * beam(Y(u)), Y(u), DECK_]), (BX + (2 * v - 1) * beam(Y(u)), Y(u))), ny, 6, 'crate_wood'), (BX, 64, 50))); col((7.3, 30.5, .5), (BX, 66.6, DECK_ - .25)); col((5.2, 4.8, .5), (BX, 50.4, DECK_ - .25)); col((2.6, 2.4, .5), (BX, 47.8, DECK_ - .25)); col((7.2, 34, 4.2), (BX, 64.5, DECK_ - 2.6)); [raw((.02, 24, .012), (BX + x, 65, DECK_ + .002), 'pupil', bev=0, density=32) for x in np.arange(-3.2, 3.3, .8)]
+    keep(face_to(grid('deck', lambda u, v: (np.array([BX + (2 * v - 1) * beam(Y(u)), Y(u), DECK_]), (BX + (2 * v - 1) * beam(Y(u)), Y(u))), ny, 6, 'crate_wood'), (BX, 64, 50))); col((7.3, 30.5, .5), (BX, 66.6, DECK_ - .25)); [col((w_, 2.4, .5), (BX, y_, DECK_ - .25)) for w_, y_ in ((6.9, 51.6), (5.9, 49.3), (4.2, 47.4))]; col((7.2, 34, 4.2), (BX, 64.5, DECK_ - 2.6)); [raw((.02, 24, .012), (BX + x, 65, DECK_ + .002), 'pupil', bev=0, density=32) for x in np.arange(-3.2, 3.3, .8)]
     # two hatches: a coaming, a beam down the middle, boards over it; the forward one stands open
     def hatch_(y, w, l, open__):
         for s in (-1, 1): raw((.10, l, .72), (BX + s * w / 2, y, DECK_ + .36), 'steel_rust', bev=.02, density=32); raw((w, .10, .72), (BX, y + s * l / 2, DECK_ + .36), 'steel_rust', bev=.02, density=32); [raw((.10, .05, .62), (BX + s * (w / 2 + .07), y + k * l * .3, DECK_ + .31), 'rust', bev=.01, density=32) for k in (-1, 0, 1)]
