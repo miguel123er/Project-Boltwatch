@@ -405,9 +405,14 @@ def terrace():
     for a, b in ((-23.3, -TX), (TX, 23.3)): keep(face_to(grid('foot', lambda u, v: (np.array([a + (b - a) * u, FY + 1, S - .2 + (T - S) * v]), (a + (b - a) * u, S + 1.2 * v)), 8, 1, 'limestone_wall'), ((a + b) / 2, 60, S)))      # City Hall goes on down to the street beside the terrace
     for s in (-1, 1): col((1.3, .95, 4.5), (s * 2.2, FY + 1.4, T + 2.25))      # the portal's piers, for the camera too
     # the float that came down the steps backwards; what is tall on it stands beside the door's axis, so that the way up ends in sky and the cathedral's towers
-    G = turn((0.05, TY - .9, T), 8); floatbed(G, 8, 6.6, 2.1, .96, (-2.3, 2.3)); [(_part((w_, d_, h_), G(-2.0, 0, z_ + h_ / 2), 'paint_cream', 8, bev=.02, density=32), _part((w_ + .12, d_ + .12, .07), G(-2.0, 0, z_ + h_ - .035), 'paint_mint', 8, bev=.02, density=32), _part((w_ + .08, d_ + .08, .09), G(-2.0, 0, z_ + .045), 'paint_mint', 8, bev=.02, density=32), col((w_, d_, h_), G(-2.0, 0, z_ + h_ / 2), 8, name='COL_wood')) for w_, d_, h_, z_ in ((2.4, 1.5, .50, .97), (1.5, 1.0, .42, 1.47))]
+    # It is a clockwork one: a bolt holds the brake on its drive, on the side to the square. Once that is out it rolls aside (Float.cs), so it is a thing of its own; only the wedges behind its wheels stay where they are.
+    G = turn((0.05, TY - .9, T), 8); [part((.16, .14, .12), G(x - .36, y, .06), 'oak', 8, bev=.01) for x in (-2.3, 2.3) for y in (-.89, .89)]; b0 = len(H.parts); c0 = len(cols)
+    floatbed(G, 8, 6.6, 2.1, .96, (-2.3, 2.3), wedges=False, bare=(-2.45, -.85)); drive(G, 8, (-1.65, 1.05)); [(_part((w_, d_, h_), G(-2.0, 0, z_ + h_ / 2), 'paint_cream', 8, bev=.02, density=32), _part((w_ + .12, d_ + .12, .07), G(-2.0, 0, z_ + h_ - .035), 'paint_mint', 8, bev=.02, density=32), _part((w_ + .08, d_ + .08, .09), G(-2.0, 0, z_ + .045), 'paint_mint', 8, bev=.02, density=32), col((w_, d_, h_), G(-2.0, 0, z_ + h_ / 2), 8, name='COL_wood')) for w_, d_, h_, z_ in ((2.4, 1.5, .50, .97), (1.5, 1.0, .42, 1.47))]
     crest_on_post(G(-2.0, .10, 1.89), 8, 2.2, -5, ((.60, .10, .55), (.17, .05, .30)), 7, (.62, .54)); b = G(2.0, .1, .98); ax = unit(np.array([.25, .1, 1])); keep(lathe('big', [(.62, 0), (.62, .40), (.54, .47)], b, ax, 'patina', 6, 32)); keep(_lathe('big', [(.34, .45), (.34, .9)] + [q for i in range(7) for q in ((.35, .92 + .15 * i), (.28, .995 + .15 * i))] + [(.33, 1.97), (.24, 2.05)], b, ax, 'porcelain', 20, 32)); col((1.15, 1.15, 2.0), G(2.12, .1, 1.9), 8, name='COL_metal')
     for k_ in (-1, 1): keep(_rod('stay', G(2.0 + .55 * k_, -.55, 1.0), b + ax * 1.0 + Xa * .22 * k_, .025, 'steel_rust', seg=7)); part((.34, .20, .16), G(2.0 + .62 * k_, .55, 1.05), 'oak', 8, bev=.02)      # wedged and stayed, so that it stood through the parade
+    L.loose('Float', b0)
+    for o in cols[c0:]: o.name = o.name.split('.')[0] + '_float'
+    spot('float', G(-1.35, 2.66, -.86), 188, name='Parade float', thing='FloatBolt'); spot('stuck', G(0, -1.75, 0), 8, name='Parade float')
     for i, x in enumerate((-15.2, -10.3, -7.5, 7.5, 10.3, 15.2)): hang(i % 2, (x, FY + 1.58, T + 4.9), Xa, Fa * -.57, 1.35, 3.9)
     for x, y in ((-9.5, 38.2), (8.6, 38.3)): keep(lathe('tub', [(.55, 0), (.62, .5), (.70, .55), (.70, .62), (.58, .62), (.1, .58)], (x, y, T), Ua, 'limestone_plain', 20, 32)); palm((x, y, T + .5), 3.4, (rng.uniform(-.5, .5), .5), 9); col((1.3, 1.3, .7), (x, y, T + .35))
     for x in (-5.9, -4.9, 4.9, 5.9): prop('pot', (x, 34.64, T))
@@ -418,7 +423,7 @@ def terrace():
     finish('Terrace', (-23.5, FY - .2, 2), (AX1 + .5, TY + .2, 30))
 
 
-def floatbed(G, yaw, w, d, top, wheels):
+def floatbed(G, yaw, w, d, top, wheels, wedges=True, bare=(9, 9)):
     """The bed of a parade float: wheels and axles, a frame, boards on top, and a striped skirt nailed along its edge that hides them halfway."""
     n = round(w / .30); [_part((w / n - .012, d, .05), G(-w / 2 + (i + .5) * w / n, 0, top - .025), 'oak', yaw, bev=.006) for i in range(n)]; [_part((w - .04, .10, .14), G(0, s * (d / 2 - .07), top - .12), 'leather', yaw, bev=.01) for s in (-1, 1)]; [_part((.10, d - .04, .14), G(s * (w / 2 - .07), 0, top - .12), 'leather', yaw, bev=.01) for s in (-1, 1)]
     L_ = (G(1, 0, 0) - G(0, 0, 0))
@@ -426,11 +431,27 @@ def floatbed(G, yaw, w, d, top, wheels):
         flank = e in (90, 270); m = round(long / .5); k = long / m
         for i in range(m):
             if kit.random() < .12: continue
-            x = -long / 2 + k * (i + .5); at = G(s * (w / 2 + .012), x, top - .02) if flank else G(x, s * (d / 2 + .012), top - .02); drop = kit.uniform(.34, .40); q = [(k / 2, 0), (k / 2, -drop)] + [(k / 2 * cos(rad(a)), -drop - .09 * sin(rad(a))) for a in (30, 60, 90, 120, 150)] + [(-k / 2, -drop), (-k / 2, 0)]; keep(place(H.slab(q, -.012, .012, ('paint_red', 'paint_cream')[i % 2], 0), at, yaw + (90 if flank else 0), kit.normal(0, 2), kit.normal(0, 1.2)))
+            x = -long / 2 + k * (i + .5); at = G(s * (w / 2 + .012), x, top - .02) if flank else G(x, s * (d / 2 + .012), top - .02); drop = kit.uniform(.34, .40); q = [(k / 2, 0), (k / 2, -drop)] + [(k / 2 * cos(rad(a)), -drop - .09 * sin(rad(a))) for a in (30, 60, 90, 120, 150)] + [(-k / 2, -drop), (-k / 2, 0)]; lean_ = kit.normal(0, 2), kit.normal(0, 1.2)
+            if flank or s < 0 or not bare[0] < x < bare[1]: keep(place(H.slab(q, -.012, .012, ('paint_red', 'paint_cream')[i % 2], 0), at, yaw + (90 if flank else 0), *lean_))
     for x in wheels:
         keep(_rod('axle', G(x, -d / 2 + .12, .40), G(x, d / 2 - .12, .40), .045, 'steel_rust', seg=8)); _part((.10, d - .3, .30), G(x, 0, top - .28), 'leather', yaw, bev=.01)
-        for y in (-d / 2 + .16, d / 2 - .16): keep(lathe('wh', [(.10, -.07), (.36, -.07), (.40, 0), (.36, .07), (.10, .07)], G(x, y, .40), unit(G(0, 1, 0) - G(0, 0, 0)), 'steel_rust', 18, 32)); keep(_lathe('hub', [(.09, -.11), (.09, .11)], G(x, y, .40), unit(G(0, 1, 0) - G(0, 0, 0)), 'rust', 10)); part((.16, .14, .12), G(x + .36, y, .06), 'oak', yaw, bev=.01)
+        for y in (-d / 2 + .16, d / 2 - .16): keep(lathe('wh', [(.10, -.07), (.36, -.07), (.40, 0), (.36, .07), (.10, .07)], G(x, y, .40), unit(G(0, 1, 0) - G(0, 0, 0)), 'steel_rust', 18, 32)); keep(_lathe('hub', [(.09, -.11), (.09, .11)], G(x, y, .40), unit(G(0, 1, 0) - G(0, 0, 0)), 'rust', 10)); wedges and part((.16, .14, .12), G(x + .36, y, .06), 'oak', yaw, bev=.01)
     col((w, d, top), G(0, 0, top / 2), yaw, name='COL_wood')
+
+
+def drive(G, yaw, at):
+    """The clockwork under a float's deck: a case with a winding key and, over the brake, one of the city's bolts. Key and bolt are things of their own."""
+    x, y = at; out = unit(G(0, 1, 0) - G(0, 0, 0)); f = y + .20; z = .645
+    _part((1.40, .30, .56), G(x, y + .05, z), 'steel_rust', yaw, bev=.03); [_part((1.44, .04, .07), G(x, f, z + s * .24), 'steel', yaw, bev=.01) for s in (-1, 1)]; [_part((.07, .04, .46), G(x + s * .67, f, z), 'steel', yaw, bev=.01) for s in (-1, 1)]
+    for i in range(6):
+        for s in (-1, 1): keep(lathe('rv', [(.022, 0), (.022, .012), (.012, .022)], G(x - .55 + .22 * i, f + .02, z + s * .24), out, 'patina', 8))
+    keep(_lathe('drum', [(.25, 0), (.25, .035), (.22, .05), (.10, .05), (.10, .10), (.05, .11)], G(x - .36, f, z), out, 'steel_rust', 28)); keep(_lathe('boss', [(.235, 0), (.235, .04), (.20, .07), (.16, .08)], G(x + .30, f, z), out, 'patina', 28))
+    for s in (-1, 1): keep(_rod('hanger', G(x + s * .6, y - .02, z + .26), G(x + s * .6, y - .02, .95), .03, 'steel_rust', seg=8))
+    keep(_rod('shoe', G(x + .30, y - .05, z - .20), G(-2.3 + .44, y - .16, .40), .025, 'steel', seg=8)); _part((.10, .16, .26), G(-2.3 + .46, y - .16, .40), 'oak', yaw, bev=.015)      # the brake: a rod to a block against the wheel
+    b0 = len(H.parts); keep(_lathe('nut', [(.125, 0), (.125, .09), (.10, .11)], G(x + .30, f + .075, z), out, 'steel', 6)); L.loose('FloatBolt', b0)
+    b0 = len(H.parts); k = f + .26; keep(_rod('shaft', G(x - .36, f + .09, z), G(x - .36, k + .03, z), .032, 'steel', seg=10)); _part((.09, .05, .16), G(x - .36, k, z), 'parade_ochre', yaw, bev=.012)
+    for s in (-1, 1): ring = [G(x - .36 + .145 * sin(rad(30 * i)), k, z + s * (.19 + .125 * cos(rad(30 * i)))) for i in range(13)]; [keep(_rod('key', a, b, .024, 'parade_ochre', seg=8)) for a, b in zip(ring, ring[1:])]
+    L.loose('FloatKey', b0); col((1.40, .30, .56), G(x, y + .05, z), yaw, name='COL_metal')
 
 
 def shield_sign(at, yaw, h, pitch=0):
@@ -831,7 +852,7 @@ def build():
     return rooms + H.pieces, None
 
 
-VIEWS = {'way0': ((.3, 11.6, 1.0), (-.1, 20, 4.2)), 'way2': ((.2, 22.5, 4.4), (0, 30, 8.2)), 'title': ((4.8, 46.6, 4.9), (-7.0, 76, 8.2)), 'shield': ((10.3, 48.9, 5.3), (12.9, 45.5, 5.9)), 'way': ((.3, 17.2, 1.7), (0, 27, 5.5)), 'vestibule': ((-1.5, 27.4, 6.4), (1.0, 36, 6.3)), 'terrace': ((-6.5, 35.3, 6.5), (6, 60, 4.6)), 'terrace2': ((2.0, 50.0, 5.4), (0, 34, 10)), 'arcade': ((19.9, 42.6, 5.2), (20.9, 58, 5.0)), 'arcade2': ((22.2, 56.0, 5.2), (8, 64, 4.8)), 'tram': ((20.0, 70.8, 5.6), (27, 77, 4.9)), 'tram2': ((29.3, 78.8, 5.4), (20, 80.5, 5.0)), 'intram': ((24.9, 75.1, 5.5), (20, 74.3, 5.1)), 'square': ((9.5, 45.5, 5.8), (-4, 76, 6.5)), 'square2': ((-13.5, 72, 5.8), (10, 44, 6.0)), 'square3': ((0, 48.5, 5.3), (0, 76, 6.2)), 'high': ((-22, 38, 26), (4, 66, 2)), 'harbor': ((-10.8, 58.9, 5.2), (-30, 58.3, 5.7)), 'harbor2': ((-10.5, 54.0, 5.3), (-20, 59.6, 5.0)), 'harbor3': ((-17.2, 58.6, 5.0), (-34, 58.5, 6.3)), 'market': ((-12.2, 69.4, 5.2), (-16.6, 64.2, 4.1)), 'market2': ((-13.2, 48.0, 5.0), (-15.7, 45.4, 4.2)), 'market3': ((-10.9, 75.9, 5.1), (-13.6, 78.9, 4.2)), 'market4': ((11.6, 75.6, 5.1), (13.8, 79.2, 4.2))}
+VIEWS = {'float': ((-1.0, 42.6, 4.9), (-1.5, 39.4, 5.1)), 'float2': ((-3.4, 36.2, 6.2), (.4, 39.2, 5.2)), 'way0': ((.3, 11.6, 1.0), (-.1, 20, 4.2)), 'way2': ((.2, 22.5, 4.4), (0, 30, 8.2)), 'title': ((4.8, 46.6, 4.9), (-7.0, 76, 8.2)), 'shield': ((10.3, 48.9, 5.3), (12.9, 45.5, 5.9)), 'way': ((.3, 17.2, 1.7), (0, 27, 5.5)), 'vestibule': ((-1.5, 27.4, 6.4), (1.0, 36, 6.3)), 'terrace': ((-6.5, 35.3, 6.5), (6, 60, 4.6)), 'terrace2': ((2.0, 50.0, 5.4), (0, 34, 10)), 'arcade': ((19.9, 42.6, 5.2), (20.9, 58, 5.0)), 'arcade2': ((22.2, 56.0, 5.2), (8, 64, 4.8)), 'tram': ((20.0, 70.8, 5.6), (27, 77, 4.9)), 'tram2': ((29.3, 78.8, 5.4), (20, 80.5, 5.0)), 'intram': ((24.9, 75.1, 5.5), (20, 74.3, 5.1)), 'square': ((9.5, 45.5, 5.8), (-4, 76, 6.5)), 'square2': ((-13.5, 72, 5.8), (10, 44, 6.0)), 'square3': ((0, 48.5, 5.3), (0, 76, 6.2)), 'high': ((-22, 38, 26), (4, 66, 2)), 'harbor': ((-10.8, 58.9, 5.2), (-30, 58.3, 5.7)), 'harbor2': ((-10.5, 54.0, 5.3), (-20, 59.6, 5.0)), 'harbor3': ((-17.2, 58.6, 5.0), (-34, 58.5, 6.3)), 'market': ((-12.2, 69.4, 5.2), (-16.6, 64.2, 4.1)), 'market2': ((-13.2, 48.0, 5.0), (-15.7, 45.4, 4.2)), 'market3': ((-10.9, 75.9, 5.1), (-13.6, 78.9, 4.2)), 'market4': ((11.6, 75.6, 5.1), (13.8, 79.2, 4.2))}
 PLAIN.update({'wood': (.16, .13, .10), 'lamp_warm': (1, .74, .42)})
 if __name__ == '__main__':
     reset(); [material(n, emit=e) for n, e in (('lamp', (.75, .95, .88)), ('lamp_warm', (1, .70, .36)))]; objs, _ = build()

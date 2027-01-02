@@ -1,11 +1,13 @@
 """Lists what is drawn but not solid. Rays at knee and chest height, from every place the hero can stand, go out to the sides; where a drawn thing stops one well before a collider does, the hero would walk into it.
-Plants, cloth, decals, cables and things too low to matter don't count. Run: python soft.py lab|square|heights [ground.txt]"""
+Plants, cloth, decals, cables and things too low to matter don't count. Run: python soft.py lab|square|docks|heights [ground.txt]"""
 import sys, numpy as np
 which = sys.argv[1]; WALK = sys.argv[2] if len(sys.argv) > 2 else None; sys.argv = sys.argv[:1]
 if which == 'lab':
     import lab as Q; from lab import *
 elif which == 'heights':
     import heights as Q; from heights import *
+elif which == 'docks':
+    from harbor import *; import harbor as Q
 else:
     import square as Q; from square import *
 from mathutils.bvhtree import BVHTree
@@ -21,7 +23,7 @@ for o in list(bpy.data.objects):
 T_, K = BVHTree.FromPolygons(V, F), BVHTree.FromPolygons(C, D); up = Vector((0, 0, 1)); found = {}
 W = lambda p: Vector(ROT @ np.array(p, float)); n = 0
 for r in Q.info['rooms']:
-    if r['name'] in ('City', 'Harbor'): continue
+    if r['name'] in ('City', 'Harbor', 'Sea'): continue
     lo, hi = r['lo'], r['hi']
     for x in np.arange(lo[0] + .3, hi[0], .45):
         for y in np.arange(lo[1] + .3, hi[1], .45):

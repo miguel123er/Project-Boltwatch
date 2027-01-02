@@ -2,15 +2,14 @@
 
 ## Boltwatch 0.12, not out yet
 
-**Boss weapons**
-- The Mason leaves its rammer behind: a block of city limestone on a broken shaft. A tap takes it along, holding the button takes it in hand. In an older game it lies where the Mason fell.
-- X, or right on the D-pad, changes the weapon. Its name stands under the tonics once there are two.
-- One blow does 1.6 times what the wrench does and brings a robot 1.8 times closer to buckling. It is slower and takes 1.45 times the stamina. With less than Strength 2 it is slower still.
-- A heavy swing ends in the ground and shakes everyone close by.
-- The Grand Marshal leaves its mace: longer than the wrench and as quick, at full speed from Dexterity 2. Right when a swing ends there is a tap and a glint. One press then, and the next swing is in time: up to three in a row, each 20% stronger, and the Marshal's march plays along. Pressing over and over is never in time.
-- Bolts are still pulled with the wrench.
+**Harbor Works, the new area**
+- When the Grand Marshal is down, the harbor gate in the west of Centennial Square swings open. The street behind it ends at a broken ramp: one way down, and no way back up there.
+- The way leads through the transit shed, along the timber pier and over the deck of a moored freighter to the south wharf. Thirteen robots, a new punch clock in the harbor master's office, five notes and two city bolts.
+- Behind the office stairs lead back up to the street. The gate there is bolted from the harbor side: draw the bolt once, and it is a short cut for good.
+- The mole leads on to No. 4 Yard, where the Stevedore works. A big crane that nobody steers turns slowly behind it and can be seen from the street.
+- Dull orange light in sea mist, its own sounds, water on three sides with solid chain railings along it.
 
-**The Stevedore (made, not yet in a build)**
+**The Stevedore**
 - The boss of Harbor Works: the top of a quay crane that climbed off its portal. A riveted machinery house on a toothed slewing ring, the driver's cab out in front with one working lamp, a lattice jib with the red lamp every crane carries, the counterweight on a balance arm, and portal legs that end in rail bogies. Weed hangs from the jib.
 - It is slow and fights with its hook on a long rope, so the fight is about where to stand, not about timing.
 - Drop: it casts the hook high and a ring on the quay shows where it comes down. The hook bites into the stones and the crane has to haul it out. Hit the stuck hook and the rope jerks the whole crane towards buckling, or run in and hit the crane.
@@ -32,8 +31,41 @@
 - Each part of the way up has its own light and sound: the higher, the more wind, and the big bell is close now.
 - The game remembers any number of punch clocks, and Continue names the last one.
 
+**Boss weapons**
+- The Mason leaves its rammer behind: a block of city limestone on a broken shaft. A tap takes it along, holding the button takes it in hand. In an older game it lies where the Mason fell.
+- X, or right on the D-pad, changes the weapon. Its name stands under the tonics once there are two.
+- One blow does 1.6 times what the wrench does and brings a robot 1.8 times closer to buckling. It is slower and takes 1.45 times the stamina. With less than Strength 2 it is slower still.
+- A heavy swing ends in the ground and shakes everyone close by.
+- The Grand Marshal leaves its mace: longer than the wrench and as quick, at full speed from Dexterity 2. Right when a swing ends there is a tap and a glint. One press then, and the next swing is in time: up to three in a row, each 20% stronger, and the Marshal's march plays along. Pressing over and over is never in time.
+- Bolts are still pulled with the wrench.
+
+**Two sticks, a shield and a rivet gun**
+- The Drummer's sticks, one in each hand: every swing hits twice, and a charged heavy swing is a drum roll of six blows. Each blow is lighter than the wrench's. At full speed from Dexterity 2. The first Drummer whose bolt is pulled after the Mason has fallen leaves them.
+- The Mason's trowel, a shield for the left hand: a blocked hit costs half the stamina and no health, and it covers more of the front. A perfect block has to be timed more closely than without it. It can also shove a robot off balance. It lies near the Mason's rammer.
+- The Courier's riveter, a gun for the left hand: four rivets, one more for every two points of Intellect. A hit spoils a Courier's aim, and rivets are weaker beyond ten metres. Hits with the weapon load it again, and so does the punch clock. The first Courier whose bolt is pulled after the Mason has fallen leaves it.
+- G, or left on the D-pad, changes what the left hand holds. V, or pressing the left stick, uses it. The rammer and the sticks need both hands.
+- With something in the left hand, swings are 10% weaker.
+
 **The Grand Marshal**
 - The four lights that count the Grand Marshal's beat are larger and stay lit for the first third of each beat.
+
+**Hits**
+- A swing leaves the whole curve of the weapon in the air, in streaks of pixels, for the hero, the Polishers, the Drummers, the Mason and the Marshal. Before it was a thin, angular ribbon.
+- A blow goes through the body: a robot's chest gives way in the direction of the swing and its head follows late, even when it goes on attacking. The hero's body answers too, on hits, blocks and parries. Bosses lean as before.
+- Sparks fly on along the blow, with a short star and a flash of light where metal meets metal, and the camera gives way a few centimetres in the same direction.
+- The hero can be heard on the third light swing, the heavy swing and the counter.
+- Timing, damage and reach are the same as before, for everybody.
+
+**The robots**
+- Polishers, Couriers and Drummers show their twenty-five years outside. Polisher: motor housing burst open to its copper coils, mains cable still wound on the push bar, air slots, a hose from the tank, worn bristles. Courier: torn open beside the door with gears and loose wires, a hose from the tank down its arm, the sign with the collection times, letters stuck in its slot and satchel. Drummer: a hole in the shell with the spring inside, flaps in the torn skin, a snapped rope, battery leads, a split hat. Moss and grass grow on all three.
+- The city's red paint has faded, and rust runs down from every old chip: on Couriers, Drummers and the Grand Marshal.
+- The Mason, looks only, the fight is unchanged: flank burst open to pipes and a piston, riveted seams and mended plates, a boiler with hoops, fire door and safety valve, a pressure gauge, rams and hoses on arms and legs, four fingers around the shaft, a worn block of stone on the rammer, old mortar on the trowel, chisels and a plumb bob at the belt, moss on the shoulder and a bird's nest on one chimney.
+
+**The way through the city**
+- A shortcut: the parade float on City Hall's steps runs on clockwork. Its brake is bolted on the side to the square. Pull the bolt and what is left in the spring rolls it aside, to the last notes of its music box. It stays there, so City Hall and the square are one walk.
+- In the lab and on the stairs the camera looks over the shoulder with more space, comes closer in good time when a wall is near, and a little higher when it has to be very close. It no longer jumps in the corridor beside home.
+- The camera passes behind posts, lamps and thin trees instead of jumping in front of them, and comes closer to walls smoothly everywhere, not only in the lab.
+- Should there ever be a hole in the floor, the hero comes back to where they last stood.
 
 ## Boltwatch 0.11 (January 2, 2027)
 

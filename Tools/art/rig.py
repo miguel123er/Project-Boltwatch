@@ -388,7 +388,7 @@ def preview(path, shots, size=220, cols=6, target=(0, 0, 1), dist=5, samples=6, 
         fn(); az, el = v or view; t = Vector(ROT @ np.array(target))
         off = Vector(ROT @ np.array([sin(rad(az)) * cos(rad(el)), cos(rad(az)) * cos(rad(el)), sin(rad(el))])) * dist
         cam.location = t + off; cam.rotation_euler = (-off).to_track_quat('-Z', 'Y').to_euler()
-        sc.render.filepath = '/tmp/_p.png'; bpy.ops.render.render(write_still=True); im = Image.open('/tmp/_p.png').convert('RGB'); ImageDraw.Draw(im).text((4, 3), label, fill='white'); ims.append(im)
+        f = f'/tmp/_p{os.getpid()}.png'; sc.render.filepath = f; bpy.ops.render.render(write_still=True); im = Image.open(f).convert('RGB'); ImageDraw.Draw(im).text((4, 3), label, fill='white'); ims.append(im)
     sheet = Image.new('RGB', (cols * size, -(-len(ims) // cols) * size))
     for i, im in enumerate(ims): sheet.paste(im, (i % cols * size, i // cols * size))
     sheet.save(path)

@@ -1,10 +1,10 @@
 """Lists vines whose upper edge hangs from nothing. Run after the exports: python vines.py"""
-import bpy, os, numpy as np
+import bpy, os, sys, numpy as np
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 from collections import defaultdict
 bpy.ops.wm.read_factory_settings(use_empty=True)
-for f in ('Hall','Lab','Square','Heights'): bpy.ops.import_scene.fbx(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Game/Assets/Art/World', f + '.fbx'))
+for f in sys.argv[1:] or ('Hall','Lab','Square','Docks','Heights'): bpy.ops.import_scene.fbx(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Game/Assets/Art/World', f + '.fbx'))
 SOFT=('ivy','fern','leaves','palm','moss','decal','bunting','banner','root')
 V,F=[],[]; tops=[]
 for o in bpy.data.objects:

@@ -58,7 +58,7 @@ def coping(p, q, look, fender=4.2, bollards=(), low=-1.6):
     face(p, q, low, QUAY - .1, (a + o * 30)[:2], 'limestone_wall'); k = int(l / fender)
     for i in range(k):
         c = a + d * l * (i + .5) / k + o * .15; part((.30, .30, 2.5), c + Ua * (QUAY - 1.62), 'bark' if i % 3 else 'leather', yaw, roll=dock.normal(0, 1.5), bev=.04, density=32); [raw((.36, .05, .10), c + o * .16 + Ua * (QUAY - z), 'rust', yaw, bev=.01) for z in (.8, 2.0)]
-    for s in bollards: bollard(a + d * l * s / 1 - o * 1.25)
+    for s in bollards: bollard(a + d * s - o * 1.25)
     for i in range(int(l / 5)): card(f'ivy{i % 2}', a + d * dock.uniform(0, l) + o * .10 + Ua * (QUAY - .05), d, -Ua, dock.uniform(.9, 1.7), dock.uniform(.7, 1.5), o * .10)
 
 
@@ -115,7 +115,7 @@ def portal_base(c, hx, hy, h, r=.30, solid_=True):
     for sx in (-1, 1):
         for sy in (-1, 1):
             f = c + [sx * hx, sy * hy, 0]; t = c + [sx * hx * .55, sy * hy * .55, h]; raw((.34, 1.5, .34), f + Ua * .42, 'steel_rust', bev=.03, density=32); [keep(rlathe('wheel', [(.05, -.07), (.24, -.07), (.24, .03), (.28, .03), (.28, .07), (.05, .07)], f + [0, y, .24], Xa, 'rust', 16)) for y in (-.48, .48)]
-            lattice(f + Ua * .5, t, r, r * .8, Fa, 7, .05); raw((.62, .62, .08), f + Ua * .6, 'steel_rust', bev=.01, density=32)
+            lattice(f + Ua * .5, t, r, r * .8, Fa, 7, .05); raw((2 * r + .12, 2 * r + .12, .08), f + Ua * .6, 'steel_rust', bev=.01, density=32)
             if solid_: col((.75, 1.6, 2.6), f + Ua * 1.3, name='COL_metal')
     for s in (-1, 1): lattice(c + [s * hx * .62, -hy * .62, h * .84], c + [s * hx * .62, hy * .62, h * .84], .2, .2, Ua, 6, .04); lattice(c + [-hx * .62, s * hy * .62, h * .84], c + [hx * .62, s * hy * .62, h * .84], .2, .2, Ua, 6, .04)
     stone((hx * 1.35, hy * 1.35, .26), c + Ua * (h + .08), 'steel_rust', bev=.03, cut=2); keep(rlathe('ring', [(1.5, .2), (1.5, .42), (1.32, .42), (1.32, .6), (.2, .6)], c + Ua * h, Ua, 'rust', 28, 32))
@@ -151,7 +151,7 @@ def quay():
     for x in (-60.9, -55.5): rails((x, 52.4), (x, 62.0 if x > -58 else 67.2))
     # railings towards the south wharf: the office lamp can be seen through them, the way there is a long one
     Q.fence((-61.6, TY0), (TX0 - .2, TY0), QUAY + .34, 2.5); stone((14.6, .42, .36), (-54.35, TY0, QUAY + .17), 'limestone_trim', bev=.04, cut=6); [(stone((.56, .56, 3.1), (x, TY0, QUAY + 1.55), 'limestone_wall', bev=.05, cut=1), stone((.72, .72, .20), (x, TY0, QUAY + 3.18), bev=.05), col((.56, .56, 3.4), (x, TY0, QUAY + 1.7))) for x in (-61.75, -54.4, -47.35)]
-    lantern(np.array([-42.62, 63.3, STREET + 2.9]), 270, True, 1.5, 8); m = mast(q_(-54.2, 54.6), 6.2, lit=False); cable(m, (-47.2, 54.7, STREET + 1.3), 1.1, 9); sparks(np.array([-47.25, 54.7, STREET + 1.35])); mast(q_(-60.3, 65.6), 6.2, lit=True)
+    lantern(np.array([-42.04, 63.3, STREET + 2.9]), 270, True, 1.5, 8); m = mast(q_(-54.2, 54.6), 6.2, lit=False); cable(m, (-47.2, 54.7, STREET + 1.3), 1.1, 9); sparks(np.array([-47.25, 54.7, STREET + 1.35])); mast(q_(-60.3, 65.6), 6.2, lit=True)
     L.note(np.array([-42.95, 61.4, STREET + .575]), 270, 'To all crews. From tonight the cranes take their orders by wire, and nobody is needed in the cabs. The ramp is to be kept clear. If a crane does not stop for you, step aside. It is following the list.', 'Nailed over an older notice', 62); _ = raw((.5, .8, .56), (-42.95, 61.4, STREET + .28), 'crate_wood', bev=.02); col((.5, .8, .56), (-42.95, 61.4, STREET + .28), name='COL_wood')
     weeds(-61, -48, 53.0, 53.6, QUAY, 9, (.4, 1.0)); weeds(-47.9, -47.3, 53, 64, QUAY, 9, (.5, 1.1)); weeds(-61.3, -60.7, 54, 66, QUAY, 9, (.3, .7)); weeds(-58, -43, 66.4, 67, QUAY, 8, (.4, 1.0)); weeds(-46.5, -42.6, 52.9, 64, STREET, 9, (.3, .7)); worn(-61, -48.5, 53, 66.5, QUAY, 42, .5, (1.3, 2.8)); worn(-46.2, -42.8, 53, 64, STREET, 9, .5, (1.1, 1.9)); heave(-60, -49, 54, 66, QUAY, 14); [moss_pad(q_(x, y, .0), .42, 5, .4) for x, y in ((-59.8, 59), (-51.5, 55), (-55.2, 65.4))]
     finish('Quay', (-62.6, 52.45, -2), (-42, 67, 30))
@@ -182,7 +182,9 @@ def shed():
     for y, s, xd in ((SY0, -1, SX0 + 3.05), (SY1, 1, SX0 + 7.5)):
         w = 3.7; yy = y + s * .36; raw((8.0, .07, .12), (xd + (2.0 if s < 0 else -1.9), y + s * .30, QUAY + 3.92), 'steel_rust', bev=.01, density=32); [raw((w / 9 - .012, .05, 3.6), (xd - w / 2 + (i + .5) * w / 9, yy, QUAY + 1.9), 'paint_mint' if dock.random() < .85 else 'oak', bev=.006) for i in range(9)]; [raw((w, .05, .16), (xd, yy + s * .05, QUAY + z), 'steel_rust', bev=.01, density=32) for z in (.35, 1.9, 3.4)]; keep(rrod('brace', (xd - w / 2 + .1, yy + s * .05, QUAY + .4), (xd + w / 2 - .1, yy + s * .05, QUAY + 1.85), .03, 'steel_rust', seg=6))
         [(raw((.10, .06, .5), (xd + k * 1.3, yy, QUAY + 3.8), 'steel', bev=.01), keep(rlathe('roller', [(.02, -.05), (.10, -.05), (.10, .05), (.02, .05)], (xd + k * 1.3, yy - s * .06, QUAY + 4.03), Fa, 'steel', 12))) for k in (-1, 1)]; col((w, .25, 3.7), (xd, yy, QUAY + 1.85), name='COL_wood')
+    for y, s, xd in ((SY0, -1, SX0 + 3.05), (SY1, 1, SX0 + 7.5)): [raw((.10, .30, .14), (xd + (2.0 if s < 0 else -1.9) + u, y + s * .26, QUAY + 3.92), 'steel', bev=.01, density=32) for u in (-3.6, -1.9, 0, 1.9, 3.6)]      # the brackets that carry the rails
     signboard('sign_tram', (xm + .2, SY0 - .24, QUAY + 4.35), 180, 3.4, .5)
+    beside = lambda x: xm + .2 + math.copysign(2.9 + .6 * abs(x - xm - .2), x - xm - .2)      # the ivy leaves the name readable
     # steel frames every 3.7 m: two rows of posts, a truss from wall to wall, and the purlins that carry the sheets
     top = lambda x: z1 + (RIDGE - EAVE) * (1 - abs(x - xm) / (W / 2)); ys = [SY0 + 22 * i / 6 for i in range(1, 6)]; px = (xm - 3.4, xm + 3.4)
     for k, y in enumerate(ys):
@@ -217,7 +219,7 @@ def shed():
         if lit: lamp(b - Ua * .5, WARM, 2.4, 11, 'flicker' if tube else '', tube)
     for x, y in ((xm - 2.9, 74.8), (xm + 4.4, 83.4)): lamp((x, y, QUAY + 4.2), PALE, 2.0, 9); heap((x + .2, y), 1.0, 7, QUAY); weeds(x - 1.8, x + 1.8, y - 1.8, y + 1.8, QUAY, 9, (.4, 1.0)); [card(f'ivy{i % 2}', (x + dock.uniform(-2, 2), min(ys, key=lambda q: abs(q - y)), z1 - .1), Xa, -Ua, 1.3, dock.uniform(1.0, 2.3), Fa * .1) for i in range(4)]; worn(x - 2, x + 2, y - 2, y + 2, QUAY, 5, .3)
     for i in range(5): raw((sheet, 1.13, .035), (xm - 2.9 + dock.uniform(-1.9, 1.9), 74.8 + dock.uniform(-2, 2), QUAY + .05 + .03 * i), 'rust', dock.uniform(0, 180), bev=0, density=32, roll=dock.normal(0, 1.5))
-    cable((-48, ys[3], z1 - .1), (-47.2, ys[3] + .6, QUAY + 2.2), .2, 7); sparks((-47.2, ys[3] + .6, QUAY + 2.1)); [wall_marks((x, SY0 + .5), (x, SY1 - .5), (n_, 0, 0), QUAY + .2, z1, 7) for x, n_ in ((SX1 - .2, -1), (SX0 + .2, 1))]; worn(SX0 + 1, SX1 - 1, 68, 88, QUAY, 26, .5); [wall_marks((SX0 + .5, y), (SX1 - .5, y), (0, n_, 0), QUAY + .2, z1, 5) for y, n_ in ((SY0 - .2, -1), (SY1 + .2, 1))]; [card(f'ivy{i % 2}', (SX0 + dock.uniform(.6, 16), SY0 - .28, z1 + .1), Xa, -Ua, dock.uniform(1.4, 2.4), dock.uniform(1.0, 2.6), -Fa * .1) for i in range(7)]
+    cable((-48, ys[3], z1 - .1), (-47.2, ys[3] + .6, QUAY + 2.2), .2, 7); sparks((-47.2, ys[3] + .6, QUAY + 2.1)); [wall_marks((x, SY0 + a), (x, SY0 + b), (n_, 0, 0), QUAY + .2, z1, n) for x, n_, a, b, n in ((SX1 - .2, -1, .5, 21.5, 7), (SX0 + .2, 1, .4, 8.9, 3), (SX0 + .2, 1, 12.0, 21.5, 4))]; worn(SX0 + 1, SX1 - 1, 68, 88, QUAY, 26, .5); [wall_marks((SX0 + a, y), (SX0 + b, y), (0, n_, 0), QUAY + .2, z1, n) for y, n_, a, b, n in ((SY0 - .2, -1, .2, 4.6, 2), (SY0 - .2, -1, 9.5, SX1 - SX0 - .3, 3), (SY1 + .2, 1, 6.2, SX1 - SX0 - .3, 5))]; [card(f'ivy{i % 2}', (beside(SX0 + dock.uniform(.6, 16)), SY0 - .28, z1 + .1), Xa, -Ua, dock.uniform(1.4, 2.4), dock.uniform(1.0, 2.6), -Fa * .1) for i in range(7)]
     finish('Shed', (SX0, SY0, -2), (-42, SY1, 30))
 
 
@@ -225,7 +227,7 @@ def shed():
 PX, PY0, PY1 = -83.0, 86.6, 91.0
 def pier():
     deck(-62, SX1 + .3, SY1 - .1, 92.2); deck(-62, SX0 + .1, 67.1, SY1, QUAY); front((-62.2, 92), (-42, 92), QUAY, 3, (-52, 60), 'plaster_sea', 2.9, h0=4.6, h=3.1, bites=((6.5, 3.0, 5.0), (15.0, 2.2, 3.6)), lit=((4, 0),)); solidwall((-42.3, 88.9), (-42.3, 92.1), QUAY, QUAY + 4.7)
-    coping((-62, 67.2), (-62, PY0), (-90, 75), bollards=(4, 10, 16)); chainrail((-61.7, 67.2), (-61.7, PY0 - .1)); coping((-62, PY1), (-62, 92.2), (-90, 92), fender=9); chainrail((-61.7, PY1 + .05), (-61.7, 91.9))
+    coping((-62, 67.2), (-62, PY0), (-90, 75), bollards=(5.6, 14.0)); chainrail((-61.7, 67.2), (-61.7, PY0 - .1)); coping((-62, PY1), (-62, 92.2), (-90, 92), fender=9); chainrail((-61.7, PY1 + .05), (-61.7, 91.9))
     Q.fence((-61.6, 67.5), (SX0 - .1, 67.5), QUAY, 2.5); rails((-60.9, 67.6), (-60.9, 89))      # shut off from the landing: you see what lies there long before you can reach it
     # planks on beams, beams on piles; some boards have gone, none of them wide enough for a boot
     L_ = -62 - PX; n = round(L_ / .30)
@@ -264,15 +266,16 @@ def ship():
     gate = (49.72, 51.12); ys = np.sort(np.concatenate([ys[(ys < gate[0] - .15) | (ys > gate[1] + .15)], gate])); ny = len(ys) - 1; Y = lambda u: ys[int(round(u * ny))]
     for s in (-1, 1):
         side_ = lambda u, v: (lambda y, z: (np.array([BX + s * (beam(y) + .0) * (1 - .42 * max(0, (1.3 - z) / 3.4) ** 1.6), y + .9 * max(0, (DECK_ - z) / 5) * (min(1, max(0, (55 - y) / 7)) - .4 * min(1, max(0, (y - 76) / 5))), z]), (y, z)))(Y(u), -1.9 + (DECK_ + 1.9) * v); keep(face_to(grid('hull', side_, ny, 8, 'rust', smooth=True), (BX + s * 60, 64, 1))); keep(face_to(grid('hull', lambda u, v: (side_(u, .62 + .38 * v)[0] + Xa * s * .02, side_(u, .62 + .38 * v)[1]), ny, 3, 'steel_rust', smooth=True), (BX + s * 60, 64, 1)))
-        inside = lambda u, v: not (s > 0 and gate[0] < (ys[int(u * ny)] + ys[min(ny, int(u * ny) + 1)]) / 2 < gate[1])
+        mids = lambda u: (ys[int(u * ny)] + ys[min(ny, int(u * ny) + 1)]) / 2; stern = lambda y: y > (81.75 if s > 0 else 81.94); inside = lambda u, v: not (s > 0 and gate[0] < mids(u) < gate[1] or stern(mids(u)))      # open at the gangway amidships and at the one over the stern
         for k, look, mat in ((0, s * 60, 'steel_rust'), (-.07, -s * .01, 'paint_cream')): keep(face_to(grid('bulwark', lambda u, v: (np.array([BX + s * max(0, beam(Y(u)) + k), Y(u), DECK_ - .02 + (1.02 + sheer(Y(u))) * v]), (Y(u), v)), ny, 1, mat, inside), (BX + look, 64, DECK_ + .5)))
         for y0, y1 in zip(ys, ys[1:]):
             a, b = np.array([BX + s * beam(y0), y0, DECK_]), np.array([BX + s * beam(y1), y1, DECK_]); mid = (a + b) / 2; d = b - a; l = np.linalg.norm(d)
             if s > 0 and gate[0] - .01 <= y0 and y1 <= gate[1] + .01: continue
+            if stern((y0 + y1) / 2): continue
             if l > .05: keep(rrod('cap', a + Ua * (1.0 + sheer(y0)), b + Ua * (1.0 + sheer(y1)), .075, 'leather', seg=8, density=32)); col((l + .1, .16, 2.3), mid + Ua * 1.15, math.degrees(math.atan2(d[0], d[1])) + 90, name='COL_metal')
         for y in np.arange(53.5, 80, 1.9): keep(rrod('stan', (BX + s * (beam(y) - .07), y, DECK_ + .95), (BX + s * (beam(y) - .42), y, DECK_ + .02), .03, 'steel_rust', seg=5, density=32))      # the props that hold the bulwark up
         for y in np.arange(56, 78, 3.6): p = np.array([BX + s * beam(y), y, 2.55]); keep(rlathe('port', [(.15, 0), (.24, 0), (.24, .06), (.18, .08)], p, Xa * s, 'patina', 14)); keep(rlathe('port', [(.01, .01), (.17, .01), (.17, .04), (.01, .05)], p, Xa * s, 'pupil', 14))
-    keep(face_to(grid('deck', lambda u, v: (np.array([BX + (2 * v - 1) * beam(Y(u)), Y(u), DECK_]), (BX + (2 * v - 1) * beam(Y(u)), Y(u))), ny, 6, 'crate_wood'), (BX, 64, 50))); col((7.3, 30.5, .5), (BX, 66.6, DECK_ - .25)); col((5.2, 4.8, .5), (BX, 50.4, DECK_ - .25)); col((2.6, 2.4, .5), (BX, 47.8, DECK_ - .25)); col((7.2, 34, 4.2), (BX, 64.5, DECK_ - 2.6)); [raw((.02, 24, .012), (BX + x, 65, DECK_ + .002), 'pupil', bev=0, density=32) for x in np.arange(-3.2, 3.3, .8)]
+    keep(face_to(grid('deck', lambda u, v: (np.array([BX + (2 * v - 1) * beam(Y(u)), Y(u), DECK_]), (BX + (2 * v - 1) * beam(Y(u)), Y(u))), ny, 6, 'crate_wood'), (BX, 64, 50))); col((7.3, 30.5, .5), (BX, 66.6, DECK_ - .25)); [col((w_, 2.4, .5), (BX, y_, DECK_ - .25)) for w_, y_ in ((6.9, 51.6), (5.9, 49.3), (4.2, 47.4))]; col((7.2, 34, 4.2), (BX, 64.5, DECK_ - 2.6)); [raw((.02, 24, .012), (BX + x, 65, DECK_ + .002), 'pupil', bev=0, density=32) for x in np.arange(-3.2, 3.3, .8)]
     # two hatches: a coaming, a beam down the middle, boards over it; the forward one stands open
     def hatch_(y, w, l, open__):
         for s in (-1, 1): raw((.10, l, .72), (BX + s * w / 2, y, DECK_ + .36), 'steel_rust', bev=.02, density=32); raw((w, .10, .72), (BX, y + s * l / 2, DECK_ + .36), 'steel_rust', bev=.02, density=32); [raw((.10, .05, .62), (BX + s * (w / 2 + .07), y + k * l * .3, DECK_ + .31), 'rust', bev=.01, density=32) for k in (-1, 0, 1)]
@@ -291,7 +294,7 @@ def ship():
     # inside, from the stern: the mate's corner, and the ship's book
     part((1.0, .55, .05), T(-1.0, h1 - 2.1, .88), 'oak', bev=.01); [raw((.06, .5, .86), T(-1.0 + s * .44, h1 - 2.1, .43), 'oak', bev=.01) for s in (-1, 1)]; col((1.0, .55, .9), T(-1.0, h1 - 2.1, .45), name='COL_wood'); raw((1.5, .7, .42), T(.9, h1 - 2.1, .21), 'leather', bev=.03); raw((1.5, .68, .12), T(.9, h1 - 2.1, .48), 'quilt', bev=.03); col((1.5, .7, .55), T(.9, h1 - 2.1, .27), name='COL_wood'); pendant(T(0, h1 - 1.4, 2.45), .30, 1.3, 5, up=.03); prop('bottle', T(-1.35, h1 - 2.0, .905)); prop('cup', T(-.62, h1 - 2.05, .905)); L.note(T(-1.0, h1 - 2.1, .905), 0, 'Crew of eleven, all ashore for the parade. I stayed to mind the boiler. The music has not stopped for three days. The one with the crane looks over at me whenever I light the lamp.', "The mate's log")
     # the boat, half off its davits, lies across the east side
-    bt = T(2.62, 65.9, 0); fn = lambda u, v: (lambda a, w: (bt + np.array([w * .62 * math.cos(math.pi * v), (u - .5) * 3.6, .55 - .50 * math.sin(math.pi * v) * (.4 + .6 * w) + .10 * abs(2 * u - 1) ** 2]), (3.6 * u, 1.6 * v)))(u, max(0.02, 1 - abs(2 * u - 1) ** 2.4)); o = grid('boat', fn, 12, 8, 'paint_cream', smooth=True); keep(face_to(o, bt + Ua * -40)); keep(face_to(grid('boat', lambda u, v: (fn(u, v)[0] + Ua * .03, fn(u, v)[1]), 12, 8, 'oak', smooth=True), bt + Ua * 40)); [raw((1.0, .2, .035), bt + np.array([0, y, .38]), 'oak', bev=.006) for y in (-.8, 0, .8)]; col((1.5, 3.4, 1.9), bt + Ua * .95, name='COL_wood')
+    bt = T(2.62, 65.9, 0); fn = lambda u, v: (lambda a, w: (bt + np.array([w * .62 * math.cos(math.pi * v), (u - .5) * 3.6, .55 - .50 * math.sin(math.pi * v) * (.4 + .6 * w) + .10 * abs(2 * u - 1) ** 2]), (3.6 * u, 1.6 * v)))(u, max(0.02, 1 - abs(2 * u - 1) ** 2.4)); o = grid('boat', fn, 12, 8, 'paint_cream', smooth=True); keep(face_to(o, bt + Ua * -40)); keep(face_to(grid('boat', lambda u, v: (fn(u, v)[0] + Ua * .03, fn(u, v)[1]), 12, 8, 'oak', smooth=True), bt + Ua * 40)); [raw((1.2 if y == 0 else 1.02, .2, .035), bt + np.array([0, y, .38]), 'oak', bev=.006) for y in (-.8, 0, .8)]; col((1.5, 3.4, 1.9), bt + Ua * .95, name='COL_wood')
     for y in (64.2, 67.7): p = T(3.25, y, 0); a = [p, p + Ua * 2.0, p + np.array([-.15, 0, 2.5]), p + np.array([-.6, 0, 2.75])]; [keep(rrod('dav', m, n_, .06, 'steel_rust', seg=8)) for m, n_ in zip(a, a[1:])]; cable(a[-1], bt + np.array([0, (y - 65.95) * .95, .58]), .0, 3, .016)
     # masts with their derricks, one of them down across the rail; shrouds to both sides
     for y, h, lit in ((59.6, 11.5, True), (71.3, 10.0, False)):
@@ -304,7 +307,7 @@ def ship():
     cable(T(2.5, 78.9, .3), q_(-60.75, 83.2, .45), .3, 9, .035); cable(T(-2.1, 53.4, .3), T(-2.95, 52.6, .95), .0, 2, .035); cable(T(1.4, 48.4, 1.15), q_(-60.75, 46.8, .5), .35, 9, .035)
     # the two gangways: boards on stringers with cleats, ropes on stanchions at their sides
     def gangway(a, b, w):
-        a, b = np.array(a, float), np.array(b, float); d = b - a; l = np.linalg.norm(d); f = unit(d * [1, 1, 0]); t = np.cross(f, Ua); yaw = math.degrees(math.atan2(f[0], f[1])); p = math.degrees(math.asin(d[2] / l)); n = round(l / .30)
+        a, b = np.array(a, float), np.array(b, float); d = b - a; l = np.linalg.norm(d); f = unit(d * [1, 1, 0]); t = np.cross(f, Ua); yaw = math.degrees(math.atan2(f[0], f[1])); p = -math.degrees(math.asin(d[2] / l)); n = round(l / .30)
         for i in range(n): raw((w, .285, .05), a + d * (i + .5) / n, 'crate_wood', yaw, p, bev=.008, density=32); (raw((w * .9, .05, .03), a + d * (i + .5) / n + Ua * .04, 'leather', yaw, p, bev=.005) if i % 2 else None)
         for s in (-1, 1): keep(rrod('str', a + t * s * (w / 2 - .1) - Ua * .09, b + t * s * (w / 2 - .1) - Ua * .09, .07, 'leather', seg=8, density=32)); tops = [a + d * u + t * s * (w / 2 - .03) for u in (.02, .34, .66, .98)]; [keep(rrod('stn', p_ - Ua * .05, p_ + Ua * 1.0, .022, 'steel_rust', seg=6)) for p_ in tops]; [cable(p_ + Ua * .97, q__ + Ua * .97, .06, 4, .018) for p_, q__ in zip(tops, tops[1:])]; col((.10, l, 1.6), (a + b) / 2 + t * s * (w / 2 + .03) + Ua * .8, yaw, p, name='COL_wood')
         col((w, l, .20), (a + b) / 2 - Ua * .085, yaw, p, name='COL_wood')
@@ -358,7 +361,7 @@ def mole():
         fence((-64, 42 + s * 3.0), (-64, 42 + s * 2.99 + s * .0), QUAY, 2.5) if False else None
     raw((.16, 4.4, .62), (-64, 42, QUAY + 4.6), 'steel_rust', bev=.02, density=32); signboard('sign_yard', (-63.88, 42, QUAY + 4.6), 90, 2.9, .44); col((.2, 4.2, 4.0), (-64, 42, QUAY + 2.0), name='COL_yardgate'); lantern(np.array([-63.48, 44.55, QUAY + 3.4]), 90, True, 1.4, 8)
     for x, lit in ((-70.5, True), (-77.5, False)): keep(rlathe('post', [(.14, 0), (.14, .10), (.07, .2), (.055, 3.2)], (x, MY1 - .75, QUAY), Ua, 'steel_rust', 10, 32)); keep(rlathe('cap', [(.05, 3.2), (.16, 3.25), (.17, 3.55), (.24, 3.6), (.05, 3.8)], (x, MY1 - .75, QUAY), Ua, 'patina', 12)); keep(ball('bulb', (x, MY1 - .75, QUAY + 3.40), .19, 'lamp_warm' if lit else 'lamp_dead', seg=12)); col((.26, .26, 3), (x, MY1 - .75, QUAY + 1.5), name='COL_metal'); lamp((x, MY1 - 1.1, QUAY + 3.0), WARM, 1.7, 9) if lit else None
-    [prop('keg', q_(x, y)) for x, y in ((-67.0, 39.9), (-67.7, 39.8))]; stack(q_(-74.6, 44.2), 0, (2, 1)); coil(q_(-79, 40.3)); worn(-81, -65.5, 39.8, 44.2, QUAY, 14); weeds(-81, -66, 39.5, 39.8, QUAY, 8, (.3, .7)); weeds(-81, -66, 44.2, 44.5, QUAY, 8, (.3, .7)); heave(-80, -67, 40.5, 43.5, QUAY, 6)
+    [prop('keg', q_(x, y)) for x, y in ((-70.3, 39.9), (-71.0, 39.8))]; stack(q_(-74.6, 44.2), 0, (2, 1)); coil(q_(-79, 40.3)); worn(-81, -65.5, 39.8, 44.2, QUAY, 14); weeds(-81, -66, 39.5, 39.8, QUAY, 8, (.3, .7)); weeds(-81, -66, 44.2, 44.5, QUAY, 8, (.3, .7)); heave(-80, -67, 40.5, 43.5, QUAY, 6)
     finish('Mole', (-82, 38.6, -2), (-62.6, 45.6, 30))
 def yard():
     (x0, x1), (y0, y1) = AX, AY; deck(x0, x1, y0, y1)
@@ -376,10 +379,10 @@ def far():
     for a, b in (((-165, 30), (-150, 62)), ((-150, 62), (-146, 104))): p, q = np.array(a, float), np.array(b, float); l = np.linalg.norm(q - p); stone((l, 5, 3.4), (*(p + q) / 2, .2), 'wall_core', math.degrees(math.atan2(*(q - p))) + 90, bev=.3, cut=3)
     at = np.array([-148, 76, 1.8]); keep(rlathe('light', [(2.6, 0), (2.2, .6), (1.5, 9.5), (2.0, 9.8), (2.0, 10.1), (1.1, 10.2), (1.1, 12.0), (1.5, 12.1), (.2, 13.4)], at, Ua, 'limestone_wall', 16, 32)); keep(rlathe('glow', [(1.13, 10.5), (1.13, 11.7)], at, Ua, 'lamp_warm', 16, 32))
     for x, y, yaw, l in ((-132, 92, 62, 30), (-128, 22, 110, 26)): G = turn((x, y, 0), yaw); stone((l, 6, 6.0), G(0, 0, .8), 'rust', yaw, 0, 7, .5, taper=.8, cut=2); part((6, 4.4, 5), G(-l * .28, 0, 5.4), 'plaster_sand', yaw, 0, 7, bev=.2, density=32); keep(rrod('m', G(l * .2, 0, 3), G(l * .2 + 1.6, 0, 15), .18, 'leather', seg=6, density=32)); keep(rlathe('f', [(1.0, 0), (.9, 5)], G(-l * .2, 0, 6), unit(np.array([.1, .05, 1])), 'rust', 12, 32))
-    for x, y, yaw in ((-90, 128, 200), (-112, 126, 160)): stone((26, 8, 3.2), (x, y + 2, .0), 'wall_core', bev=.3, cut=2); portal_base((x, y, 1.6), 3.6, 3.0, 8, .4, False); crane_top((x, y, 1.6), yaw, 8, 15, 10, hook=7)
+    for x, y, yaw in ((-90, 128, 200), (-112, 126, 160)): stone((26, 11, 3.2), (x, y + 1, .0), 'wall_core', bev=.3, cut=2); portal_base((x, y, 1.6), 3.6, 3.0, 8, .4, False); crane_top((x, y, 1.6), yaw, 8, 15, 10, hook=7)
     for x, y, w, d, h, m in ((-58, 101, 13, 12, 16, 'plaster_sand'), (-72, 112, 12, 14, 12, 'plaster_sea'), (-52, 27, 20, 14, 15, 'limestone_wall'), (-70, 22, 13, 12, 11, 'plaster_sand'), (-80, 10, 16, 12, 18, 'plaster_sea')): stone((w, d, h + 3), (x, y, QUAY + h / 2 - 1.5), m, bev=.25, cut=2); stone((w + .6, d + .6, .6), (x, y, QUAY + h), bev=.15); [part((1.0, .2, 1.5), (x - w / 2 + 1.6 + i * 2.5, y + (d / 2 if y < 50 else -d / 2), QUAY + 5 + j * 3.2), 'pupil', bev=.02, density=32) for i in range(int((w - 1) / 2.5)) for j in range(int((h - 6) / 3.2)) if dock.random() < .85]; stone((w + 2, d + 2, 2.4), (x, y, QUAY - 1.25), 'limestone_wall', bev=.1)
     # the big crane everybody sees from the street: on a pier head of its own behind the yard, out of the boss's way
-    c = (-124, 50, QUAY); stone((14, 15, 4.6), (-124, 50, QUAY - 2.3), 'wall_core', bev=.25, cut=3); n0 = len(H.parts); portal_base(c, 5.0, 5.0, 10, .46, False); L.loose('CraneBase', n0); n0 = len(H.parts); crane_top(c, 118, 10, 18, 13, True, 9.0); L.loose('CraneTop', n0)
+    c = (-124, 50, QUAY); stone((14, 15, 4.6), (-124, 50, QUAY - 2.3), 'wall_core', bev=.25, cut=3); n0 = len(H.parts); portal_base(c, 5.0, 5.0, 10, .46, False); L.loose('CraneBase', n0); n0 = len(H.parts); crane_top(c, 165, 10, 18, 13, True, 9.0); L.loose('CraneTop', n0)
     finish('Sea', (-175, 100, -3), (-120, 130, 60))
 
 

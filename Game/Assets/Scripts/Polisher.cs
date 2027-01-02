@@ -3,7 +3,7 @@ using UnityEngine;
 /// A City Hall floor polisher. Glides on a brush, swings its disc, and keeps doing its rounds until someone pulls its bolt.
 public class Polisher : Small
 {
-    float spin; Vector3 lastTip, lastGrip; TrailRenderer trail;
+    float spin; Vector3 lastTip, lastGrip; Smear trail;
     public override string Called => "polisher";
     public override bool Recovering => mind == Mind.Attack && t > cur.active[1] + .05f || mind == Mind.Flinch || mind == Mind.Back;
     public override bool Unblockable => cur != null && cur.name == "whirl";
@@ -15,8 +15,8 @@ public class Polisher : Small
 
     void Start()
     {
-        var g = new GameObject("trail"); g.transform.SetParent(Bone("weapon"), false); g.transform.position = Along("weapon", .55f); trail = g.AddComponent<TrailRenderer>(); trail.time = .14f; trail.minVertexDistance = .05f; trail.widthCurve = AnimationCurve.Linear(0, .34f, 1, 0); trail.emitting = false; trail.startColor = new Color(.80f, .82f, .74f, .26f); trail.endColor = new Color(.7f, .72f, .66f, 0);
-        trail.sharedMaterial = FX.Soft; motor = Sound.Hum("brush", transform, .30f);
+        trail = Smear.On(this, "weapon", .10f, .72f, .15f, new Color(.80f, .82f, .74f, .36f));
+        motor = Sound.Hum("brush", transform, .30f);
     }
 
     protected override void Hum(float dt)

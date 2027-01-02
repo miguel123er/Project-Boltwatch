@@ -2,16 +2,18 @@
 import sys
 import polisher as Q
 from polisher import *
+import wear
+from wear import rivets, tear, moss, weed, cable, hug
 
 D = dict(hip=.66, pelvis=.14, spine=.24, chest=.66, neck=.07, head=.28, neckf=.02, shoulder=.42, hipw=.13, upper=.40, fore=.40, palm=.12, thigh=.33, shin=.31, ankle=.10, foot=.24, ball=.12, heel=.10, grip2=.3, weapon=.60)
 S = dict(Lr=.02, Rr=.02, Lf=.04, Rf=-.04, Ly=-10, Ry=10, pp=2, cp=3, hp=2, ry=44, rp=-34, rd=.66, wy=14, wp=36, ly=-44, lp=-34, ld=.66)
-rig = Rig(D, S); DOWNBEAT = dict(ry=72, rp=-26, rd=.60, wy=-14, wp=-30, ly=-72, lp=-26, ld=.60)      # both mallets on the rims
+W = 2 * math.pi; rig = Rig(D, S); DOWNBEAT = dict(ry=72, rp=-26, rd=.60, wy=-14, wp=-30, ly=-72, lp=-26, ld=.60)      # both mallets on the rims
 REST = dict({k: 0.0 for k in PARAMS}, ry=62, rp=-38, rd=.80, wy=0, wp=0, ly=-62, lp=-38, ld=.80)
 R0, HALF = .40, .25                                        # the drum: radius and half its width
 
 
 def mallet(at, d, bone, put, n):
-    d = unit(np.array(d, float)); put(rod(f'stick{n}', at - d * .08, at + d * .46, .020, 'wood', .016, seg=12), bone); put(ball(f'felt{n}', at + d * .53, .105, 'rag', seg=20), bone); put(lathe(f'ferrule{n}', [(.02, .40), (.034, .405), (.040, .445), (.02, .45)], at, d, 'patina', 16), bone); put(lathe(f'hold{n}', [(.018, -.10), (.030, -.095), (.030, .09), (.018, .10)], at, d, 'leather', 14), bone)
+    d = unit(np.array(d, float)); put(rod(f'stick{n}', at - d * .08, at + d * .46, .020, 'oak', .016, seg=12), bone); put(ball(f'felt{n}', at + d * .53, .105, 'rag', seg=20), bone); put(lathe(f'ferrule{n}', [(.02, .40), (.034, .405), (.040, .445), (.02, .45)], at, d, 'patina', 16), bone); put(lathe(f'hold{n}', [(.018, -.10), (.030, -.095), (.030, .09), (.018, .10)], at, d, 'leather', 14), bone)
 
 
 def model():
@@ -22,7 +24,7 @@ def model():
     put(lathe('hip', [(.10, -.13), (.175, -.11), (.215, -.02), (.205, .07), (.15, .11), (.09, .12)], hips, U, 'enamel_small', 30, squash=(1, .84)), 'pelvis'); put(lathe('belt', [(.20, .010), (.226, .014), (.226, .052), (.20, .056)], hips, U, 'patina', 30, squash=(1, .84)), 'pelvis'); put(box('buckle', (.10, .03, .075), hips + F * .192 + U * .033, 'patina', bev=.012), 'pelvis')
     put(rod('post', hips, chest + U * .05, .070, 'pupil', seg=14), 'spine'); [put(lathe(f'bellow{i}', [(.085, 0), (.145 - .003 * i, .024), (.085, .048)], hips + U * (.10 + .046 * i), U, 'steel', 20), 'pelvis' if i < 2 else 'spine') for i in range(5)]
     # the drum: shell, hoops, skins, ropes
-    c = chest + U * .30; shell = [(R0 - .05, -HALF), (R0, -HALF + .004), (R0, HALF - .004), (R0 - .05, HALF)]; put(lathe('shell', shell, c, X, 'parade_ochre', 48, ref=(0, 0, 1)), 'chest')
+    c = chest + U * .30; shell = [(R0 - .05, -HALF), (R0, -HALF + .004), (R0, HALF - .004), (R0 - .05, HALF)]; dr = put(lathe('shell', shell, c, X, 'parade_ochre', 48, ref=(0, 0, 1)), 'chest')
     for s in (-1, 1):
         put(lathe(f'hoop{s}', [(R0 - .035, -.040), (R0 + .032, -.036), (R0 + .032, .030), (R0 - .005, .040), (R0 - .030, .034)], c + X * s * (HALF + .005), X * s, 'patina' if s > 0 else 'rust', 48, ref=(0, 0, 1)), 'chest'); put(lathe(f'skin{s}', [(R0 - .034, .040), (R0 - .036, .050), (R0 * .55, .056), (.02, .058)], c + X * s * HALF, X * s, 'drumskin', 48, ref=(0, 0, 1)), 'chest')
         put(lathe(f'worn{s}', [(.125, .050), (.120, .060), (.02, .0625)], c + X * s * HALF + U * -.03 + F * .09, X * s, 'paper', 20, ref=(0, 0, 1)), 'chest')
@@ -46,23 +48,45 @@ def model():
     put(lathe('hat', [(.10, .165), (.168, .17), (.166, .30), (.186, .44), (.200, .47), (.17, .485), (.05, .49)], hb - F * .01, U, 'post_red', 34), 'head'); put(lathe('band', [(.165, .175), (.177, .18), (.177, .215), (.165, .22)], hb - F * .01, U, 'patina', 34), 'head'); put(lathe('rim', [(.185, .445), (.209, .45), (.211, .478), (.19, .485)], hb - F * .01, U, 'patina', 34), 'head')
     peak = lathe('peak', [(.02, .0), (.150, .004), (.155, .016), (.02, .020)], hb + F * .075 + U * .165, unit(U + F * -.30), 'pupil', 28, squash=(1.0, .95)); put(peak, 'head')
     shield = [(-.062, .07), (.062, .07), (.062, .0), (.035, -.055), (0, -.08), (-.035, -.055), (-.062, .0)]; o0 = hb + F * .168 + U * .325; put(mesh_obj('badge', [o0 + X * x + U * y for x, y in shield] + [o0 + F * .022 + X * x * .82 + U * y * .82 for x, y in shield], [tuple(range(7)), tuple(range(7, 14))] + [(i, (i + 1) % 7, 7 + (i + 1) % 7, 7 + i) for i in range(7)], 'patina', smooth=False), 'head')
-    put(lathe('socket', [(.03, 0), (.040, .01), (.034, .07), (.02, .075)], hb + F * .135 + U * .47, U, 'steel', 14), 'head'); pl = [hb + F * .135 + U * .52, hb + F * .150 + U * .62, hb + F * .115 + U * .71 + X * .03, hb + F * .035 + U * .74 + X * .07]; [put(ball(f'plume{i}', p, r, 'eyewhite' if i < 2 else 'rag', squash=(1, 1, 1.25), seg=14), 'head') for i, (p, r) in enumerate(zip(pl, (.036, .050, .046, .034)))]
+    put(lathe('socket', [(.03, 0), (.040, .01), (.034, .07), (.02, .075)], hb + F * .135 + U * .47, U, 'steel', 14), 'head'); pl = [hb + F * .135 + U * .52, hb + F * .150 + U * .62, hb + F * .115 + U * .71 + X * .03, hb + F * .035 + U * .74 + X * .07]; [put(ball(f'plume{i}', p, r, 'paper' if i < 2 else 'rag', squash=(1, 1, 1.25), seg=14), 'head') for i, (p, r) in enumerate(zip(pl, (.036, .050, .046, .034)))]
     # forty summers: moss in the hat's crown and on the bare shoulder
     for at, r_, b_ in ((hb + U * .485 - F * .05 - X * .05, (.12, .11, .035), 'head'), (chest + U * .695 - F * .10 - X * .13, (.10, .15, .030), 'chest')): put(sdf_mesh('moss', lambda p, at=at, r_=r_: ellipsoid(p, at, r_) + .012 * np.sin(p[:, 0] * 60 + 2 * np.sin(p[:, 1] * 41)) * np.sin(p[:, 1] * 53), at - np.array(r_) * 1.4, at + np.array(r_) * 1.4, 'moss', .014), b_)
     for s, k in (('L', -1), ('R', 1)): put(rod(f'strap{s}', hb + X * k * .150 + U * .17, hb + F * .10 + X * k * .085 - U * .005, .010, 'leather', seg=8), 'head')
     for s, k in (('L', -1), ('R', 1)):
         R, o, l = P[f'upperarm.{s}']; A = R[:, 1]; put(ball(f'sh{s}', o, .100, 'steel'), f'upperarm.{s}'); put(rod(f'up{s}', o + A * .05, o + A * l, .062, 'parade_ochre', .054), f'upperarm.{s}')
         if k > 0: q = o + U * .075 + X * k * .01; put(lathe(f'ep{s}', [(.03, .05), (.11, .035), (.135, .0), (.125, -.02), (.05, -.02)], q, U, 'patina', 24), f'clavicle.{s}'); [put(rod(f'fr{s}{i}', q + aim(30 * i, 0) * .120 - U * .01, q + aim(30 * i, 0) * .130 - U * .085, .011, 'rag', seg=6), f'clavicle.{s}') for i in range(12)]
-        R, o, l = P[f'forearm.{s}']; A = R[:, 1]; put(ball(f'el{s}', o, .068, 'steel'), f'forearm.{s}'); put(lathe(f'fo{s}', [(.04, .05), (.062, .08), (.070, .24), (.084, .30), (.084, .36), (.05, .37)], o, A, 'parade_ochre', 24), f'forearm.{s}'); put(lathe(f'cuff{s}', [(.080, .315), (.091, .32), (.091, .345), (.080, .35)], o, A, 'patina', 24), f'forearm.{s}'); put(rod(f'wr{s}', o + A * .34, o + A * .50, .034, 'steel', seg=12), f'forearm.{s}'); R, o, l = P[f'hand.{s}']; put(ball(f'ha{s}', o + R[:, 1] * .09, .064, 'eyewhite'), f'hand.{s}')
+        R, o, l = P[f'forearm.{s}']; A = R[:, 1]; put(ball(f'el{s}', o, .068, 'steel'), f'forearm.{s}'); put(lathe(f'fo{s}', [(.04, .05), (.062, .08), (.070, .24), (.084, .30), (.084, .36), (.05, .37)], o, A, 'parade_ochre', 24), f'forearm.{s}'); put(lathe(f'cuff{s}', [(.080, .315), (.091, .32), (.091, .345), (.080, .35)], o, A, 'patina', 24), f'forearm.{s}'); put(rod(f'wr{s}', o + A * .34, o + A * .50, .034, 'steel', seg=12), f'forearm.{s}'); R, o, l = P[f'hand.{s}']; put(ball(f'ha{s}', o + R[:, 1] * .09, .064, 'enamel_small'), f'hand.{s}')
         # legs: stiff trousers, white spats, black boots
         R, o, l = P[f'thigh.{s}']; A = R[:, 1]; put(ball(f'hj{s}', o, .085, 'steel'), f'thigh.{s}'); put(lathe(f'th{s}', [(.05, .03), (.088, .05), (.086, .22), (.070, .29), (.04, .30)], o, A, 'post_red', 24), f'thigh.{s}')
         R, o, l = P[f'shin.{s}']; A = R[:, 1]; put(ball(f'kn{s}', o, .066, 'steel'), f'shin.{s}'); put(lathe(f'sh_{s}', [(.04, .04), (.066, .06), (.072, .15), (.088, .24), (.092, .29), (.05, .31)], o, A, 'enamel_small', 24), f'shin.{s}'); [put(ball(f'but{s}{i}', o + A * (.13 + .05 * i) + X * k * (.076 + .008 * i), .011, 'pupil', seg=8), f'shin.{s}') for i in range(3)]
         R, o, l = P[f'foot.{s}']; put(box(f'boot{s}', (.150, .34, .105), o + F * .065 - U * .046, 'pupil', bev=.045), f'foot.{s}'); put(box(f'sole{s}', (.158, .35, .026), o + F * .065 - U * .087, 'leather', bev=.010), f'foot.{s}')
     R, o, l = P['weapon']; mallet(o, R[:, 1], 'weapon', put, 'R'); R, o, l = P['hand.L']; mallet(o + R[:, 1] * .09, unit(R[:, 1] + U * .25), 'hand.L', put, 'L')
+    # --- what the years did to it
+    sides = lambda o, bone: [put(x, bone) for x in (o if isinstance(o, list) else [o])]
+    # the shell broke in above the bolt: inside sits the spring that swings its arms
+    d = unit(F * .80 + U * .60); tear(dr, c + d * R0 + X * .125, (.085, .115), 21, out=d); sides(lathe('inside', [(.05, -HALF + .05), (R0 - .045, -HALF + .05), (R0 - .045, HALF - .05), (.05, HALF - .05)], c, X, 'pupil', 32, ref=(0, 0, 1)), 'chest')
+    q = c + d * (R0 - .035) + X * .125; side = np.cross(U, d); sides(cable('spring', [q + X * (-.075 + .0125 * i) + (d * cos(i * 1.57) + np.cross(d, X) * sin(i * 1.57)) * .030 for i in range(13)], .006, 'steel', n=3, seg=6), 'chest'); sides(rod('core', q - X * .09, q + X * .09, .014, 'rust', seg=8), 'chest')
+    # the left skin hangs out of its tear in flaps
+    q = c - X * (HALF + .062) + U * .10 - F * .10
+    for i, (a, b_, e) in enumerate((((-.05, -.15), (.01, -.045), (-.065, -.115)), ((.085, -.10), (.045, .0), (.105, -.045)), ((-.10, .02), (-.030, -.02), (-.10, -.055)))):
+        p0, p1 = q + F * a[0] + U * a[1], q + F * b_[0] + U * b_[1]; p2 = q + F * e[0] + U * e[1] - X * .055; n_ = X * .006; sides(mesh_obj(f'flap{i}', [p0, p1, p2, p0 + n_, p1 + n_, p2 + n_], [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)], 'drumskin', smooth=False), 'chest')
+    # one rope has snapped, and its end hangs from the ear
+    a = c + (F * cos(-.95) + U * sin(-.95)) * (R0 + .02) + X * .12; sides(cable('loose', [a, a + F * .03 - U * .06, a + F * .01 - U * .17 + X * .02, a + F * .03 - U * .24 + X * .01], .009, 'rag', seg=6), 'chest')
+    # nails round both hoops, a crooked medal on a ribbon, the cells' leads up to its neck, one cell with a blown cap
+    for s in (-1, 1): sides([lathe(f'nail{s}{i}', [(.011, 0), (.011, .006), (.005, .010)], c + X * s * (HALF + .005) + (F * cos(W * i / 20) + U * sin(W * i / 20)) * (R0 + .031), F * cos(W * i / 20) + U * sin(W * i / 20), 'steel', 7) for i in range(20)], 'chest')
+    md = c + F * (R0 * .88) + U * (R0 * .50) - X * .13; dm = unit(F * .88 + U * .50); sides([box('ribbon', (.040, .008, .075), md + dm * .012, 'rag', np.column_stack([X, dm, np.cross(X, dm)]), .003, seg=1), lathe('medal', [(.034, 0), (.034, .008), (.022, .014)], md + dm * .010 - unit(np.cross(X, dm)) * .062, dm, 'patina', 14)], 'chest')
+    for s in (-1, 1): t = c - F * (R0 + .15) + X * s * .085 + U * .19; sides([lathe(f'term{s}', [(.022, 0), (.022, .02), (.012, .026)], t, U, 'rust' if s > 0 else 'patina', 10), cable(f'lead{s}', [t + U * .02, t + U * .07 + F * .03, chest + U * .66 - F * .16 + X * s * .06, P['neck'][1] - F * .05 + X * s * .03 - U * .01], .011, 'pupil' if s < 0 else 'rag', seg=6)], 'chest')
+    sides([box(f'strip{h}', (.36, .020, .030), c - F * (R0 + .205) + U * h, 'patina', bev=.006) for h in (-.10, .10)] + [lathe(f'pb{s}{h}', [(.014, 0), (.014, .008), (.007, .012)], c - F * (R0 + .214) + X * s * .165 + U * h, -F, 'steel', 6) for s in (-1, 1) for h in (-.10, .10)], 'chest')
+    # grass in the hat, a dark split down its side, rivets round its bands
+    sides(weed('w0', hb + U * .50 - F * .06 - X * .05, 11, .13, 6, (-.3, -.2, 0)), 'head'); sides(rivets('hr', hb - F * .01, .177, [(a, .198) for a in range(0, 360, 30)], 'steel', .008), 'head'); sides(wear.shell('split', hb - F * .01, hug([(.168, .17), (.166, .30), (.186, .44)]), 118, 131, .24, .42, .003, 'pupil', ragged=.06, seed=3, bev=0), 'head'); sides(wear.shell('split2', hb - F * .01, hug([(.168, .17), (.166, .30), (.186, .44)]), 130, 141, .26, .42, .012, 'post_red', ragged=.05, seed=5), 'head')
+    sides(weed('w1', chest + U * .705 - F * .10 - X * .14, 7, .10, 9), 'chest')
+    for s, k in (('L', -1), ('R', 1)):
+        # stripes down the trousers, pins through knees and elbows, a hole worn through the right knee of its leg, laces
+        R, o, l = P[f'thigh.{s}']; A = R[:, 1]; sides(rod(f'stripe{s}', o + A * .06 + X * k * .082, o + A * .27 + X * k * .070, .012, 'parade_ochre', seg=6), f'thigh.{s}'); o = P[f'shin.{s}'][1]; sides(rod(f'kp{s}', o - X * .078, o + X * .078, .020, 'rust', seg=8), f'shin.{s}')
+        R, o, l = P[f'forearm.{s}']; sides(rod(f'pin{s}', o - R[:, 0] * .084, o + R[:, 0] * .084, .020, 'rust', seg=8), f'forearm.{s}'); o = P[f'upperarm.{s}'][1]; sides(lathe(f'sb{s}', [(.038, .085), (.038, .106), (.028, .113)], o, X * k, 'steel', 6), f'upperarm.{s}'); o = P[f'foot.{s}'][1]; sides([box(f'cap{s}', (.140, .075, .060), o + F * .205 - U * .055, 'steel_rust', bev=.025), box(f'strapf{s}', (.160, .030, .018), o + F * .05 - U * .100, 'leather', bev=.005)], f'foot.{s}')
     return arm, P, join(parts, 'Drummer')
 
 
-W = 2 * math.pi
 def loop(name, L, fn, **e): return Clip(name, L, fn=fn, loop=True, **e)
 def tap(x, at, w=.10): d = ((x - at + .5) % 1) - .5; return math.exp(-(d / w) ** 2)
 def beat(t, a, s):                                         # the march it plays while it walks: right, left, right, left

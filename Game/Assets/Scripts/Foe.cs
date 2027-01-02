@@ -25,6 +25,9 @@ public abstract class Foe : Actor
 
     public abstract void Tick(float dt);
     public abstract bool Touch(Vector3 a, Vector3 b, float r, out Vector3 at, out string what);
+    /// A blow shakes the upper body. Bosses lean with all their weight instead.
+    protected virtual bool Jars => true; Jar jar;
+    public void Rock(Vector3 way, float much, Vector3 at) { if (!Jars || Ending) return; if (!jar) jar = Jar.On(this); way.y = 0; way = (way.normalized + Flat(Pos - hero.Pos).normalized * .7f).normalized; var arm = Flat(at - Pos); jar.Kick(way, 17 * much, Mathf.Clamp(Vector3.Cross(arm, way).y * 40, -14, 14) * much); }
     public abstract void Struck(float dmg, float str, Vector3 at, bool heavy, string what);
     /// The jolt: little damage, a lot of strain.
     public abstract void Shocked(float dmg, float str);

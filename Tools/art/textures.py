@@ -361,8 +361,9 @@ def drawings():
 
 
 def enamel_red():
-    """The red of the city's post boxes, chipped."""
-    img = ramp(.5 + .35 * (fbm(560, 4, 4) - .5) + .10 * (fbm(561, 2, 2) - .5), '4a2320 5a2b27 69342e 783f37'); chip = fbm(562, 10, 3); img = blend(img, ramp(fbm(563, 8, 3), RUST), chip > .80); return blend(img, np.broadcast_to(hexes('8d5a4c')[0], img.shape), (chip > .785) & (chip <= .80))
+    """The red of the city's post boxes after twenty-five summers in salt air: faded, streaked, and rust that creeps out of every old chip and runs down."""
+    run = noise(566, 32)[:1].repeat(N, 0); img = ramp(.5 + .42 * (fbm(560, 4, 4) - .5) + .10 * (fbm(561, 2, 2) - .5) + .16 * (run - .5), '43201d 54282a 642f2a 733a33 7f463c'); chip = .72 * fbm(562, 5, 4) + .28 * fbm(565, 12, 2); below = np.max([np.roll(chip, k, 0) - .0045 * k for k in range(0, 30, 2)], 0)
+    img = blend(img, ramp(fbm(564, 9, 3) * .6, '3a1f1b 4c2821 5c3227'), (below > .600) & (run > .46)); img = blend(img, np.broadcast_to(hexes('94685a')[0], img.shape), (chip > .610) & (chip <= .628)); return blend(img, ramp(fbm(563, 8, 3), RUST), chip > .628)
 
 
 def parade_ochre():

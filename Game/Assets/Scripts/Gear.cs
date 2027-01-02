@@ -8,7 +8,8 @@ public static class Gear
     static readonly string[][] Titles = { new[] { "", "Breaker's frame", "Breaker's sleeves", "Breaker's shin pipes" }, new[] { "Mason's block helmet", "Mason's stone back", "Mason's hammer arm", "Mason's slab legs" }, new[] { "Drummer's parade helmet", "Drummer's barrel", "Drummer's arm rings", "Drummer's drum boots" }, new[] { "Courier's letter box", "Courier's launch frame", "Courier's pipe sleeves", "Courier's spring legs" }, new[] { "Polisher's globe", "Polisher's machine", "Polisher's coil arm", "Polisher's bellows legs" } };
     public const int Marshal = Sets;      // no armor, only a weapon
     public const int Weapon = Places;      // a fifth place for what lies on the ground: see Arms
-    public static string Title(int set, int place) => place == Weapon ? Arms.All[Arms.Of(set)].name : Titles[set][place]; public static bool Exists(int set, int place) => set > None && set < Sets && Titles[set][place] != "";
+    public const int Off = Places + 1;      // and a sixth for the left hand: see Offs
+    public static string Title(int set, int place) => place == Weapon ? Arms.All[Arms.Of(set)].name : place == Off ? Offs.All[Offs.Of(set)].name : Titles[set][place]; public static bool Exists(int set, int place) => set > None && set < Sets && Titles[set][place] != "";
     /// The attribute a set belongs to.
     public static string Trait(int set) => set == Breaker ? "" : Traits.Names[set - 1]; public static int Size(int set) => set == Breaker ? 3 : 4;
 
@@ -35,7 +36,7 @@ public static class Gear
 
     // ---- what the hero owns
     static int Bit(int set, int place) => 1 << set * Places + place; public const int First = 0b1110;
-    public static bool Has(int set, int place) => place == Weapon ? Arms.Has(Arms.Of(set)) : (Save.Now.owned & Bit(set, place)) != 0;
+    public static bool Has(int set, int place) => place == Weapon ? Arms.Has(Arms.Of(set)) : place == Off ? Offs.Has(Offs.Of(set)) : (Save.Now.owned & Bit(set, place)) != 0;
     public static int Owned(int set) { int n = 0; for (int p = 0; p < Places; p++) if (Has(set, p)) n++; return n; }
     public static void Take_(int set, int place) => Save.Now.owned |= Bit(set, place);
     /// In this order the pieces come off a robot: what shows most comes first.

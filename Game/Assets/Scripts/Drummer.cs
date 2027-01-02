@@ -3,7 +3,7 @@ using UnityEngine;
 /// Out of the centennial parade, still marching. Three taps and a big one send a wave out over the stones. Its front is hard as a barrel, the skins at its sides are not, and while it plays two others may attack at once.
 public class Drummer : Small
 {
-    const float Speed = 9, Far = 7.5f; float wave = -1, lastBeat; bool spent = true; Vector3 middle, lastTip, lastGrip; int swings; TrailRenderer trail; LineRenderer ring; AnimationCurve even;
+    const float Speed = 9, Far = 7.5f; float wave = -1, lastBeat; bool spent = true; Vector3 middle, lastTip, lastGrip; int swings; Smear trail; LineRenderer ring; AnimationCurve even;
     public override string Called => "drummer";
     public override float Grip => 1.58f; public override float Aside => .17f;
     public override bool Recovering => mind == Mind.Attack && t > (cur.name == "boom" ? cur.impact + .15f : cur.active[1] + .05f) || mind == Mind.Flinch || mind == Mind.Back;
@@ -28,7 +28,7 @@ public class Drummer : Small
 
     void Start()
     {
-        var g = new GameObject("trail"); g.transform.SetParent(Bone("weapon"), false); g.transform.position = Along("weapon", .53f); trail = g.AddComponent<TrailRenderer>(); trail.time = .15f; trail.minVertexDistance = .05f; trail.widthCurve = AnimationCurve.Linear(0, .24f, 1, 0); trail.emitting = false; trail.startColor = new Color(.82f, .74f, .62f, .30f); trail.endColor = new Color(.7f, .66f, .58f, 0); trail.sharedMaterial = FX.Soft;
+        trail = Smear.On(this, "weapon", .15f, .66f, .15f, new Color(.82f, .74f, .62f, .40f));
         var r = new GameObject("wave"); r.transform.SetParent(transform.parent, true); r.transform.rotation = Quaternion.Euler(90, 0, 0); ring = r.AddComponent<LineRenderer>(); ring.useWorldSpace = true; ring.loop = true; ring.positionCount = 56; ring.alignment = LineAlignment.TransformZ; ring.sharedMaterial = FX.Band; ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; ring.enabled = false;
     }
     public override void Return() { base.Return(); wave = -1; spent = true; swings = 0; if (ring) ring.enabled = false; }
