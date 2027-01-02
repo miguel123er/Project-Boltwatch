@@ -4,11 +4,11 @@ using UnityEngine;
 /// Part 32: once through everything behind the square, with a hero who can't fall: the harbor gate, pictures of every view, the quay's latch and clock, the Stevedore to its end, Cathedral Street, the lift, the clock on the ledge and the boss up there, if it is in.
 public partial class Bot
 {
-    IEnumerator<Pad> Pace(string n) { int f = Time.frameCount; float t = Time.realtimeSinceStartup; foreach (var x in Wait(1.5f)) yield return x; log.AppendLine($"     {n}: {(Time.realtimeSinceStartup - t) * 1000 / (Time.frameCount - f):0.0} ms a frame"); }
+    IEnumerable<Pad> Pace(string n) { int f = Time.frameCount; float t = Time.realtimeSinceStartup; foreach (var x in Wait(1.5f)) yield return x; log.AppendLine($"     {n}: {(Time.realtimeSinceStartup - t) * 1000 / (Time.frameCount - f):0.0} ms a frame"); }
     static bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, 1 << 6, QueryTriggerInteraction.Ignore);
 
     /// Fights one boss to its end and takes pictures of its moves.
-    IEnumerator<Pad> Beat(Small m, string n, float most, int pics)
+    IEnumerable<Pad> Beat(Small m, string n, float most, int pics)
     {
         var h = g.hero; var said = new List<string>(); float began = Time.time, every = 0, rest = 0; string was = ""; int shot = 0; h.hitsTaken = 0; m.Happened += e => { said.Add(e); log.AppendLine($"     {Time.time - began:0.0} {e}, health {m.health:0}, hero hit {h.hitsTaken}"); };
         for (float t = 0; t < most && !m.Gone; t += Time.deltaTime)
