@@ -8,7 +8,7 @@ from embreex import rtcore_scene as rtcs
 from embreex.mesh_construction import TriangleMesh
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Game', 'Assets', 'Art', 'World'); A = os.environ.get('WORLD', A); which = sys.argv[1:] or ['Hall', 'Lab', 'Square']; sys.argv = sys.argv[:1]; rng = np.random.default_rng(1)
+A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Game', 'Assets', 'Art', 'World'); A = os.environ.get('WORLD', A); which = sys.argv[1:] or ['Hall', 'Lab', 'Square']; sys.argv = sys.argv[:1]; rng = np.random.default_rng(int(os.environ.get('SEED', 1)))
 FREE = ('ivy', 'fern', 'leaves', 'palm', 'bunting', 'banner', 'moss')      # plants and cloth are checked by vines.py
 PICTURE = ('sign_', 'emblem', 'poster', 'drawings', 'chalkboard')
 T, comp, mat, own = [], [], [], []; n0 = 0; names = []; mats = []
