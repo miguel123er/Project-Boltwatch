@@ -2,6 +2,13 @@
 
 ## Boltwatch 0.11, not out yet
 
+**The Grand Marshal**
+- The boss of Centennial Square: the Grand Marshal conducts in front of the bandstand, a drummer at each side.
+- It fights in time: the mace goes up on one beat and lands on the next. A run of attacks ends in the finale, counted one, two, three and landing on four. A perfect block on it, or a roll and hits while it is spent, makes it buckle.
+- Three stages, each ended by a bolt: a slow march; a faster one, its works open, with its two drummers; a broken one without its hat that now and then loses a beat, with dark eyes and sparks as the warning.
+- Its own line at the foot of the screen with four lights that count the bar, so the beat can be read without sound.
+- Robots can be told to stand by: the rest of the square keeps out of the fight unless it had already seen the hero.
+
 **The square**
 - New robot, the scuff: a shoeshine box on four legs with two brushes for jaws and a lamp on a stalk. Four of them wait in the east of Centennial Square, rush in together and jump one after another. One heavy hit or two light ones break a scuff, and a perfect block breaks it in the air. Each leaves three bolts.
 

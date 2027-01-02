@@ -850,6 +850,36 @@
    ],
    "yaw": -100,
    "room": "Square"
+  },
+  {
+   "kind": "Marshal",
+   "at": [
+    0.0,
+    69.2,
+    3.3
+   ],
+   "yaw": 180,
+   "room": "Square"
+  },
+  {
+   "kind": "Drummer",
+   "at": [
+    -2.7,
+    70.3,
+    3.3
+   ],
+   "yaw": 180,
+   "room": "Square"
+  },
+  {
+   "kind": "Drummer",
+   "at": [
+    2.7,
+    70.3,
+    3.3
+   ],
+   "yaw": 180,
+   "room": "Square"
   }
  ],
  "route": [
