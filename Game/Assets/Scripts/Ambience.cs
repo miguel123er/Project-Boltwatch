@@ -30,6 +30,7 @@ public class Ambience : MonoBehaviour
         { "Lane", new Place("bed_way", .44f, new Lone("far_bell", .46f, Belfry), new Lone("far_glass", .24f), new Lone("far_stones", .24f)) },
         { "Ledge", new Place("bed_terrace", .56f, new Lone("far_buoy", .26f, Sea), new Lone("far_bell", .62f, Belfry), new Lone("far_iron0", .28f, Sea)) },
         { "Ringers", new Place("bed_way", .40f, new Lone("far_bell", .56f, Belfry), new Lone("far_stones", .26f), new Lone("far_wire", .20f)) },
+        { "Nave", new Place("bed_stairs", .44f, new Lone("far_stones", .30f), new Lone("far_wire", .22f)) },
         { "Close", new Place("bed_terrace", .60f, new Lone("far_bell", .74f, Belfry), new Lone("far_iron1", .30f, Belfry), new Lone("far_mast", .22f, Mast)) },
         { "Harbor", new Place("bed_harbor", .52f, new Lone("far_iron0", .50f, Sea), new Lone("far_iron1", .46f, Sea), new Lone("far_buoy", .30f, Sea)) },
     };

@@ -160,7 +160,7 @@ def lift():
 def lane():
     c = (-12, 98); n = 14; x0 = -8.0; run_ = .46; x1 = x0 - n * run_; ground(x0 - .05, -4, 96, 100, S + 3, 'setts'); steps((x0, 98), 270, 4.1, n, 2.0 / n, run_, S + 3); ground(-20, x1 + .05, 96, 100, S + LH, 'setts'); ground(-27, -20, 92.6, 109, S + LH, 'setts')
     # the houses on its south side, each on its own level
-    front((-9, 96), (-4, 96), S + 3, 2, c, 'plaster_sand', 2.5, h0=3.7, h=3.1, doors=(1,), bites=((1.0, .9, 1.9),)); front((-14.6, 96), (-9, 96), S + 4.0, 2, c, 'plaster_rose', 2.8, h0=4.0, h=2.6, bites=((3.9, 1.3, 1.9),)); front((-20, 96), (-14.6, 96), S + LH, 2, c, 'plaster_sea', 2.7, shop=(0,), h0=3.7, h=2.8, bites=((2.2, 1.5, 2.1),)); sheet((-4, 96), (-4, 97.6), S + 2.9, S + 9.8, (10, 97, 9), 'plaster_sand')
+    front((-9, 96), (-4, 96), S + 3, 2, c, 'plaster_sand', 2.5, h0=3.7, h=3.1, doors=(1,), bites=((1.0, .9, 1.9),)); front((-14.6, 96), (-9, 96), S + 4.0, 2, c, 'plaster_rose', 2.8, h0=4.0, h=2.6, bites=((3.9, 1.3, 1.9),)); front((-20, 96), (-14.6, 96), S + LH, 2, c, 'plaster_sea', 2.7, shop=(0,), h0=3.7, h=2.8, bites=((2.2, 1.5, 2.1),)); stone((5.7, .5, 1.3), (-11.8, 95.90, S + 3.45), 'limestone_wall', bev=.03, cut=3); col((5.7, .5, 1.3), (-11.8, 95.90, S + 3.45)); sheet((-4, 96), (-4, 97.6), S + 2.9, S + 9.8, (10, 97, 9), 'plaster_sand')
     front((-20, 87), (-20, 96), S + LH, 2, (-25, 92), 'plaster_sea', 3.0, h0=3.7, h=2.8, doors=(2,), bites=((4.4, 1.8, 2.0),)); roof(-20, -12.4, 87, 95.8, 11.2, 2.4, 8); roof(-12.4, -4.1, 87, 95.8, 9.9, 2.6, 9, .30)
     # two flying arches between the hill and the houses keep both standing
     for x, z in ((-6.1, 3), (-16.6, LH)):
@@ -175,7 +175,7 @@ def lane():
     bench(X3(-26.15, 98.8, LH), 270); prop('bottle', X3(-26.2, 99.2, LH + .49)); filled(X3(-19.2 + .1, 96.75, LH), 4, 'orange', 11); prop('keg', X3(-18.2, 96.75, LH)); prop('vase', X3(-8.5, 99.5, 3)) ; prop('pot', X3(-4.5, 96.6, 3)); filled(X3(-20.6, 94.6, LH), 86, 'bottle', 12); prop('box', X3(-20.6, 95.5, LH), 80)
     L.note(X3(-26.05, 98.35, LH + .497), 90, 'You can see the whole harbor from this bench. On windy nights the big bell moves by itself. The ringers say it only does that when it has been left alone too long.', 'On the bench over the harbor', 0)
     lantern(X3(-9.0, 99.97, 6.1), 180, False); lantern(X3(-14.4, 96.03, 8.0), 0, True, 2.2, 9); lantern(X3(-20.03, 94.6, 8.3), 270, True, 2.2, 10); cable(X3(-10.3, 100.0, 8.6), X3(-9.6, 98.9, 5.6), .25, 8); sparks(X3(-9.6, 98.9, 5.6)); cable(X3(-20.01, 97.3, 8.9), X3(-20.01, 108, 8.6), .7, 9, .016)
-    palm(X3(-25.8, 104.2, LH), 5.0, (-1.3, .5)); moss_pad(X3(-25.8, 104.2, LH + .02), .6, 5, .35); worn(-26.3, -20.5, 93.2, 108, S + LH, 22, .5); worn(-19.4, -15, 96.5, 99.4, S + LH, 5, .5, (1.0, 1.8)); heave(-26, -21, 93.6, 106, S + LH, 14); weeds(-26.5, -26.2, 93.4, 108, S + LH, 9, (.4, .9)); weeds(-20.5, -20.25, 97, 108, S + LH, 6, (.4, .9)); weeds(-12, -4.5, 99.4, 99.7, S + 3.0, 2, (.4, .7)); heap((-21.0, 103.9), .9, 7, S + LH, against=((90, 1.1),))
+    palm(X3(-25.8, 104.2, LH), 5.0, (-1.3, .5)); worn(-26.3, -20.5, 93.2, 108, S + LH, 22, .5); worn(-19.4, -15, 96.5, 99.4, S + LH, 5, .5, (1.0, 1.8)); heave(-26, -21, 93.6, 106, S + LH, 14); weeds(-26.5, -26.2, 93.4, 108, S + LH, 9, (.4, .9)); weeds(-20.5, -20.25, 97, 108, S + LH, 6, (.4, .9)); weeds(-12, -4.5, 99.4, 99.7, S + 3.0, 2, (.4, .7)); heap((-21.0, 103.9), .9, 7, S + LH, against=((90, 1.1),))
     finish('Lane', (-28, 91, 2), (-7, 99.9, 30))
 
 
@@ -202,7 +202,7 @@ def ringers():
         for r_ in runs: (len(r_) > 3) and _part((.27, r_[-1] - r_[0] + .2, .05), (x, (r_[0] + r_[-1]) / 2, top - .04), 'oak', 0, 0, own.normal(0, 1), bev=.006, density=32)
     col((8, 4.2, .2), (-16, 111.3, top), name='COL_cam'); col((8, 2.4, .2), (-16, 101.3, top), name='COL_cam'); lamp((-16.6, 105.2, S + 9.6), PALE, 2.6, 8); heap((-17.2, 105.0), .8, 6, z, against=())
     # their trade: the order in which the bells are struck, a table laid for the watch that never came, and the last rope
-    board = X3(-15.9, RY0 + .03, LH); flat_ = flat('chalkboard', (-14.5, RY0 + .075, z + 1.75), Fa, 1.25, .9); keep(flat_); _part((1.4, .05, 1.05), (-14.5, RY0 + .04, z + 1.75), 'oak', bev=.01)
+    [signboard(f'sign_bells{i}', (RX0 + .05, 103.25, z + 2.35 - .42 * i), 90, 1.15, .36, .04) for i in range(3)]
     G = turn(X3(-18.2, 103.0, LH), 90); _part((1.7, .85, .06), G(0, 0, .73), 'oak', 90, bev=.015); [_part((.08, .08, .71), G(x, y, .355), 'oak', 90, bev=.01) for x in (-.75, .75) for y in (-.33, .33)]; col((1.7, .85, .76), G(0, 0, .38), 90, name='COL_wood'); [prop('plate', G(x, y, .762)) for x, y in ((-.55, .22), (0, -.22), (.55, .22))]; [prop('cup', G(x, y, .762)) for x, y in ((-.28, .25), (.25, -.28), (.78, .05))]; prop('teapot', G(.08, .12, .762), 30); [L.stool(G(x, y, 0)) for x, y in ((-.55, .75), (.5, -.78))]
     L.note(G(-.42, -.20, .765), 270, 'Watch of three. Strike the hours, strike them evenly, and never let the great bell hang still: it listens when it is quiet. Whoever takes the lift up sends it down again: somebody below is always waiting.', "Ringers' rules", 0)
     for x, y, l in ((-17.9, 107.9, 5.6), (-16.1, 107.9, 3.9)): p = np.array([x, y, top - .3]); keep(_rod('rope', p, p - Ua * l, .022, 'rag', seg=6)); keep(_lathe('sally', [(.022, 0), (.05, .06), (.055, .5), (.022, .58)], p - Ua * (l - .2), Ua, 'paint_red', 10))
@@ -226,7 +226,7 @@ def ledge():
     z = S + UH; ground(-27, -24, 118.9, 122.6, z, 'flagstone'); wall((-27, 120), (-24, 120), z, z + 4, (-25.5, 122), [(.6, 2.2, 2.1)], reveal=False, thick=.3); [wall((x, 120), (x, 122.6), z, z + 2.2, (-25.5, 121), (), thick=.3) for x in (-27, -24)]; wall((-27, 122.6), (-24, 122.6), z, z + 4, (-25.5, 121), (), thick=.3); vault((-25.5, 120), (-25.5, 122.6), 1.5, z + 2.2, 1.6, (.1, 2.5)); stone((3.9, 4.0, .4), (-25.5, 121.2, z + 4.15), 'limestone_wall', bev=.1, cut=2); sheet((-23.9, 119), (-23.9, 123), z - 1, z + 4.2, (0, 121, z))
     [card(f'ivy{i % 2}', (-25.65 + .5 * (i - 1.5), 118.86 - .05 * (i % 2), z + 3.0), Xa, -Ua, 1.0, 2.5 - .25 * (i % 2), -Fa * .07) for i in range(4)]; part((1.3, .55, .95), (-25.5, 122.25, z + .475), 'limestone_plain', bev=.05); part((1.5, .68, .12), (-25.5, 122.22, z + .98), 'limestone_trim', bev=.04); col((1.5, .68, 1.04), (-25.5, 122.22, z + .52)); city_bolt('CityBolt_chapel', (-25.5, 122.2, z + 1.045)); spots_('bolt', (-25.5, 121.5, z), 0, name='CityBolt_chapel')
     for x, h in ((-26.0, .2), (-25.9, .13), (-25.05, .24)): keep(_rod('candle', (x, 122.15, z + 1.04), (x, 122.15, z + 1.04 + h), .025, 'eyewhite', seg=8)); keep(ball('flame', (x, 122.15, z + 1.08 + h), .022, 'lamp_warm', seg=8))
-    lamp((-25.5, 121.7, z + 1.7), WARM, 1.9, 6.5); prop('vase', (-26.55, 121.0, z)); prop('vase', (-24.5, 122.1, z), None, .8)
+    lamp((-25.5, 121.7, z + 1.7), WARM, 1.3, 5.5); prop('vase', (-26.55, 121.0, z)); prop('vase', (-24.5, 122.1, z), None, .8)
     # the last steps, between the ringers' house and the wall of the churchyard
     steps((-20, 116.5), 90, 4.1, 12, 2.0 / 12, .46, S + UH); x1 = -20 + 12 * .46; ground(x1 - .05, -12, 113.5, 118.6, S + YH, 'flagstone'); wall((-20, 118.5), (-12.9, 118.5), S + UH, S + 13.2, (-16, 114), (), course=S + 12.9); stone((7.2, .7, .26), (-16.5, 118.6, S + 13.3), 'limestone_trim', bev=.07, cut=4); ground(-20, -14.4, 113.5, 114.6, S + UH, 'flagstone'); sheet((-14.5, 113.5), (-14.5, 114.6), S + UH, S + YH, (-20, 114, 12)); scarp_ = None
     rail((-19.6, 114.35), (-14.7, 114.35), S + UH + 1.0) if False else iron_rail([X3(-20, 114.45, UH), X3(x1, 114.45, YH), X3(-12.4, 114.45, YH)][:2]); col((.3, 1.2, 2.6), X3(-14.45, 114.0, UH + 1.3)); iron_rail([X3(-14.45, 113.6, YH), X3(-14.45, 114.45, YH)])
@@ -237,6 +237,9 @@ def ledge():
 
 
 # ------------------------------------------------------------------ the cathedral and its yard
+BEHIND = []
+
+
 def flyer(x0, x1, y, h0, h1, w=.7):
     """A flying buttress: from its pier at x0 a quarter arch leans on the nave at x1, a straight sloping cap on top of it."""
     s = np.sign(x1 - x0); d = abs(x1 - x0); pts = [np.array([x0 + s * d * sin(a), y, S + h0 + (h1 - h0) * (1 - cos(a)) * 0 + (h1 - h0) * sin(a * .9) * .96]) for a in np.linspace(0, math.pi / 2, 9)]
@@ -245,14 +248,14 @@ def flyer(x0, x1, y, h0, h1, w=.7):
     for i in range(7):          # the stones between the arch and its cap
         u = (i + .5) / 7; x = x0 + (x1 - x0) * u; lo = np.interp(abs(x - x0), [abs(p[0] - x0) for p in pts], [p[2] for p in pts]); hi = a[2] + (b[2] - a[2]) * u
         if hi - lo > .3: _part((d / 7 + .03, w * .8, hi - lo), (x, y, (lo + hi) / 2), 'limestone_wall', bev=.02, density=32)
-    stone((1.5, 1.3, h0 + 3.4 - YH + 1), (x0 - s * .6, y, S + (YH - 1 + h0 + 3.4) / 2), 'limestone_wall', bev=.1, cut=3); stone((1.9, 1.7, .6), (x0 - s * .6, y, S + YH + .3), bev=.08); keep(_lathe('pinnacle', [(.85, -.2), (.85, .3), (.55, .5), (.50, 1.9), (.66, 2.0), (.08, 4.6), (.16, 4.8), (.02, 5.1)], (x0 - s * .6, y, S + h0 + 3.4), Ua, 'limestone_plain', 8, 32)); col((1.6, 1.4, 6), (x0 - s * .6, y, S + YH + 3))
+    stone((1.5, 1.3, h0 + 3.4 - YH + 1), (x0 - s * .6, y, S + (YH - 1 + h0 + 3.4) / 2), 'limestone_wall', bev=.1, cut=3); stone((1.9, 1.7, .6), (x0 - s * .6, y, S + YH + .3), bev=.08); keep(_lathe('pinnacle', [(.85, -.2), (.85, .3), (.55, .5), (.50, 1.9), (.66, 2.0), (.08, 4.6), (.16, 4.8), (.02, 5.1)], (x0 - s * .6, y, S + h0 + 3.4), Ua, 'limestone_plain', 8, 32))
 
 
 def cathedral():
     """Where it has always stood when seen from the square, and the same outline to the centimetre; what is close to the yard is built in full."""
     z = S + YH
     for s in (-1, 1):
-        cx = s * 7 + 2; stone((5, 5, 25), (cx, 118, S + 10.5), 'limestone_wall', bev=.3, cut=4); keep(lathe('spire', [(2.7, -.2), (2.5, .3), (1.9, 3), (.1, 17)] if s > 0 else [(2.7, -.2), (2.5, .3), (1.9, 3), (1.55, 5.6), (.5, 5.2)], (cx, 118, S + 32), Ua, 'limestone_plain', 8, 32)); col((6.1, 6.1, 14), (cx, 118, z + 6))
+        cx = s * 7 + 2; stone((5, 5, 25), (cx, 118, S + 10.5), 'limestone_wall', bev=.3, cut=4); keep(lathe('spire', [(2.7, -.2), (2.5, .3), (1.9, 3), (.1, 17)] if s > 0 else [(2.7, -.2), (2.5, .3), (1.9, 3), (1.55, 5.6), (.5, 5.2)], (cx, 118, S + 32), Ua, 'limestone_plain', 8, 32)); col((6.1, 5.6, 14), (cx, 117.9, z + 6))
         for k in (-1, 1): [_part((.95, .30, .05), (cx + k * 1.2, 115.44 - .05 * 0, S + 12.9 + .62 * i + 0), 'leather', pitch=0, bev=.01, density=32) for i in range(0)]
         [part((1.1, .3, 6.4), (cx + k * 1.2, 115.4, S + 15.4 + 1.6), 'pupil', bev=.05, density=32) for k in (-1, 1)]; [_part((1.02, .10, .34), (cx + k * 1.2, 115.22, S + 14.3 + .62 * i), 'leather', pitch=-32, bev=.01, density=32) for k in (-1, 1) for i in range(10) if own.random() < .8]; [_part((5.5, 5.5, .5), (cx, 118, S + z_), 'limestone_plain', bev=.08, density=32) for z_ in (10.2, 22.9)]; _part((5.7, 5.7, .9), (cx, 118, S + 31.75), 'limestone_plain', bev=.12, density=32)
         for a in (-1, 1):
@@ -268,7 +271,7 @@ def cathedral():
     # the bell hangs in the tower that still has its spire, and one can see it from the yard
     bx = np.array([9, 118, S + 23.4]); keep(lathe('bell', [(.02, 2.55), (.35, 2.5), (.55, 2.25), (.66, 1.5), (.82, .7), (1.12, .05), (1.14, 0), (1.0, 0), (.72, .7), (.5, 2.0), (.02, 2.2)], bx + Ua * 1.3, Ua, 'patina', 24, 32)); _part((4.2, .5, .5), bx + Ua * 4.2, 'oak', bev=.03, density=32); keep(_rod('yoke', bx + Ua * 3.7, bx + Ua * 4.2, .2, 'steel_rust', seg=8))
     # the front of the nave: wall, rose window and gable above, the portal below
-    wall((-3, 116), (7, 116), z, S + 17.5, (2, 100), [(3.4, 6.6, 5.6, 2.6)], thick=.6); stone((10, 6, 6.8), (2, 119, S + 20.6), 'limestone_wall', bev=.1, cut=3); keep(lathe('rose', [(1.9, 0), (2.5, 0), (2.5, .5), (2.1, .7), (1.9, 0)], (2, 116.02, S + 19.6), -Fa, 'limestone_trim', 28, 32)); keep(_lathe('rose', [(.01, .10), (2.1, .08), (2.1, .09), (.01, .11)], (2, 116.02, S + 19.6), -Fa, 'pupil', 28, 32))
+    wall((-3, 116), (7, 116), z, S + 17.5, (2, 100), [(3.4, 6.6, 5.6, 2.6)], thick=.6); stone((10, 4.6, 6.8), (2, 118.3, S + 20.6), 'limestone_wall', bev=.1, cut=3); keep(lathe('rose', [(1.9, 0), (2.5, 0), (2.5, .5), (2.1, .7), (1.9, 0)], (2, 116.02, S + 19.6), -Fa, 'limestone_trim', 28, 32)); keep(_lathe('rose', [(.01, .10), (2.1, .08), (2.1, .09), (.01, .11)], (2, 116.02, S + 19.6), -Fa, 'pupil', 28, 32))
     for i in range(12):          # the tracery that held its glass, four of its spokes lost
         a = rad(30 * i)
         if i not in (2, 3, 7, 10): d = np.array([sin(a), 0, cos(a)]); c_ = np.array([2, 115.68, S + 19.6]); keep(_rod('spoke', c_ + d * .55, c_ + d * 2.0, .07, 'limestone_trim', seg=6, density=32)); keep(ball('foil', c_ + d * 2.0, .13, 'limestone_trim', seg=8))
@@ -284,7 +287,7 @@ def cathedral():
     stone((6.4, 2.0, .24), (2, 115.1, z + .03), 'limestone_trim', bev=.03, cut=4); col((6.4, 2.0, .24), (2, 115.1, z + .03)); stone((3.4, 1.4, .24), (2, 116.5, z + .03), 'limestone_plain', bev=.02, cut=2); col((3.4, 1.4, .24), (2, 116.5, z + .03)); [stone((.5, .36, .20), (x, 114.3, z + .03), 'limestone_plain', a, bev=.05) for x, a in ((-.6, 14), (4.9, -20))]
     # its doors, shut. Both are objects of their own, for the day somebody opens them
     for n, s in ((0, -1), (1, 1)): k = len(H.parts); L.leaf((2 + s * 1.58, 116.62, z + .15), 0, 1.58, 5.45, 2.55, s, t=.08); cols[-1].name = f'COL_cathedraldoor{n}'; loose(f'CathedralDoor_{n}', k)
-    keep(face_to(grid('dark', lambda u, v: (np.array([-.2 + 4.4 * u, 117.1, z + 6.2 * v]), (4 * u, 6 * v)), 1, 1, 'pupil'), (2, 100, z + 3))); [_part((.10, 1.0, 2.9), (2 + s * .22, 115.9, z + 1.0), 'steel_rust') for s in ()]
+    [_part((.10, 1.0, 2.9), (2 + s * .22, 115.9, z + 1.0), 'steel_rust') for s in ()]
     for i in range(5): keep(_rod('chain', (2 - .5 + .2 * i, 116.50, z + 1.25 - .06 * (i % 2)), (2 - .3 + .2 * i, 116.50, z + 1.25 - .06 * ((i + 1) % 2)), .028, 'rust', seg=6))
     # what stands behind it: the sides of the nave, the aisles and the flying buttresses
     for s in (-1, 1): stone((.9, 7.4, 14), (2 + s * 4.55, 125.6, S + 17), 'limestone_wall', bev=.08, cut=3); [part((.10, 1.3, 5.2), (2 + s * 5.03, y, S + 20.2), 'pupil', bev=.02, density=32) for y in (123.6, 127.2)]
@@ -297,7 +300,7 @@ def cathedral():
 
 
 def yard():
-    c = (2, 108); z = S + YH; ground(-12, 17, 100, 117.4, z, 'flagstone'); cathedral()
+    c = (2, 108); z = S + YH; ground(-12, 17, 100, 117.4, z, 'flagstone'); k = len(H.parts); cathedral(); mid = lambda o: (ROT.T @ np.array(o.matrix_world @ (sum((Vector(q) for q in o.bound_box), Vector()) / 8)))[1]; BEHIND.extend(o for o in H.parts[k:] if mid(o) > 120.7); H.parts[k:] = [o for o in H.parts[k:] if mid(o) <= 120.7]      # its back can't be seen from inside the nave, so it goes with the hill
     rail((-11.7, 100.2), (-3.4, 100.2), z); rail((4.6, 100.2), (BX - 1.45, 100.2), z); rail((BX + 1.45, 100.2), (16.85, 100.2), z); rail((16.85, 100.2), (16.85, 116.9), z); fence((-3.2, 100.25), (4.4, 100.25), z, 1.35)      # where the great stair began there is only an iron fence now
     sheet((17.05, 100), (17.05, 130), S - 1, z, (60, 108, 8)); wall((-12.0, 113.5), (-12.0, 113.6), z, z + .1, c) if False else None
     decals.append(flat('seal_decal', (2, 107.5, z + .016), (0, 0, 1), 3.6, 3.6)); H.spots.append((np.array([2, 107.5, z]), 5))
@@ -314,7 +317,7 @@ def yard():
         for i in range(5): (i != 2 or h < 3) and _part((5.3 if h < 3 else 3.1, .24, .05), ((sx0 + sx1) / 2 + (0 if h < 3 else .9), sy0 + .12 + .26 * i, z + h + .07), 'oak', own.normal(0, .7), bev=.008, density=32)
     _rod_('brace', (sx0, sy0, z + .2), (-5.05, sy0, z + 2.8), .035, 'leather'); _rod_('brace', (-5.05, sy0, z + 2.9), (sx1, sy0, z + 5.5), .035, 'leather'); col((5.4, 1.5, .2), ((sx0 + sx1) / 2, (sy0 + sy1) / 2, z + 2.97), name='COL_cam')
     # a cracked bell that came down, lying where it fell
-    b = np.array([-7.6, 109.6, z + .62]); d = unit(np.array([.82, -.50, .17])); keep(_lathe('bell', [(.02, 1.62), (.25, 1.6), (.40, 1.42), (.46, .95), (.56, .45), (.80, .04), (.82, 0), (.72, 0), (.50, .45), (.36, 1.3), (.02, 1.45)], b - d * .7, d, 'patina', 24, 32)); col((1.5, 1.35, 1.2), b, math.degrees(math.atan2(d[0], d[1])) + 90, name='COL_metal'); [stone((.45, .35, .2), b + [x, y, -.55], 'flagstone', a, 8, -6, .03) for x, y, a in ((.9, .6, 20), (-.5, .9, 70), (.3, -1.0, 130), (-1.0, -.3, 5))]; decals.append(flat('crack_decal0', (b[0], b[1], z + .022), (0, 0, 1), 3.2, 3.2)); H.spots.append((np.array([b[0], b[1], z]), 3.2))
+    b = np.array([-7.6, 109.6, z + .62]); d = unit(np.array([.82, -.50, .17])); keep(_lathe('bell', [(.02, 1.62), (.25, 1.6), (.40, 1.42), (.46, .95), (.56, .45), (.80, .04), (.82, 0), (.72, 0), (.50, .45), (.36, 1.3), (.02, 1.45)], b + d * .7, -d, 'patina', 24, 32)); col((1.5, 1.35, 1.2), b, math.degrees(math.atan2(d[0], d[1])) + 90, name='COL_metal'); [stone((.45, .35, .2), b + [x, y, -.55], 'flagstone', a, 8, -6, .03) for x, y, a in ((.9, .6, 20), (-.5, .9, 70), (.3, -1.0, 130), (-1.0, -.3, 5))]; decals.append(flat('crack_decal0', (b[0], b[1], z + .022), (0, 0, 1), 3.2, 3.2)); H.spots.append((np.array([b[0], b[1], z]), 3.2))
     L.note((3.9, 114.35, z + .155), 180, 'Closed by order of the city until the great bell has been looked at. The ringer stays inside. It knows the hours better than we do.', 'Nailed up, and blown down', 0)
     for x, yaw, on in ((-2.55, 180, True), (6.55, 180, False)): lantern((x, 115.46, z + 4.2), yaw, on, 2.6, 11)
     lantern((-11.75, 101.8, z + 1.75), 90, False) if False else None; lantern((-9.9, 117.28, z + 3.6), 180, True, 2.0, 9) if False else None
@@ -323,11 +326,75 @@ def yard():
     heap((11.2, 115.3), 1.5, 12, z, against=((0, 1.7),)); heap((-10.6, 116.1), 1.0, 8, z, against=((0, 1.1),)); [card(f'ivy{i % 2}', (x, y, z + h), Xa, -Ua, 2.2, l, -Fa * .12) for i, (x, y, h, l) in enumerate(((7.2, 115.0, 9.0, 5.5), (10.6, 115.0, 9.0, 7.0), (-4.0, 115.0, 9.0, 5.0), (-6.6, 115.0, 9.1, 7.6), (-.6, 115.7, 7.4, 3.0), (4.9, 115.7, 7.4, 3.4), (-11.6, 117.05, 5.2, 2.6), (15.6, 117.05, 5.3, 3.4), (13.2, 117.05, 5.3, 2.2)))]
     prop('pot', (-.9, 113.7, z)); prop('pot', (4.95, 113.65, z)); [prop('vase', (-10.3, y, z + .1)) for y in (103.5, 107.3)]; prop('box', (-6.2, 114.2, z), 5); prop('box', (-5.6, 114.1, z), -9); prop('keg', (-3.2, 114.2, z)); prop('keg', (15.9, 100.9, z))
     worn(-9.5, 16, 101, 113, z, 46, .5, (1.3, 2.8)); heave(-9, 13.5, 101.5, 112.5, z, 22); weeds(-11.5, 16.4, 100.6, 100.9, z, 14, (.4, .9)); weeds(-11.7, -11.4, 101, 113, z, 8, (.4, 1)); weeds(12.3, 16.6, 116.4, 117, z, 6, (.5, 1)); weeds(-7, 13, 103, 112, z, 12, (.25, .5)); wall_marks((-12, 100), (-12, 113.5), Xa, z + .2, z + 2.0, 4); [card(f'ivy{i % 2}', (-11.75, y, S + 12), Fa, -Ua, 2.2, l, Xa * .1) for i, (y, l) in enumerate(((102, 1.5), (105, 1.9), (108.6, 1.4), (111.6, 1.8)))]
-    finish('Close', (-19.9, 113.5, 2), (17.5, 135, 60)); info['rooms'][-1]['lo'] = [-12.0, 100.0, 2.0]
+    finish('Close', (-19.9, 113.5, 2), (17.5, 119.5, 60)); info['rooms'][-1]['lo'] = [-12.0, 100.0, 2.0]
+
+
+# ------------------------------------------------------------------ inside the cathedral: the ringer's floor. Flat and free between x -9 and 13, y 123 and 147
+def nave():
+    """Seen only through its doors, so it may be wider than the front lets on. Piers and aisles on both long sides, a pointed vault that has come down in the middle, a window without glass at the far end."""
+    z = S + YH; c = (2, 135); x0, x1, y0, y1 = -13.0, 17.0, 121.0, 150.6; a0, a1 = -9.9, 13.9; sp, rs = z + 9.5, 8.2; ys = [121.6 + 5.1 * i for i in range(6)]; ground(x0, x1, y0, y1, z, 'flagstone'); ground(-2.6, 6.6, 116.6, 121.1, z, 'flagstone')
+    # the porch between the towers
+    wall((-2.55, 116.75), (6.55, 116.75), z, z + 8.4, c, [(2.97, 6.13, 5.6, 2.6)], reveal=False, thick=.1); [wall((x, 116.7), (x, 121), z, z + 5, (2, 119), (), course=z + 4.8, thick=.1) for x in (-2.5, 6.5)]; vault((2, 116.7), (2, 121.0), 4.5, z + 5, 3.3, (.25, 4.0))
+    # the wall over the entrance, and the far wall with the great window
+    wall((x0, y0), (x1, y0), z, sp + rs + .4, c, [(11.6, 18.4, 7.6, 3.6)], course=z + 9.3, thick=.4); wall((x0, y1), (x1, y1), z, z + 3.2, c, (), course=z + 3.1); wall((x0, y1), (x1, y1), z + 3.2, sp + rs + .4, c, [(10.2, 19.8, 12.6, 6.0)], plinth=False, thick=.6)
+    for x, h in ((-.4, 8.6), (2.0, 4.1), (4.4, 7.2)): stone((.34, .40, h), (x, y1 + .3, z + 3.1 + h / 2), 'limestone_trim', own.normal(0, 1), bev=.05, cut=4)      # what is left of its tracery
+    rib_arch((-.4 - 2.4, y1 + .3, z + 9.8), (-.4, y1 + .3, z + 9.8), 2.5, .24); stone((1.5, .36, .3), (1.1, y1 + .3, z + 7.4), 'limestone_trim', 0, 0, -6, .05) if False else None
+    # the two rows of piers, the wall they carry, and the aisles behind them
+    for s, x in ((-1, a0), (1, a1)):
+        out = (x + s * 20, 135); ops = [(ys[i] + .75 - y0, ys[i + 1] - .75 - y0, 7.4, 3.0) for i in range(5)]
+        wall((x, y0), (x, 147.9), z, sp + .2, c, ops, plinth=False, course=z + 8.3, thick=.6); wall((x + s * .6, y0), (x + s * .6, 147.9), z, z + 7.9, out, ops, plinth=False, reveal=False, thick=.1); wall((x, 147.9), (x, y1), z, sp + .2, c, (), plinth=False, course=z + 8.3, thick=.6)
+        for i, y in enumerate(ys):          # a pier is a bundle of shafts, and one of them runs up to carry the vault
+            keep(lathe('base', [(.98, 0), (.98, .22), (.84, .34), (.84, .50), (.74, .60)], (x + s * .3, y, z), Ua, 'limestone_trim', 8, 32)); [keep(lathe('shaft', [(.17, .5), (.155, .7), (.15, 4.1), (.21, 4.2), (.20, 4.28), (.30, 4.62), (.30, 4.72)], (x + s * .3 + .62 * math.cos(a), y + .62 * math.sin(a), z), Ua, 'limestone_plain', 10, 32)) for a in np.arange(8) * math.pi / 4 + .39]
+            keep(_lathe('vaultshaft', [(.20, .5), (.17, .7), (.16, 8.9), (.24, 9.0), (.22, 9.1), (.40, 9.6), (.40, 9.75)], (x - s * .16, y, z), Ua, 'limestone_plain', 10, 32)); col((1.5, 1.5, 5), (x + s * .3, y, z + 2.5))
+        # the aisle: a wall with high windows that have lost their glass, and a flat ceiling of boards on beams
+        w = x0 if s < 0 else x1; wall((w, y0), (w, y1), z, z + 2.5, c, (), course=z + 2.4); wall((w, y0), (w, y1), z + 2.5, z + 7.9, c, [(ys[i] + 1.5 - y0, ys[i + 1] - 1.5 - y0, 4.3, 1.9) for i in range(5)], plinth=False)
+        wall((x + s * .6, y1), (w, y1), z, z + .1, c, (), plinth=False); rag = H._fb(70 + s); keep(face_to(grid('ceiling', lambda u, v, w=w, x=x, s=s: (np.array([x + s * .5 + (w - x - s * .5) * u, y0 + (y1 - y0) * v, z + 7.85]), (3 * u, 29 * v)), 5, 40, 'oak', lambda u, v: rag(u * 2 + 3, v * 19) < .80), (w, 135, z))); [_part((abs(w - x), .20, .26), ((x + w) / 2, y, z + 7.72), 'oak', own.normal(0, .5), bev=.02, density=32) for y in np.arange(122.6, 150, 2.1)]
+        for i in range(5):
+            y = (ys[i] + ys[i + 1]) / 2; [keep(_rod('bar', (w + s * .25, y + d, z + 2.5), (w + s * .25, y + d, z + 6.4), .025, 'steel_rust', seg=6, density=32)) for d in (-.5, 0, .5)]; [keep(_rod('bar', (w + s * .25, y - 1.1, z + h), (w + s * .25, y + 1.1, z + h), .02, 'steel_rust', seg=6, density=32)) for h in (3.4, 4.4)]
+            if (i + (s > 0)) % 2 == 0: [card(f'ivy{k % 2}', (w - s * .15, y - .7 + .7 * k, z + 2.6), Fa, -Ua, 1.0, own.uniform(.9, 2.0), -Xa * s * .1) for k in range(3)]
+    # the vault. It has come down over the crossing, and the light falls in where the ringer stands
+    rag = H._fb(1903); hole = lambda u, v: ((u - .47) / .26) ** 2 + ((v - .60) / .21) ** 2 > .62 + .75 * rag(u * 7, v * 9) and ((u - .80) / .10) ** 2 + ((v - .22) / .10) ** 2 > .4 + .8 * rag(u * 9 + 5, v * 9)
+    vault((2, y0), (2, y1), 11.9, sp, rs, (), gone=hole, mat='limestone_wall')
+    for i, y in enumerate(ys):          # its ribs: two of them broke off over the hole
+        f = arc(11.9, rs); N = 11
+        for s in (-1, 1):
+            for k in range(N):
+                u, v = s * (1 - k / N), s * (1 - (k + 1) / N)
+                if i in (3, 4) and k > (4 if s < 0 else 6): break
+                p, q = f(u or 1e-9 * s), f(v or 1e-9 * s); L.block(np.array([2 + p[0], y, sp + p[1]]), np.array([2 + q[0], y, sp + q[1]]), Fa, (.42, .46), 'limestone_trim', .05)
+    # what fell lies along the piers; the ringer has kept its floor clear
+    for x, y, r, n, d in ((-8.9, 134.3, 1.5, 14, 270), (12.9, 139.2, 1.6, 15, 90), (12.8, 126.6, 1.0, 8, 90), (-8.9, 145.2, 1.1, 9, 270)): heap((x + (-.7 if x < 0 else .7), y), r * .8, n, z)
+    # the choir: two steps at the far end, the altar, and a small bell on it that never was hung
+    stone((15, 2.9, .2), (2, 149.1, z + .08), 'limestone_trim', bev=.03, cut=8); col((15, 2.9, .2), (2, 149.1, z + .08)); stone((9, 1.9, .2), (2, 149.6, z + .27), 'limestone_plain', bev=.03, cut=6); col((9, 1.9, .2), (2, 149.6, z + .27)); part((2.6, .9, .95), (2, 149.7, z + .84), 'limestone_plain', bev=.05); part((2.9, 1.1, .16), (2, 149.7, z + 1.38), 'limestone_trim', bev=.04); col((2.9, 1.1, 1.1), (2, 149.7, z + .9)); b = np.array([2.1, 149.7, z + 1.46]); keep(_lathe('bell', [(.02, .62), (.13, .60), (.20, .50), (.24, .28), (.33, .03), (.34, 0), (.02, .01)], b, Ua, 'brass', 20, 32))
+    for x, h in ((.95, .26), (1.15, .17), (3.0, .22), (3.2, .30)): keep(_rod('candle', (x, 149.65, z + 1.46), (x, 149.65, z + 1.46 + h), .03, 'eyewhite', seg=8)); keep(ball('flame', (x, 149.65, z + 1.50 + h), .024, 'lamp_warm', seg=8))
+    lamp((2.0, 149.0, z + 2.4), WARM, 2.2, 8)
+    # the organ over the entrance, half of its pipes gone; the loft stands on four brackets
+    _part((11.4, 1.5, .30), (2, 121.8, z + 9.2), 'oak', bev=.04, density=32); [_part((.26, 1.3, 1.0), (x, 121.7, z + 8.6), 'limestone_trim', bev=.05, density=32, taper=.9) for x in (-3.2, .2, 3.8, 7.2)]; _part((10.6, .7, 1.2), (2, 121.5, z + 9.9), 'oak', bev=.04, density=32)
+    for i in range(21):
+        u = abs(i - 10) / 10
+        if own.random() < .74: h = 2.1 + 3.4 * (1 - u) ** 1.3 if i % 7 else 4.9; x = 2 + (i - 10) * .49; keep(_lathe('pipe', [(.05, 0), (.17, .45), (.17, h), (.15, h), (.15, h - .1)], (x, 121.55 + .1 * (i % 2), z + 10.45), unit(np.array([own.normal(0, .015), own.normal(.02, .02), 1])), 'patina' if i % 5 else 'steel_rust', 12, 32))
+    for x, y, a, l in ((-8.95, 124.4, 10, 2.6), (-9.0, 124.9, -6, 1.9)): d = aim(a, 3); keep(_lathe('pipe', [(.05, 0), (.17, .45), (.17, l), (.15, l), (.15, l - .1)], (x - .45, y - .9, z + .17), d, 'patina', 12, 32))
+    # bell ropes that hang through the vault, out of reach
+    for x, y, l in ((-4.6, 129.0, 8.4), (8.2, 131.2, 9.2), (-5.2, 143.4, 7.6), (9.4, 143.8, 8.8)): h = f(abs(x - 2) / 11.9 and 1 - 2 * math.asin(min(1, abs(x - 2) / 11.9)) / math.pi)[1]; p = np.array([x, y, z + 14.6]); keep(_rod('rope', p + Ua * 1.6, p - Ua * l, .03, 'rag', seg=6, density=32)); keep(_lathe('sally', [(.03, 0), (.07, .08), (.075, .8), (.03, .9)], p - Ua * (l - .2), Ua, 'paint_red', 10, 32))
+    # the benches stand stacked in the aisles, somebody made room here
+    for x, y, a in ((-12.1, 126.0, 90), (-12.1, 129.6, 92), (16.1, 132.6, 90), (16.1, 142.2, 88), (-12.1, 141.0, 90)):
+        G = turn((x, y, z), a)
+        for k in (0, 1): _part((2.3, .42, .06), G(0, 0, .46 + .62 * k), 'oak', a, bev=.01); _part((2.3, .05, .50), G(0, .22 * (-1 if x < 0 else 1) * 0 + .2, .78 + .62 * k - .1), 'oak', a, bev=.01); [_part((.07, .44, .46 if k == 0 else .56), G(e, 0, .23 + .58 * k), 'oak', a, bev=.01) for e in (-1.05, 1.05)]
+        col((2.3, .5, 1.5), G(0, 0, .75), a, name='COL_wood')
+    for x, y, a in ((-10.9, 122.1, 0), (14.9, 122.1, 0)):          # two stands with the candles of those who came to listen
+        G = turn((x, y, z), a); keep(_lathe('stand', [(.30, 0), (.30, .04), (.05, .10), (.04, .95), (.34, 1.02), (.36, 1.08), (.02, 1.06)], G(0, 0, 0), Ua, 'steel_rust', 16)); col((.5, .5, 1.1), G(0, 0, .55), name='COL_metal')
+        for k in range(7): t = k * .9; q = G(.24 * math.cos(t), .24 * math.sin(t), 1.07); h = own.uniform(.06, .24); keep(_rod('candle', q, q + Ua * h, .024, 'eyewhite', seg=7)); (k % 2 == 0) and keep(ball('flame', q + Ua * (h + .04), .02, 'lamp_warm', seg=7))
+        lamp(G(0, .3, 1.6), WARM, 1.9, 7)
+    prop('vase', (-12.3, 122.3, z)); prop('vase', (16.3, 122.3, z)); [prop('pot', (x, y, z)) for x, y in ((-12.3, 133.6), (16.4, 129.0), (16.4, 146.6), (-12.3, 146.4))]; prop('box', (16.2, 137.2, z), 8); prop('box', (16.25, 137.2, z + .34), -6); prop('keg', (-12.2, 137.0, z))
+    lamp((2, 138, z + 11.5), PALE, 5.5, 15); lamp((2, 132, z + 6.0), PALE, 2.0, 11); lamp((9, 124.5, z + 11), PALE, 1.8, 8); lamp((2, 119, z + 3.6), PALE, 1.0, 5)
+    decals.append(flat('seal_decal', (2, 135, z + .016), (0, 0, 1), 5.0, 5.0)); H.spots.append((np.array([2, 135, z]), 6)); worn(-8.6, 12.6, 123.4, 146.6, z, 46, .55, (1.4, 3.0)); worn(-12.4, -10.9, 122, 147, z, 9, .5, (1, 1.6)); worn(14.9, 16.4, 122, 147, z, 9, .5, (1, 1.6)); weeds(-8.9, -8.5, 123, 147, z, 12, (.3, .8)); weeds(12.5, 12.9, 123, 147, z, 12, (.3, .8)); weeds(-1, 5, 136, 141, z, 9, (.2, .45)); weeds(-6, 10, 147.0, 147.5, z, 12, (.3, .7)); [wall_marks(p, q, n, z + .4, z + 7, 7) for p, q, n in (((x0, y0), (x0, y1), Xa), ((x1, y0), (x1, y1), -Xa))]
+    [card(f'ivy{i % 2}', (2 + 11.9 * u * .62, 139.0 + 6.0 * v, sp + 6.3 - 1.4 * abs(u)), aim(90 + 70 * v, 0), -Ua, 1.8, own.uniform(1.8, 4.2)) for i, (u, v) in enumerate(((-.6, .1), (-.45, .8), (.5, .6), (.62, -.2), (-.5, -.8), (.1, 1.0)))]
+    finish('Nave', (-13, 119.5, 2), (17, 151, 60))
 
 
 # ------------------------------------------------------------------ the city round the hill. These towers were part of the square's skyline
 def beyond(towers):
+    H.parts.extend(BEHIND)
     for x, y, w, d, h, m in towers: stone((w, d, h), (x, y, S + h / 2 - 2), m, bev=.2, cut=3); [_part((.9, .2, 1.5), (x - w / 2 + 1.4 + i * 2.4, y - d / 2, S + 5 + j * 3.2), 'pupil', bev=.02, density=32) for i in range(int((w - 1) / 2.4)) for j in range(int((h - 8) / 3.2)) if own.random() < .8]; [stone((own.uniform(1.2, 3.2), own.uniform(1.5, d * .7), own.uniform(.8, 3.0)), (x + w * u, y, S + h - 1.9), 'wall_core' if i % 2 else m, own.normal(0, 4), 0, 0, .1) for i, u in enumerate((-.38, -.1, .3))]
     # roofs of the lower town under the ledge, and in the east
     g = np.random.default_rng(31)
@@ -341,7 +408,7 @@ def beyond(towers):
 def lid():
     """What the sun can't shine through: the hill and the bodies of the houses."""
     b = lambda x0, x1, y0, y1, z0, z1: place(box('Lid', (x1 - x0, y1 - y0, z1 - z0), (0, 0, 0), 'col', bev=0, density=32), ((x0 + x1) / 2, (y0 + y1) / 2, S + (z0 + z1) / 2))
-    return join([b(-20, -7.0, 86.8, 95.6, -1, 9.4), b(-7.0, -4.4, 91.3, 95.6, -1, 9.0), b(4.4, 8.1, 91.4, 99.8, -1, 9.4), b(17.4, 20, 87, 100, -1, 9.6), b(-11.8, 16.8, 100.5, 117, -1, YH - .4), b(-20, -12, 113.8, 118, -1, UH - .4), b(-27, -20.4, 109.5, 119, -1, UH - .4), b(-13, 17, 117.9, 129, 9, 15), b(-20, -19.6, 100.4, 108.8, 4, 11.8), b(-12.4, -12.1, 100.4, 113, 4, 11.8)], 'Lid')
+    return join([b(-20, -7.0, 86.8, 95.6, -1, 9.4), b(-7.0, -4.4, 91.3, 95.6, -1, 9.0), b(4.4, 8.1, 91.4, 99.8, -1, 9.4), b(17.4, 20, 87, 100, -1, 9.6), b(-11.8, 16.8, 100.5, 117, -1, YH - .4), b(-20, -12, 113.8, 118, -1, UH - .4), b(-27, -20.4, 109.5, 119, -1, UH - .4), b(-13, 17, 121, 133, 17, 18), b(-13, -4, 133, 151, 17, 18), b(8, 17, 133, 151, 17, 18), b(-4, 8, 145, 151, 17, 18), b(-5, 9, 116.6, 121, 18, 19), b(-13, 17, 120.6, 121, 9, 18), b(-20, -19.6, 100.4, 108.8, 4, 11.8), b(-12.4, -12.1, 100.4, 113, 4, 11.8)], 'Lid')
 
 
 FOES = [dict(kind='Polisher', at=[-2.6, 87.6, S], yaw=160, room='Climb'), dict(kind='Courier', at=[-1.6, 98.6, S + 3], yaw=175, room='Climb', hold=1.5), dict(kind='Polisher', at=[12.2, 88.4, S], yaw=250, room='Climb'),
@@ -350,14 +417,15 @@ FOES = [dict(kind='Polisher', at=[-2.6, 87.6, S], yaw=160, room='Climb'), dict(k
     # on the ledge a drummer, and behind it a marksman with the harbor at his back
     dict(kind='Drummer', at=[-23.2, 101.6, S + LH], yaw=150, room='Ledge'), dict(kind='Courier', at=[-22.6, 105.4, S + LH], yaw=170, room='Ledge', hold=2.0),
     dict(kind='Polisher', at=[-16.8, 107.4, S + LH], yaw=200, room='Ringers'),
+    dict(kind='Bellringer', at=[2.0, 139.0, S + YH], yaw=180, room='Nave'),
     # they keep the lift, with their backs to the cathedral: from the clock to its doors nobody has to fight
     dict(kind='Drummer', at=[11.6, 104.8, S + YH], yaw=200, room='Close'), dict(kind='Polisher', at=[8.4, 103.2, S + YH], yaw=185, room='Close'), dict(kind='Polisher', at=[13.4, 107.2, S + YH], yaw=170, room='Close'), dict(kind='Courier', at=[6.0, 102.0, S + YH], yaw=178, room='Close', hold=2.0)]
 ROUTE = [[0, 84.6, 0], [0, 89.5, 0], [-2, 91.5, .1], [-2, 97.2, 2.9], [-5, 98, 3], [-8, 98, 3], [-14.4, 98, 5], [-22.5, 98, 5], [-23.5, 104, 5], [-20.9, 98.6, 5], [-16.5, 98.4, 5], [-16.5, 101.6, 5], [-16.2, 103, 5], [-13.8, 102.2, 5], [-13.75, 109.6, 8], [-16.5, 110.9, 8], [-20.6, 110.9, 8], [-23, 114, 8], [-22.1, 117.6, 8], [-21, 116.4, 8], [-14, 116.4, 10], [-10, 113, 10], [2, 110, 10], [12.9, 103, 10], [12.9, 96, 10], [12.9, 91.4, 10]]
-VIEWS = {'foot': ((-1.5, 84.4, 5.0), (1.0, 100, 9.5)), 'steps': ((-2.3, 90.2, 5.1), (-1.0, 104, 11.5)), 'lift': ((9.4, 89.0, 4.9), (13.4, 93.5, 9)), 'lane': ((-5.2, 98.6, 8.0), (-16, 97.8, 9.2)), 'ledge': ((-21.2, 95.2, 10.0), (-25, 108, 9.6)), 'sea': ((-22.0, 101.4, 10.1), (-40, 104, 6)), 'ringers': ((-15.4, 101.8, 10.0), (-17.6, 110, 9.6)), 'gallery': ((-14.4, 111.8, 13.0), (-18, 102.5, 9.4)), 'clock': ((-25.0, 111.6, 13.1), (-22.2, 119, 12.6)), 'last': ((-21.4, 116.4, 13.1), (-8, 116.6, 17.5)), 'yard': ((-10.2, 101.9, 15.1), (4, 116, 20)), 'portal': ((2.4, 106, 15.0), (2, 116, 18.5)), 'back': ((2.0, 113, 15.3), (0, 60, 6)), 'bridge': ((12.9, 102.5, 15.1), (12.9, 90, 13.6)), 'high': ((-30, 80, 34), (-4, 106, 10)), 'square': ((0, 60, 4.9), (1, 110, 17))}
+VIEWS = {'foot': ((-1.5, 84.4, 5.0), (1.0, 100, 9.5)), 'steps': ((-2.3, 90.2, 5.1), (-1.0, 104, 11.5)), 'lift': ((9.4, 89.0, 4.9), (13.4, 93.5, 9)), 'lane': ((-5.2, 98.6, 8.0), (-16, 97.8, 9.2)), 'ledge': ((-21.2, 95.2, 10.0), (-25, 108, 9.6)), 'sea': ((-22.0, 101.4, 10.1), (-40, 104, 6)), 'ringers': ((-15.4, 101.8, 10.0), (-17.6, 110, 9.6)), 'gallery': ((-14.4, 111.8, 13.0), (-18, 102.5, 9.4)), 'clock': ((-25.0, 111.6, 13.1), (-22.2, 119, 12.6)), 'last': ((-21.4, 116.4, 13.1), (-8, 116.6, 17.5)), 'yard': ((-10.2, 101.9, 15.1), (4, 116, 20)), 'portal': ((2.4, 106, 15.0), (2, 116, 18.5)), 'back': ((2.0, 113, 15.3), (0, 60, 6)), 'bridge': ((12.9, 102.5, 15.1), (12.9, 90, 13.6)), 'nave': ((2, 122.5, 15.3), (2, 140, 18.5)), 'nave2': ((11.5, 145.5, 15.3), (-4, 128, 18)), 'nave3': ((2, 143, 15.4), (2, 120, 20)), 'aisle': ((-11.9, 123.5, 15.2), (-10, 142, 15.8)), 'high': ((-30, 80, 34), (-4, 106, 10)), 'square': ((0, 60, 4.9), (1, 110, 17))}
 
 
 def build():
-    material('col'); [f() for f in (climb, lane, ringers, ledge, yard)]; beyond(((28, 92, 14, 9, 18, 'plaster_sea'), (40, 106, 14, 12, 26, 'limestone_wall'))); l = lid(); l.hide_render = True; info['foes'] += FOES; info['route'] = [[x, y, S + h] for x, y, h in ROUTE]; return rooms + H.pieces, None
+    material('col'); [f() for f in (climb, lane, ringers, ledge, yard, nave)]; beyond(((28, 92, 14, 9, 18, 'plaster_sea'), (40, 106, 14, 12, 26, 'limestone_wall'))); l = lid(); l.hide_render = True; info['foes'] += FOES; info['route'] = [[x, y, S + h] for x, y, h in ROUTE]; return rooms + H.pieces, None
 
 
 PLAIN.update({'wood': (.16, .13, .10), 'lamp_warm': (1, .74, .42)})
