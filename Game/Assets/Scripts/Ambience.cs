@@ -10,7 +10,7 @@ public class Ambience : MonoBehaviour
     class Bed { public AudioSource source; public float level, vol; }
 
     // The door to the inner rooms, the Mason's hall, the harbor, the cathedral's belfry, a mast and a loudspeaker on the square, the tram
-    static readonly Vector3 Inner = new Vector3(-22, -4, -54), Hall = new Vector3(0, 3, 0), Sea = new Vector3(-47, 8, 59), Belfry = new Vector3(9, 30, 118), Mast = new Vector3(-13, 9, 67), Horn = new Vector3(13, 9, 67), Rails = new Vector3(25, 6, 75);
+    static readonly Vector3 Inner = new Vector3(-22, -4, -54), Hall = new Vector3(0, 3, 0), Sea = new Vector3(-47, 8, 59), Belfry = new Vector3(9, 30, 118), Mast = new Vector3(-13, 9, 67), Horn = new Vector3(13, 9, 67), Rails = new Vector3(25, 6, 75), Jib = new Vector3(-124, 22, 50), Buoy = new Vector3(-110, 1, 104);
     static readonly Dictionary<string, Place> places = new Dictionary<string, Place>
     {
         { "Home", new Place("bed_home", .28f, new Lone("far_door0", .20f, Inner), new Lone("far_gurgle", .16f), new Lone("far_pipe1", .15f, Inner)) },
@@ -26,6 +26,16 @@ public class Ambience : MonoBehaviour
         { "Tram", new Place("bed_tram", .42f, new Lone("far_wire", .34f), new Lone("far_tram", .32f, Rails), new Lone("far_mast", .18f, Mast)) },
         { "Square", new Place("bed_square", .44f, new Lone("far_mast", .32f, Mast), new Lone("far_speaker", .30f, Horn), new Lone("far_bell", .36f, Belfry), new Lone("far_iron0", .24f, Sea)) },
         { "Harbor", new Place("bed_harbor", .52f, new Lone("far_iron0", .50f, Sea), new Lone("far_iron1", .46f, Sea), new Lone("far_buoy", .30f, Sea)) },
+        // Harbor Works: the big crane, the buoys out on the water, and under every roof the iron that still works
+        { "Quay", new Place("bed_harbor", .54f, new Lone("far_iron0", .46f, Jib), new Lone("far_buoy", .34f, Buoy), new Lone("far_wire", .24f)) },
+        { "Steps", new Place("bed_harbor", .44f, new Lone("far_buoy", .26f, Buoy), new Lone("far_sign", .26f)) },
+        { "Shed", new Place("bed_store", .42f, new Lone("far_iron1", .34f), new Lone("far_tin", .30f), new Lone("far_pipe0", .26f), new Lone("far_door1", .26f)) },
+        { "Pier", new Place("bed_harbor", .60f, new Lone("far_buoy", .40f, Buoy), new Lone("far_iron0", .42f, Jib)) },
+        { "Ship", new Place("bed_harbor", .50f, new Lone("far_gurgle", .30f), new Lone("far_iron1", .36f), new Lone("far_pipe1", .28f), new Lone("far_buoy", .30f, Buoy)) },
+        { "Office", new Place("bed_canteen", .24f, new Lone("far_gurgle", .12f), new Lone("far_buoy", .14f, Buoy)) },
+        { "Wharf", new Place("bed_harbor", .54f, new Lone("far_iron0", .48f, Jib), new Lone("far_buoy", .32f, Buoy), new Lone("far_glass", .22f)) },
+        { "Mole", new Place("bed_harbor", .62f, new Lone("far_iron0", .56f, Jib), new Lone("far_iron1", .50f, Jib), new Lone("far_buoy", .36f, Buoy)) },
+        { "Yard", new Place("bed_harbor", .62f, new Lone("far_iron1", .52f, Jib), new Lone("far_buoy", .36f, Buoy)) },
     };
 
     readonly Dictionary<string, Bed> beds = new Dictionary<string, Bed>(); World world; AudioSource lone; Lone last; Vector3 from; float wait = 12, loud;

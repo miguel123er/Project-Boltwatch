@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// One room: where it is, what belongs to it, which rooms can be seen from it and the light and haze inside.
 [Serializable]
-public class Room { public string name; public Bounds space; public GameObject root; public string[] sees; public Color sky, side, ground, haze; public float thick, day = 1.75f; public bool sunny, outside; }
+public class Room { public string name; public Bounds space; public GameObject root; public string[] sees; public Color sky, side, ground, haze; public float thick, day = 1.75f; public bool sunny, outside, docks; }
 
 /// Shows only the rooms that can be seen, and eases light and haze from one room to the next.
 public class World : MonoBehaviour
@@ -24,12 +24,12 @@ public class World : MonoBehaviour
 
     /// The Mason's gate is up, so the hall looks out over the stairs to the square beyond.
     public bool gateOpen; bool wide;
-    public static bool Seen(Room r, Room q, bool open) => q == r || Array.IndexOf(r.sees, q.name) >= 0 || open && (r.name == "Hall" || r.name == "Stairs") && (q.outside || q.name == "Way");
+    public static bool Seen(Room r, Room q, bool open) => q == r || Array.IndexOf(r.sees, q.name) >= 0 || open && (r.name == "Hall" || r.name == "Stairs") && (q.outside && !q.docks || q.name == "Way");
     /// Stands in for the hall at the foot of the way up, seen from too far off to draw all of it.
     public GameObject dark;
     public void Tick(Vector3 hero, float dt)
     {
-        var r = At(hero + Vector3.up); Small.Haven = r.name == "Canteen" || r.name == "Tram"; bool far = gateOpen && (r.name == "Hall" || r.name == "Stairs"); if (r != now || far != wide || !ready) { now = r; wide = far; foreach (var q in rooms) if (q.root) { bool on = Seen(r, q, far); if (q.root.activeSelf != on) q.root.SetActive(on); if (q.name == "Hall" && dark) dark.SetActive(!on); } sun.enabled = r.sunny; }
+        var r = At(hero + Vector3.up); Small.Haven = r.name == "Canteen" || r.name == "Tram" || r.name == "Office"; bool far = gateOpen && (r.name == "Hall" || r.name == "Stairs"); if (r != now || far != wide || !ready) { now = r; wide = far; foreach (var q in rooms) if (q.root) { bool on = Seen(r, q, far); if (q.root.activeSelf != on) q.root.SetActive(on); if (q.name == "Hall" && dark) dark.SetActive(!on); } sun.enabled = r.sunny; }
         float k = ready ? 1 - Mathf.Exp(-2.2f * dt) : 1; ready = true; Aim(r, k); s = Mathf.Lerp(s, r.day, k); if (!weather) weather = gameObject.AddComponent<Weather>(); weather.Tick(r, hero, dt); float w = 1 + weather.Flash; sun.intensity = s;
         Paint(w); FX.Floor(r.name == "Hall" ? 0 : hero.y);
     }
