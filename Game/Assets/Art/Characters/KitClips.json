@@ -1,0 +1,200 @@
+{
+ "clips": [
+  {
+   "name": "duo_rest",
+   "length": 2.4,
+   "loop": true
+  },
+  {
+   "name": "tro_rest",
+   "length": 2.4,
+   "loop": true
+  },
+  {
+   "name": "riv_rest",
+   "length": 2.4,
+   "loop": true
+  },
+  {
+   "name": "duo_light1",
+   "length": 0.88,
+   "loop": false,
+   "active": [
+    0.17,
+    0.53
+   ],
+   "hits": [
+    0.37
+   ],
+   "move": [
+    0.08,
+    0.46,
+    0.9
+   ],
+   "cancel": 0.58,
+   "free": 0.7
+  },
+  {
+   "name": "duo_light2",
+   "length": 0.86,
+   "loop": false,
+   "active": [
+    0.13,
+    0.46
+   ],
+   "hits": [
+    0.31
+   ],
+   "left": true,
+   "move": [
+    0.08,
+    0.42,
+    0.8
+   ],
+   "cancel": 0.52,
+   "free": 0.68
+  },
+  {
+   "name": "duo_light3",
+   "length": 1.06,
+   "loop": false,
+   "active": [
+    0.33,
+    0.48
+   ],
+   "move": [
+    0.22,
+    0.44,
+    0.95
+   ],
+   "cancel": 0.64,
+   "free": 0.8
+  },
+  {
+   "name": "duo_heavy_charge",
+   "length": 0.5,
+   "loop": false
+  },
+  {
+   "name": "duo_heavy_hold",
+   "length": 0.5,
+   "loop": true
+  },
+  {
+   "name": "duo_heavy",
+   "length": 1.6,
+   "loop": false,
+   "active": [
+    0.05,
+    0.9
+   ],
+   "hits": [
+    0.155,
+    0.27,
+    0.385,
+    0.5,
+    0.66
+   ],
+   "move": [
+    0.02,
+    0.86,
+    1.5
+   ],
+   "cancel": 1.05,
+   "free": 1.25
+  },
+  {
+   "name": "duo_counter",
+   "length": 0.98,
+   "loop": false,
+   "active": [
+    0.17,
+    0.36
+   ],
+   "move": [
+    0.04,
+    0.28,
+    1.15
+   ],
+   "iframes": [
+    0,
+    0.3
+   ],
+   "cancel": 0.62,
+   "free": 0.74
+  },
+  {
+   "name": "duo_block",
+   "length": 0.8,
+   "loop": true
+  },
+  {
+   "name": "duo_block_hit",
+   "length": 0.42,
+   "loop": false,
+   "move": [
+    0,
+    0.2,
+    -0.55
+   ],
+   "free": 0.3
+  },
+  {
+   "name": "duo_parry",
+   "length": 0.55,
+   "loop": false,
+   "free": 0.22
+  },
+  {
+   "name": "tro_block",
+   "length": 0.8,
+   "loop": true
+  },
+  {
+   "name": "tro_block_hit",
+   "length": 0.4,
+   "loop": false,
+   "move": [
+    0,
+    0.2,
+    -0.35
+   ],
+   "free": 0.26
+  },
+  {
+   "name": "tro_parry",
+   "length": 0.55,
+   "loop": false,
+   "free": 0.22
+  },
+  {
+   "name": "tro_bash",
+   "length": 0.82,
+   "loop": false,
+   "active": [
+    0.17,
+    0.32
+   ],
+   "move": [
+    0.05,
+    0.26,
+    1.25
+   ],
+   "cancel": 0.48,
+   "free": 0.62
+  },
+  {
+   "name": "riv_shoot",
+   "length": 0.74,
+   "loop": false,
+   "impact": 0.185,
+   "cancel": 0.4,
+   "free": 0.56,
+   "move": [
+    0.18,
+    0.26,
+    -0.1
+   ]
+  }
+ ]
+}
