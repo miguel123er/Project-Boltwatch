@@ -1,5 +1,29 @@
 # Changelog
 
+## Boltwatch 0.9 (January 2, 2027)
+
+Every object from the lab to the harbor was checked against how the real thing is built: what holds it up, how big it is, which way it slopes. The fights are unchanged.
+
+**The Mason's hall**
+- The gates are iron gratings with copper plates that fill their arch up to the point, the same from both sides, with a solid shield on the front. No loose stones behind them.
+- Ivy grows from the vault, not from the air.
+
+**Lab**
+- A grown tree with a wide root and real leaves, oak doors with boards and straps, a lunch counter with stools, a storeroom with boxes, tins and wire, coats on a rail, a hatch that fits its arch.
+- Pipes sit on brackets and lamps hang from the ceiling. Where a vault has broken, its stones have a thickness. Roots come through joints they have pushed open.
+- Handrails end before each arch and turn back into the wall.
+
+**City**
+- Market stalls have a ridge, with a roof falling to both sides. Shop fronts have doors, pilasters and a name board. Awnings hang from arms with a bar along the front.
+- Floats stand on wheels and frames, and everything on them is held by posts and struts. Shields, signs and posters have a thickness, a frame and a back.
+- Stone railings, a hinged harbor gate, windows set into the wall, palms with ringed trunks and ribbed leaves, a proper tram on grooved rails, a shelter on posts.
+- Torn cables fall to the ground and spark there.
+- The door at the top of the stairs frames the cathedral.
+
+**Light and air**
+- Darker rooms with fewer but stronger lamps, and one color for each area. The Mason's hall is lit as before.
+- Leaves in the wind are shaped like leaves. Sparks are finer close to the camera.
+
 ## Boltwatch 0.8 (January 2, 2027)
 
 **Two heroes**
