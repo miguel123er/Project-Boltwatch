@@ -7,6 +7,7 @@
 - Three stages, each ended by a bolt: a slow march; a faster one, its works open, with its two drummers; a broken one without its hat that now and then loses a beat, with dark eyes and sparks as the warning.
 - Its own line at the foot of the screen with four lights that count the bar, so the beat can be read without sound.
 - Robots can be told to stand by (`Small.waits`): the rest of the square keeps out of the fight unless it had already seen the hero.
+- Its march (`Tools/audio/march.py`): a worn mechanical band with a barrel organ, one tune for each stage. It is played one beat at a time by the Marshal itself, so it stops when the Marshal buckles and loses a beat when the Marshal does.
 - Never run in Unity: written without the engine at hand.
 
 ## Boltwatch 0.9.1 (January 2, 2027)

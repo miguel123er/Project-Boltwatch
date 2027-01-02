@@ -122,7 +122,9 @@ public class Marshal : Small
         int b = Mathf.FloorToInt(clock + .01f); lastBeat = b; bool one = (b & 3) == 0; glow = Mathf.Max(glow, one ? 2.6f : 1.9f);
         bool played = false; foreach (var d in band) if (d && !d.awake && !d.Ending && mind == Mind.Work) played = true; if (played || Ending || mind == Mind.Dead) return;
         if (Loose || mind == Mind.Stagger) return;            // out of time: silence
-        Sound.At("drum", Pos + Vector3.up * 1.5f, one ? .55f : .28f, one ? .8f : 1.15f); if (stage >= 2 && !one) Sound.At("tick_tin", Pos + Vector3.up * 1.5f, .3f, 1.2f);
+        if (mind == Mind.Work) { Sound.At("drum", Pos + Vector3.up * 1.5f, one ? .55f : .28f, one ? .8f : 1.15f); return; }
+        // The march (march.py): one short sound for each beat of two bars, so the tune stops, waits and loses a beat exactly as the Marshal does
+        Sound.Far("march" + stage + "_" + (b & 7), .8f, 1);
     }
     void Rap(float vol) { var at = Along("weapon", -.5f); at.y = Pos.y + .05f; Sound.At("tamp", at, vol, 1.25f); FX.Puff(at, FX.Dust, 5, .8f); FX.Chips(at, 2); }
 
