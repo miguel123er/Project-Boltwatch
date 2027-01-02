@@ -20,8 +20,10 @@ public class Hero : Actor
     /// Where its feet are taking it, for anything that has to aim ahead.
     public Vector3 Going => act == Act.Move ? cc.velocity : Vector3.zero; public bool Swinging => act == Act.Attack && freeze <= 0 && cur.Hot(t);
     /// The two heroes share every movement, the wrench and the tonic. Only the body and the voice differ.
-    public static string Voice = "a"; bool woman; readonly List<Renderer> men = new List<Renderer>(), women = new List<Renderer>();
-    public void Be(bool w) { woman = w; Voice = w ? "b" : "a"; foreach (var r in men) r.enabled = !w; foreach (var r in women) r.enabled = w; }
+    public static string Voice = "a"; bool woman; public Outfit outfit;
+    public void Be(bool w) { woman = w; Voice = w ? "b" : "a"; Dress(); }
+    /// Shows what is worn now.
+    public void Dress() => outfit.Show(woman, Gear.Worn);
     /// A swing that meets a canister sends it back.
     public void Batted(Vector3 at) { counters++; freeze = .09f; Charge(15); rig.Shake(.25f); rig.Punch(3); Sound.At("parry", at, .9f, 1.2f); FX.Sparks(at, 16); }
     public void Shove(Vector3 v) { if (!Dead) push = v; }
@@ -36,12 +38,13 @@ public class Hero : Actor
         trail.time = .16f; trail.minVertexDistance = .04f; trail.widthCurve = AnimationCurve.Linear(0, .24f, 1, 0); trail.sharedMaterial = FX.Soft; trail.startColor = new Color(.85f, .93f, .90f, .42f); trail.endColor = new Color(.6f, .8f, .78f, 0); trail.emitting = false;
         anim.Play("Move"); gameObject.AddComponent<Tail>().Init(this, 4); gameObject.AddComponent<Feet>().Init(this, .12f, 1, .15f);
         // Drawn last and marked, so the part of the hero behind the Mason can show through as a quiet outline
-        foreach (var r in anim.GetComponentsInChildren<SkinnedMeshRenderer>())
+        var bare = anim.GetComponentsInChildren<SkinnedMeshRenderer>(); outfit.Init();
+        foreach (var r in bare)
         {
-            if (r.name == "Flask") { flask = r; flask.enabled = false; continue; } var whose = r.name == "Man" ? men : r.name == "Woman" ? women : null; whose?.Add(r);
+            if (r.name == "Flask") { flask = r; flask.enabled = false; continue; } if (r.transform.parent.name == "Outfit") continue;
             foreach (var m in r.materials) { m.renderQueue = 2460; m.SetFloat("_Mark", 7); }
             var c = new GameObject("behind").AddComponent<SkinnedMeshRenderer>(); c.transform.SetParent(r.transform, false); c.sharedMesh = r.sharedMesh; c.bones = r.bones; c.rootBone = r.rootBone; c.updateWhenOffscreen = true; c.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var all = new Material[r.sharedMaterials.Length]; for (int i = 0; i < all.Length; i++) all[i] = FX.Behind; c.sharedMaterials = all; whose?.Add(c);
+            var all = new Material[r.sharedMaterials.Length]; for (int i = 0; i < all.Length; i++) all[i] = FX.Behind; c.sharedMaterials = all;
         }
         Be(woman);
     }
@@ -93,7 +96,7 @@ public class Hero : Actor
                 {
                     var head = Along("weapon", .84f); head.y = Pos.y; shocked.Clear(); for (int i = Foe.All.Count - 1; i >= 0; i--) { var f = Foe.All[i]; if (!f.Ending && Mathf.Abs(f.Pos.y - Pos.y) < 2 && Flat(f.Pos - Pos).magnitude < Traits.JoltReach + f.Bulk * .5f) shocked.Add(f); }
                     Sound.At("jolt", head, 1, Random.Range(.96f, 1.04f)); Sound.At("zap", head, .6f, .7f); rig.Shake(.75f); rig.Punch(9); Arcs.Blast(this, head, Traits.JoltReach, shocked); Breakable.Burst(Pos + Vector3.up * .5f, Traits.JoltReach, 3.4f, b => b.Stuff != "wood" && b.Stuff != "fruit"); freeze = .06f;
-                    foreach (var f in shocked) { f.Shocked(Traits.JoltDamage, Traits.JoltStrain); f.freeze = Mathf.Max(f.freeze, .12f); }
+                    foreach (var f in shocked) { f.Shocked(Traits.JoltDamage, Traits.JoltStrain); f.open = Gear.Four(Gear.Polisher); f.freeze = Mathf.Max(f.freeze, .12f); }
                 }
                 if (t >= cur.Free) Free(); break;
         }
@@ -193,7 +196,7 @@ public class Hero : Actor
                 struck.Add(foe); bool first = !landed; landed = true; bool heavy = cur.name == "heavy", counter = cur.name == "counter"; float full = heavy ? Mathf.InverseLerp(.38f, 1.1f, charge) : 0;
                 if (first) Charge(heavy ? 18 : counter ? 25 : cur.name == "light3" ? 13 : 9); if (heavy) heaviesLanded++; else if (counter) counters++; else lightsLanded++;
                 float dmg = heavy ? Mathf.Lerp(24, 38, full) : counter ? 28 : cur.name == "light3" ? 15 : 10; dmg *= Traits.Damage; float strain = heavy ? Mathf.Lerp(20, 32, full) : counter ? 26 : cur.name == "light3" ? 11 : 7; strain *= Traits.Strain;
-                float was = foe.health; foe.Struck(dmg, strain, at, heavy || counter, what); Stats.Landed(cur.name, was - foe.health); float stop = heavy ? Mathf.Lerp(.13f, .18f, full) : counter ? .14f : cur.name == "light3" ? .11f : .08f; freeze = stop; foe.freeze = Mathf.Max(foe.freeze, stop * .7f); rig.Shake(heavy || counter ? .36f : .17f); rig.Punch(heavy || counter ? 4 : 1.2f);
+                if (foe.open) { foe.open = false; dmg *= Gear.Open; FX.Arc(at, 14); } float was = foe.health; foe.Struck(dmg, strain, at, heavy || counter, what); Stats.Landed(cur.name, was - foe.health); float stop = heavy ? Mathf.Lerp(.13f, .18f, full) : counter ? .14f : cur.name == "light3" ? .11f : .08f; freeze = stop; foe.freeze = Mathf.Max(foe.freeze, stop * .7f); rig.Shake(heavy || counter ? .36f : .17f); rig.Punch(heavy || counter ? 4 : 1.2f);
             }
         if (act == Act.Attack && freeze <= 0 && cur.Hot(t)) { if (Breakable.Sweep(lastA, lastB, a, b, .16f, Pos, cur.name == "heavy" ? 3.4f : 2.4f) > 0) rig.Shake(.07f); Ring(b); } else if (act == Act.Roll && t < .5f) Breakable.Sweep(Pos + Vector3.up * .15f, Pos + Vector3.up * .7f, Pos + transform.forward * .3f + Vector3.up * .15f, Pos + transform.forward * .3f + Vector3.up * .7f, .30f, Pos - transform.forward, 2.2f); if (act != Act.Attack) rang = false;
         lastA = a; lastB = b;
@@ -239,15 +242,17 @@ public class Hero : Actor
     /// A blow reaches the hero. Returns what came of it.
     public Result TakeHit(float dmg, Vector3 from, float weight, bool blockable, bool knock)
     {
-        if (act == Act.Dead) return Result.Missed; if (Safe) { if (act == Act.Roll) Ready(.95f); return Result.Dodged; }
+        if (act == Act.Dead) return Result.Missed; if (Safe) { if (act == Act.Roll) { if (counterT <= 0 && Gear.Four(Gear.Courier)) stamina = Mathf.Min(Traits.Stamina, stamina + Traits.RollCost); Ready(.95f); } return Result.Dodged; } dmg *= Gear.Take;
         // Nothing stops the jolt once the wrench is up, but standing there costs half of every blow
         if (act == Act.Jolt && t < cur.impact + .08f) { hitsTaken++; health -= dmg * .5f; Blink(new Color(.24f, .03f, .025f)); rig.Shake(.25f); Sound.At("hurt", Pos, .6f); if (health <= 0) Die(); return Result.Hit; }
+        // In the Mason's whole armor a small robot's blow hurts, but doesn't stop a heavy swing
+        if (Gear.Four(Gear.Mason) && !Mason && (act == Act.Charge || act == Act.Attack && cur.name == "heavy") && health > dmg) { hitsTaken++; health -= dmg; Blink(new Color(.24f, .03f, .025f)); rig.Shake(.3f); Sound.At("hurt", Pos, .6f); Sound.At("knock_stone", Pos + Vector3.up, .6f); FX.Chips(Pos + Vector3.up * 1.2f, 5); return Result.Hit; }
         var dir = Flat(from - Pos).normalized; bool front = Vector3.Dot(transform.forward, dir) > .1f;
         if (act == Act.Block && front && blockable)
         {
             if (blockT < .20f && cur.name == "block")
             {
-                parries++; Ready(1.2f); stamina = Mathf.Min(Traits.Stamina, stamina + 12); Charge(12); Do("parry", .03f); act = Act.Hurt; freeze = .12f; Blink(new Color(.16f, .19f, .18f)); rig.Shake(.25f); rig.Punch(5);
+                parries++; Ready(1.2f); stamina = Mathf.Min(Traits.Stamina, stamina + (Gear.Four(Gear.Drummer) ? Gear.Parry : 12)); Charge(12); Do("parry", .03f); act = Act.Hurt; freeze = .12f; Blink(new Color(.16f, .19f, .18f)); rig.Shake(.25f); rig.Punch(5);
                 Sound.At("parry", Pos, 1); FX.Sparks(Along("weapon", .5f), 22); return Result.Parried;
             }
             stamina -= weight * Traits.Guard; rest = .8f; health -= dmg * .12f; FX.Sparks(Along("weapon", .3f), 8); Sound.At("clank", Pos, .9f, Random.Range(.9f, 1.05f)); rig.Shake(.22f); freeze = .07f;

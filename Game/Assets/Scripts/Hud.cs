@@ -30,8 +30,13 @@ public class Hud : MonoBehaviour
             for (int j = 0; j < Traits.Max; j++) { Box("hole edge", punch.transform, new Vector2(0, 1), new Vector2(520 + 92 * j, -176 - 92 * i), new Vector2(56, 56), new Color(.52f, .49f, .40f)); holes[i, j] = Box("hole", punch.transform, new Vector2(0, 1), new Vector2(526 + 92 * j, -176 - 92 * i), new Vector2(44, 44), ink); }
         }
         punchSays = Ink1(new Vector2(0, 1), new Vector2(48, -540), 42, TextAnchor.UpperLeft, 944); punchCost = Ink1(new Vector2(0, 1), new Vector2(48, -652), 44, TextAnchor.UpperLeft, 944); punchKeys = Label(punch.transform, new Vector2(.5f, 0), new Vector2(0, -44), 38, TextAnchor.MiddleCenter, 1400); punch.SetActive(false);
+        // A piece of armor just taken: its picture, its name, whose it is and what it does
+        foundBack = Box("found", root, new Vector2(1, 0), new Vector2(-700, 250), new Vector2(640, 168), Ink); foundPic = new GameObject("picture", typeof(RectTransform)).AddComponent<RawImage>(); foundPic.transform.SetParent(foundBack.transform, false); var fr = foundPic.rectTransform; fr.anchorMin = fr.anchorMax = new Vector2(0, .5f); fr.pivot = new Vector2(0, .5f); fr.anchoredPosition = new Vector2(16, 0); fr.sizeDelta = new Vector2(136, 136);
+        foundHead = Label(foundBack.transform, new Vector2(0, 1), new Vector2(172, -14), 46, TextAnchor.UpperLeft, 460); foundLine = Label(foundBack.transform, new Vector2(0, 1), new Vector2(172, -66), 36, TextAnchor.UpperLeft, 456); foundLine.lineSpacing = .95f; foundBack.gameObject.SetActive(false);
         foreach (var t in GetComponentsInChildren<Graphic>(true)) t.raycastTarget = false;
     }
+    Image foundBack; RawImage foundPic; Text foundHead, foundLine; float foundT;
+    public void Found(Texture pic, string head, string line) { foundPic.texture = pic; foundHead.text = head; foundLine.text = line; foundT = 7; foundBack.gameObject.SetActive(true); }
 
     GameObject Row(string n) { var g = new GameObject(n, typeof(RectTransform)); g.transform.SetParent(root, false); Fill((RectTransform)g.transform); return g; }
     static void Fill(RectTransform r) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
@@ -46,7 +51,7 @@ public class Hud : MonoBehaviour
         var end = new Vector2(.5f, high ? 1 : 0); float y = high ? -250 : 229; prompt.rectTransform.anchorMin = prompt.rectTransform.anchorMax = promptBack.rectTransform.anchorMin = promptBack.rectTransform.anchorMax = end; prompt.rectTransform.anchoredPosition = new Vector2(0, y + 1);
         heroRow.SetActive(playing); bossRow.SetActive(boss && playing); float k = h.health / h.maxHealth, f = m.health <= 1.01f ? 0 : m.health / m.maxHealth; hpShown = Mathf.Max(k, Mathf.MoveTowards(hpShown, k, dt * .35f)); foeShown = Mathf.Max(f, Mathf.MoveTowards(foeShown, f, dt * .25f));
         Size(hp, 430, k); Size(hpLag, 430, hpShown); Size(st, 350, h.stamina / Traits.Stamina); Size(foeHp, 840, f); Size(foeLag, 840, foeShown); Size(foeStrain, 840, m.strain / Foe.StrainMax); foeStrain.color = m.Loose ? Color.Lerp(Steel, Color.white, Mathf.PingPong(Time.time * 4, 1)) : Steel;
-        Coil(h, dt); flasks.text = "Tonic  " + h.flasks; prompt.text = line; promptBack.enabled = line != ""; float pw = prompt.preferredWidth + 60; promptBack.rectTransform.sizeDelta = new Vector2(pw, 64); promptBack.rectTransform.anchoredPosition = new Vector2(-pw / 2, y); hurt.color = new Color(.35f, .05f, .05f, k < .3f && playing ? .10f + .05f * Mathf.Sin(Time.time * 4) : 0);
+        if (foundT > 0 && ((foundT -= dt) <= 0 || !playing)) { foundT = 0; foundBack.gameObject.SetActive(false); } Coil(h, dt); flasks.text = "Tonic  " + h.flasks; prompt.text = line; promptBack.enabled = line != ""; float pw = prompt.preferredWidth + 60; promptBack.rectTransform.sizeDelta = new Vector2(pw, 64); promptBack.rectTransform.anchoredPosition = new Vector2(-pw / 2, y); hurt.color = new Color(.35f, .05f, .05f, k < .3f && playing ? .10f + .05f * Mathf.Sin(Time.time * 4) : 0);
     }
     /// The jolt's coil, bottom left: a ring that fills clockwise with every hit, and lights up with its key beside it when it is full.
     RectTransform ring; Image coil, coilBack, coilBolt; Text coilKey; float coilShown, coilPop; bool coilFull; public static string JoltKey = "C";

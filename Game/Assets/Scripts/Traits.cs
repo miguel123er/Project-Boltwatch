@@ -15,17 +15,17 @@ public static class Traits
 
     public static float Health => 100 + 4 * Total;                     // every level helps a little
     public static float Damage => 1 + .08f * Str;
-    public static float Strain => 1 + .06f * Str;
+    public static float Strain => (1 + .06f * Str) * (Gear.Two(Gear.Mason) ? Gear.Sooner : 1);
     public static float Stamina => 100 + 10 * End;
-    public static float Guard => 1 - .07f * End;                       // stamina a blocked hit costs
-    public static float Sprint => 5.7f * (1 + .035f * Dex);
-    public static float RollCost => 20 - 1.6f * Dex;
+    public static float Guard => (1 - .07f * End) * (Gear.Two(Gear.Drummer) ? Gear.Guard : 1);                       // stamina a blocked hit costs
+    public static float Sprint => 5.7f * (1 + .035f * Dex) * (Gear.Heavy ? Gear.HeavySprint : 1);
+    public static float RollCost => (20 - 1.6f * Dex - (Gear.Two(Gear.Courier) ? Gear.Nimble : 0)) * (Gear.Heavy ? Gear.HeavyRoll : 1);
     public static float Window => 1 + .15f * Dex;                      // time to answer with a counter
-    public static bool Jolt => Int > 0;
-    public static float JoltDamage => 8 + 5 * Int;
-    public static float JoltStrain => 14 + 7 * Int;
-    public static float JoltFill => 1.5f + .5f * Int;                  // percent of the coil that comes back every second
-    public static float JoltReach => 3.1f + .25f * Int;
+    public static bool Jolt => Int > 0 || Gear.Two(Gear.Polisher);      // that armor alone gives it at its weakest
+    public static float JoltDamage => 8 + 5 * Coil;
+    public static float JoltStrain => 14 + 7 * Coil;
+    public static float JoltFill => 1.5f + .5f * Coil;                  // percent of the coil that comes back every second
+    public static float JoltReach => 3.1f + .25f * Coil; static int Coil => Mathf.Max(1, Int);
 
     public static string Says(int i, int n)
     {
@@ -44,8 +44,8 @@ public static class Traits
 [Serializable]
 public class Save
 {
-    public const int Version = 2;
-    public int version = Version, place, bolts, falls, pile; public bool woman; public float px, py, pz, seconds; public int[] fitted = new int[Traits.Count]; public string[] done = { };
+    public const int Version = 3;
+    public int version = Version, place, bolts, falls, pile; public bool woman; public float px, py, pz, seconds; public int[] fitted = new int[Traits.Count]; public string[] done = { }; public int owned = Gear.First; public int[] worn = Gear.Start();
     public static Save Now = new Save(); public static bool OnDisk = true;         // the test bot keeps it in memory
     public static string Folder;      // the test bot sets its own
     static string File => System.IO.Path.Combine(Folder ?? Application.persistentDataPath, "save.json");
@@ -65,7 +65,7 @@ public class Save
     {
         if (unsaved && OnDisk) { Traits.Fitted = Now.fitted; return; }       // the disk was full or locked: what is in memory is newer
         Fresh(); if (!Exists) return;
-        try { var s = JsonUtility.FromJson<Save>(System.IO.File.ReadAllText(File)); if (s == null || s.version < 1 || s.version > Version) { Aside(); return; } if (s.fitted == null || s.fitted.Length != Traits.Count) Array.Resize(ref s.fitted, Traits.Count); if (s.done == null) s.done = new string[0]; for (int i = 0; i < s.done.Length; i++) if (s.done[i] == "CityBolt_cradle") s.done[i] = "CityBolt_home"; if (s.version < 2) s.Change(); Now = s; Traits.Fitted = s.fitted; }
+        try { var s = JsonUtility.FromJson<Save>(System.IO.File.ReadAllText(File)); if (s == null || s.version < 1 || s.version > Version) { Aside(); return; } if (s.fitted == null || s.fitted.Length != Traits.Count) Array.Resize(ref s.fitted, Traits.Count); if (s.done == null) s.done = new string[0]; for (int i = 0; i < s.done.Length; i++) if (s.done[i] == "CityBolt_cradle") s.done[i] = "CityBolt_home"; if (s.version < 2) s.Change(); /* before 0.10 there was no armor: an old game goes on in the first set */ if (s.version < 3) { s.owned = Gear.First; s.worn = Gear.Start(); s.version = Version; } Now = s; Traits.Fitted = s.fitted; if (!Gear.Fits(s.worn)) s.worn = Gear.Start(); }
         catch (Exception e) { Debug.LogWarning("Save not readable: " + e.Message); Aside(); }
     }
     /// A save this version can't read is kept beside the new one instead of being written over.

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 public class Menu : MonoBehaviour
 {
     public class Row { public string label, hint = ""; public Action act, on; public Func<string> value; public Action<int> step; public Func<float> bar; public Action<float> set; }
-    public class Page { public string title, text = ""; public Row[] rows; public int pick; public float veil = .38f; }
+    public class Page { public string title, text = ""; public Row[] rows; public int pick; public float veil = .38f, wide; }
 
     readonly List<Page> open = new List<Page>(); Action shut; RectTransform root, panel, knob; Image veil, mark; Text title, text, hint, keys, version; readonly List<Line> lines = new List<Line>(); class Line { public RectTransform box; public Text label, value; public Image back, fill; }
     static readonly Color Cream = new Color(.90f, .87f, .78f), Dim = new Color(.60f, .62f, .57f), Patina = new Color(.56f, .79f, .71f), Ink = new Color(.03f, .045f, .045f);
@@ -60,7 +60,7 @@ public class Menu : MonoBehaviour
 
     void Draw(bool usingPad)
     {
-        if (!Shown) return; var page = Now; veil.color = new Color(.02f, .03f, .03f, page.veil); title.text = page.title; title.fontSize = open.Count == 1 && page.title.Length < 12 ? 150 : 110; text.text = page.text; text.lineSpacing = page.text.Split('\n').Length > 13 ? .98f : 1.08f; bool wide = page.text != "" || Array.Exists(page.rows, r => r.value != null); panel.sizeDelta = new Vector2(wide ? 1240 : 820, 0);
+        if (!Shown) return; var page = Now; veil.color = new Color(.02f, .03f, .03f, page.veil); title.text = page.title; title.fontSize = open.Count == 1 && page.title.Length < 12 ? 150 : 110; text.text = page.text; text.lineSpacing = page.text.Split('\n').Length > 13 ? .98f : 1.08f; bool wide = page.text != "" || Array.Exists(page.rows, r => r.value != null); panel.sizeDelta = new Vector2(page.wide > 0 ? page.wide : wide ? 1240 : 820, 0); text.rectTransform.sizeDelta = new Vector2(page.wide > 0 ? page.wide - Left - 30 : 1080, text.rectTransform.sizeDelta.y);
         float top = page.text == "" ? -330 : -250 - text.preferredHeight - 62;
         for (int i = 0; i < lines.Count; i++)
         {

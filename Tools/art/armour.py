@@ -233,7 +233,7 @@ def breaker(s):
     # the vent between the bars behind
     c = s.skin(0, 1.235, -1, .030); R = np.column_stack([-X, -F, U]); R = rx(rad(6)) @ R; w, h, t = .092 * s.slim, .070, .026
     for x, zz, sz in ((0, h - .012, (2 * w, t, .024)), (0, -h + .012, (2 * w, t, .024)), (w - .013, 0, (.026, t, 2 * h)), (-w + .013, 0, (.026, t, 2 * h))): s.put(T, box('vent', sz, c + R @ V(x, 0, zz), METAL, R, .006, seg=2), 'chest')
-    s.put(T, box('dark', (2 * w - .03, t * .4, 2 * h - .03), c - R[:, 1] * .006, 'rubber', R, .002, seg=1), 'chest')
+    s.put(T, box('dark', (2 * w - .03, t * .4, 2 * h - .03), c - R[:, 1] * .006, 'armour_rubber', R, .002, seg=1), 'chest')
     for i in range(4): s.put(T, box('slat', (2 * w - .044, t * .55, .013), c + R @ V(0, .003, -.0375 + .025 * i), METAL, R @ rx(rad(-24)), .003, seg=2), 'chest')
     for x in (-1, 1):
         for zz in (-1, 1): s.put(T, bolt(c + R @ V(x * (w - .013), t / 2, zz * (h - .013)), R[:, 1], .0075), 'chest')
@@ -437,7 +437,7 @@ def courier(s):
     # the back: a plate, and the tube with three canisters slanting across it
     c = V(0, yb(1.22) - .020, 1.232); put(T, prism(cut_(.270 * w, .300, .030), c, I, .044, BLACK, .006), 'chest'); put(T, prism(cut_(.252 * w, .282, .028), c - F * .026, I, .018, RED, .005, 2), 'chest'); put(T, [bolt(c + V(x * .100 * w, -.035, z * .114), -F, .0095) for x, z in ((-1, 1), (1, -1), (-1, -1))], 'chest')
     lo, hi = c + V(-.110, -.082, -.170), c + V(.116, -.082, .212); d = unit(hi - lo); Ln = np.linalg.norm(hi - lo); r = .041; n_ = unit(np.cross(d, F)); n_ = n_ if n_[0] > 0 else -n_
-    put(T, _lathe('tube', [(.001, .0), (r * .80, .0), (r * .90, .010), (r * .90, Ln - .085), (r, Ln - .080), (r * 1.06, Ln - .070), (r * 1.06, Ln - .008), (r * .98, Ln), (r * .80, Ln), (r * .78, Ln - .060), (.001, Ln - .062)], lo, d, BLACK, 22), 'chest'); put(T, lathe('hole', [(r * .77, Ln - .058), (.001, Ln - .057)], lo, d, 'rubber', 18), 'chest')
+    put(T, _lathe('tube', [(.001, .0), (r * .80, .0), (r * .90, .010), (r * .90, Ln - .085), (r, Ln - .080), (r * 1.06, Ln - .070), (r * 1.06, Ln - .008), (r * .98, Ln), (r * .80, Ln), (r * .78, Ln - .060), (.001, Ln - .062)], lo, d, BLACK, 22), 'chest'); put(T, lathe('hole', [(r * .77, Ln - .058), (.001, Ln - .057)], lo, d, 'armour_rubber', 18), 'chest')
     for t in (.10, .32, .54, .70): put(T, _lathe('clamp', [(r * .88, -.013), (r * 1.14, -.011), (r * 1.14, .011), (r * .88, .013)], lo + d * Ln * t, d, METAL, 22), 'chest'); put(T, box('foot', (.030, .060, .036), lo + d * Ln * t + F * .040, METAL, np.column_stack([np.cross(d, F), F, d]), .005, seg=1), 'chest')
     for t in (.21, .43, .62):
         q = lo + d * Ln * t + n_ * (r * .80) - F * .012; put(T, [_lathe('canister', [(.001, 0), (.024, .0), (.0285, .006), (.0285, .050), (.0325, .053), (.0325, .064), (.0285, .067), (.0285, .082), (.022, .090), (.001, .091)], q, n_, METAL, 16)], 'chest')

@@ -6,7 +6,7 @@ public abstract class Foe : Actor
 {
     public const float StrainMax = 100;
     public static readonly List<Foe> All = new List<Foe>();
-    public float strain;
+    public float strain; [HideInInspector] public bool open;      // just shocked by somebody in the Polisher's armor: the next hit does more
     [HideInInspector] public Hero hero; [HideInInspector] public Rig rig; [HideInInspector] public bool awake;
     public System.Action<string> Happened;
 

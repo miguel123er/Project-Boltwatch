@@ -20,16 +20,32 @@ public class Game : MonoBehaviour
     /// Puts everything in place for one of the two ways to play.
     void Enter(Mode m)
     {
-        mode = m; story = m == Mode.Story; hero.Be(Save.Now.woman); Canister.Clear(); opening = -1; coming = 0; lost = Pile.Put(lost, Vector3.zero, 0); hud.Caption("", 0); if (mason.Gone) { mason.Up(); gate.position = gateShut; } hero.foe = rig.foe = mason; hero.locked = false; lab.SetActive(story); if (!story) { Traits.Fitted = new int[Traits.Count]; world.Tick(hero.Pos, 0); hero.Rest(); hero.Place(new Vector3(0, .03f, -8.9f), 0); rig.yaw = 0; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0); Sound.Mood("dread"); return; }
+        mode = m; story = m == Mode.Story; Gear.Worn = story ? Save.Now.worn : Gear.Nothing(); hero.Be(Save.Now.woman); Piece.Clear(); lying = null; fitting = false; Canister.Clear(); opening = -1; coming = 0; lost = Pile.Put(lost, Vector3.zero, 0); hud.Caption("", 0); if (mason.Gone) { mason.Up(); gate.position = gateShut; } hero.foe = rig.foe = mason; hero.locked = false; lab.SetActive(story); if (!story) { Traits.Fitted = new int[Traits.Count]; world.Tick(hero.Pos, 0); hero.Rest(); hero.Place(new Vector3(0, .03f, -8.9f), 0); rig.yaw = 0; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0); Sound.Mood("dread"); return; }
         Traits.Fitted = Save.Now.fitted; var at = Save.Now.place == 0 ? Of("wake") : Of("clock", Save.Now.place == 2 ? "Tram stop" : "Canteen"); if (Save.Now.Has("Mason")) { mason.Down(); gate.position = gateShut + Vector3.up * 6.1f; } float yaw = at.transform.eulerAngles.y; hero.Place(at.transform.position + Vector3.up * .03f, yaw); hero.Rest(); rig.yaw = yaw + (at.kind == "clock" ? 30 : 0); rig.pitch = 12; rig.Snap(); world.Jump(); world.Tick(hero.Pos, 0);
-        foreach (var s in spots) { s.read = Save.Now.Has("read " + s.title); s.done = (s.kind == "hatch" || s.kind == "bolt") && Save.Now.Has(s.title); if (s.thing && s.kind != "note") s.thing.SetActive(!s.done); if (s.kind == "radio" && !s.voice) s.voice = Sound.Radio(s.transform); } if (Save.Now.pile > 0) lost = Pile.Put(lost, new Vector3(Save.Now.px, Save.Now.py, Save.Now.pz), Save.Now.pile); Sound.Mood("lab");
+        foreach (var s in spots) { s.read = Save.Now.Has("read " + s.title); s.done = (s.kind == "hatch" || s.kind == "bolt") && Save.Now.Has(s.title); if (s.thing && s.kind != "note") s.thing.SetActive(!s.done); if (s.kind == "radio" && !s.voice) s.voice = Sound.Radio(s.transform); } if (Save.Now.pile > 0) lost = Pile.Put(lost, new Vector3(Save.Now.px, Save.Now.py, Save.Now.pz), Save.Now.pile); Lay(); Sound.Mood("lab");
     }
+    /// The Mason's armor that the hero left behind lies where it came off. Two of its pieces never were on that robot: they wait in the square.
+    static readonly (int place, Vector3 at)[] Left = { (1, new Vector3(1.3f, .3f, 1.5f)), (2, new Vector3(-1.3f, .3f, 1.2f)), (0, new Vector3(0, 4.9f, 78.2f)), (3, new Vector3(-12.3f, 4, 44.2f)) };
+    void Lay() { foreach (var (place, at) in Left) if (!Gear.Has(Gear.Mason, place) && (place == 0 || place == 3 || Save.Now.Has("Mason"))) Piece.Put(Gear.Mason, place, at, at, false); }
+    /// Pulled whole, a robot gives up the next pieces of its armor. With nothing new left it has a few more bolts.
+    void Shed(int set, int n, Vector3 chest, Vector3 foot)
+    {
+        if (!story) return; var side = hero.Pos - foot; side.y = 0; side = side.sqrMagnitude > .01f ? side.normalized : Vector3.forward;
+        for (int i = 0; i < n; i++) { int p = Gear.Next(set); if (p == Gear.None) { Pay(Gear.Extra, chest); continue; } Piece.Put(set, p, chest, foot + Quaternion.Euler(0, n == 1 ? 75 : i == 0 ? 70 : -70, 0) * side * (set == Gear.Mason ? 2.4f : 1.35f) + Vector3.up * .1f, true); }
+    }
+    void Take(Piece p, bool on)
+    {
+        int set = p.set, place = p.place; Gear.Take_(set, place); if (on) { Save.Now.worn[place] = set; hero.Dress(); } Save.Write(); Sound.At("pickup", p.Top, .8f); Sound.At("clank", hero.Pos, .5f, on ? .8f : 1.2f); FX.Glint(p.Top); Destroy(p.gameObject); Piece.All.Remove(p); lying = null; held = -1;
+        int own = Gear.Owned(set); string two = Gear.Says(set, 2), four = Gear.Says(set, 4); hud.Found(Wardrobe.Of(set, place).icon, Gear.Title(set, place), $"<color=#8FC9B6>{Gear.Trait(set)}</color>   {Gear.Names[set]} {own} of {Gear.Size(set)}\n{(on && Gear.Heavy ? "Too heavy now: costlier rolls, slower sprint." : own < 2 || Gear.Count(set) < 2 ? "Two worn: " + two : "Four worn: " + four)}");
+        if (!on && !Save.Now.Has("first armor")) Say("Put it on at any punch clock.", 5); Save.Now.Add("first armor"); Stats.Journey($"armor {Gear.Keys[set]} {Gear.PlaceKeys[place]}{(on ? " on" : "")}", this);
+    }
+    Piece lying; float held = -1; bool fitting; Spot at; float fitT;
     Spot Of(string kind, string title = null) { foreach (var s in spots) if (s.kind == kind && (title == null || s.title == title)) return s; throw new System.Exception("No spot " + kind); }
     void Say(string s, float t = 4, bool first = false) { toast = s; toastT = t; urgent = first; }
 
     void Small(Small p, string e)
     {
-        if (bot) bot.Note(p.Called + " " + e); Stats.Journey(p.Called + " " + e, this); if (e == "felled") by = p.Called; if (e == "seen" && p is Courier && !Save.Now.Has("first courier")) { Save.Now.Add("first courier"); Say("Block its canister at the last moment and it flies back.", 6); } if (e == "seen" && p is Drummer && !Save.Now.Has("first drummer")) { Save.Now.Add("first drummer"); Say("Three taps, then the wave. Roll through it, and hit the drum from the side.", 7); } if (e == "pulled" && !Save.Now.Has("first pull")) { Save.Now.Add("first pull"); Say("Pulled, not broken: more than twice the bolts."); } if (e == "broken" || e == "pulled") Pay(Loot.Worth(p, e == "pulled"), p.Bone("chest").position);
+        if (bot) bot.Note(p.Called + " " + e); Stats.Journey(p.Called + " " + e, this); if (e == "felled") by = p.Called; if (e == "seen" && p is Courier && !Save.Now.Has("first courier")) { Save.Now.Add("first courier"); Say("Block its canister at the last moment and it flies back.", 6); } if (e == "seen" && p is Drummer && !Save.Now.Has("first drummer")) { Save.Now.Add("first drummer"); Say("Three taps, then the wave. Roll through it, and hit the drum from the side.", 7); } if (e == "pulled" && !Save.Now.Has("first pull")) { Save.Now.Add("first pull"); Say("Pulled, not broken: more than twice the bolts, and a piece of its armor.", 6); } if (e == "broken" || e == "pulled") Pay(Loot.Worth(p, e == "pulled"), p.Bone("chest").position); if (e == "pulled") Shed(p is Drummer ? Gear.Drummer : p is Courier ? Gear.Courier : Gear.Polisher, p is Drummer ? 2 : 1, p.Bone("chest").position, p.Pos); if (e == "broken" && Save.Now.Has("first pull") && !Save.Now.Has("first scrap")) { Save.Now.Add("first scrap"); if (toastT <= 0) Say("Broken, not pulled: its armor is scrap now.", 5); }
     }
 
     /// Bolts for the hero. They count at once and are safe in the save, and the number on screen follows as they arrive.
@@ -68,7 +84,7 @@ public class Game : MonoBehaviour
 
     void ClockIn(Spot s)
     {
-        Sound.At("punch", s.transform.position + Vector3.up * 1.4f, .9f); hero.Rest(); Save.Now.place = s.title == "Tram stop" ? 2 : 1; Save.Now.seconds += time; time = 0; Canister.Clear(); /* what is broken stays broken until the hero falls; the rest goes back to its post */ foreach (var p in robots) if (!p.Ending && (p.awake || p.health < p.maxHealth)) p.Return(); Save.Write(); if (Save.Unsaved) Say("The game could not save. Is the disk full?", 8, true); Stats.Journey("clock", this); state = State.Clock; since = 0; pick = 0; System.Array.Copy(Save.Now.fitted, atOpen, Traits.Count); reading = null; if (bot) bot.Note("clocked in");
+        Sound.At("punch", s.transform.position + Vector3.up * 1.4f, .9f); hero.Rest(); Save.Now.place = s.title == "Tram stop" ? 2 : 1; Save.Now.seconds += time; time = 0; Canister.Clear(); /* what is broken stays broken until the hero falls; the rest goes back to its post */ foreach (var p in robots) if (!p.Ending && (p.awake || p.health < p.maxHealth)) p.Return(); Save.Write(); if (Save.Unsaved) Say("The game could not save. Is the disk full?", 8, true); Stats.Journey("clock", this); state = State.Clock; since = 0; pick = 0; System.Array.Copy(Save.Now.fitted, atOpen, Traits.Count); at = s; reading = null; if (bot) bot.Note("clocked in");
     }
     /// Buys a level, or gives back one bought since the card went into the clock.
     public void Fit(int i, int by)
@@ -83,7 +99,7 @@ public class Game : MonoBehaviour
         if (e == "awake") { Sound.Mood("fight"); hero.locked = true; }
         if (e == "loose") Sound.Duck(true); if (e == "recovered" || e == "unbolt") Sound.Duck(false); if (e == "phase2") Sound.Mood("fury");
         if (e == "final") Sound.Mood("quiet");
-        if (e == "dead") { if (story) { first = !Save.Now.Has("Mason"); if (first) { Save.Now.Add("Mason"); Pay(Loot.Mason, mason.Bone("chest").position); } Stats.Journey("mason", this); Save.Now.seconds += time; Save.Write(); } state = State.Won; since = 0; Stats.End("won"); Sound.At("release", hero.Pos, .8f); Sound.At("gate", gate.position, .9f); }
+        if (e == "dead") { if (story) { first = !Save.Now.Has("Mason"); if (first) { Save.Now.Add("Mason"); Pay(Loot.Mason, mason.Bone("chest").position); Shed(Gear.Mason, 2, mason.Pos + Vector3.up * 1.2f, mason.Pos); } Stats.Journey("mason", this); Save.Now.seconds += time; Save.Write(); } state = State.Won; since = 0; Stats.End("won"); Sound.At("release", hero.Pos, .8f); Sound.At("gate", gate.position, .9f); }
     }
 
     void Update()
@@ -104,8 +120,9 @@ public class Game : MonoBehaviour
         else if (state == State.Lost) { reading = null; pad.move = Vector2.zero; float a = Mathf.Clamp01((since - 1.6f) / 1.2f); hud.Veil(a * .8f); hud.Card("You fell", $"{(story && Save.Now.pile > 0 ? $"{Save.Now.pile} bolts lie where you fell. Fall again on the way, and only half of them are left.\n\n" : "")}{(story && !mason.awake ? LabTip : Tips[(tries - 1) % Tips.Length])}\n\n{K("Space", "A")}  Try again", a); if (since > 1.8f && (pad.any || pad.roll)) { Again(true); return; } }
         else if (state == State.Clock)
         {
+            if (menu.Shown) { hud.Clock(-1, null, null, 0, 0, "", ""); hud.Veil(0); } else {
             hud.Veil(Mathf.Min(.55f, since * 3)); if (pad.up) pick = (pick + Traits.Count - 1) % Traits.Count; if (pad.down) pick = (pick + 1) % Traits.Count; if (pad.up || pad.down) Sound.At("step", hero.Pos, .25f, 1.6f); if (pad.more) Fit(pick, 1); if (pad.less) Fit(pick, -1);
-            hud.Clock(pick, Save.Now.fitted, atOpen, Save.Now.bolts, Traits.Cost(Traits.Total), Traits.Says(pick, Save.Now.fitted[pick]), $"{K("W S", "D-pad")}  Choose        {K("D", "D-pad")}  Buy        {K("A", "D-pad")}  Take back        {K("E", "A")}  Done"); if (since > .3f && (pad.use || pad.back || pad.roll)) { state = State.Play; since = 5; Pad.Eat(); hud.Clock(-1, null, null, 0, 0, "", ""); hud.Veil(0); } pad = new Pad();
+            hud.Clock(pick, Save.Now.fitted, atOpen, Save.Now.bolts, Traits.Cost(Traits.Total), Traits.Says(pick, Save.Now.fitted[pick]), $"{K("W S", "D-pad")}  Choose        {K("D", "D-pad")}  Buy        {K("A", "D-pad")}  Take back        {K("Tab", "RB")}  Armor        {K("E", "A")}  Done"); if (pad.swap && since > .3f) { Fitting(true); return; } if (since > .3f && (pad.use || pad.back || pad.roll)) { state = State.Play; since = 5; Pad.Eat(); hud.Clock(-1, null, null, 0, 0, "", ""); hud.Veil(0); } } pad = new Pad();
         }
         else if (state == State.Won)
         {
@@ -114,7 +131,7 @@ public class Game : MonoBehaviour
         }
         world.gateOpen = mason.Gone; if (mason.Gone) gate.position = Vector3.Lerp(gate.position, gateShut + Vector3.up * 6.1f, dt * .7f);
         Target(); if (story && state == State.Play) { Around(pad, dt); Tell(dt); } streakT -= dt; hud.Bolts(story && (state == State.Play || state == State.Won), Save.Now.bolts - coming, dt);
-        if (pad.lockOn) hero.locked = !hero.locked && CanLock; hero.pad = state == State.Lost || state == State.Clock ? new Pad() : pad; hero.Tick(dt); bool still = state == State.Clock; /* nobody moves while the card is in the clock */ if (!still && (!story || hero.Pos.z > -38)) mason.Tick(dt); if (story && !still) foreach (var p in robots) if (p.isActiveAndEnabled) p.Tick(dt); if (state == State.Title) Scenery(dt); else { Return(); if (still) pad.zoom = 0; /* up and down choose there */ rig.Tick(pad, dt); world.Tick(hero.Pos, dt); } if (story) { World.Ground(hero, robots); hero.Wet = world.now.name == "Hall" && hero.Pos.y < -.12f; hud.Small(rig.cam, robots, state == State.Play); } else { hero.Wet = hero.Pos.y < -.12f; }
+        if (pad.lockOn) hero.locked = !hero.locked && CanLock; hero.pad = state == State.Lost || state == State.Clock ? new Pad() : pad; hero.Tick(dt); bool still = state == State.Clock; /* nobody moves while the card is in the clock */ if (!still && (!story || hero.Pos.z > -38)) mason.Tick(dt); if (story && !still) foreach (var p in robots) if (p.isActiveAndEnabled) p.Tick(dt); if (state == State.Title) Scenery(dt); else { Return(); if (still) pad.zoom = 0; /* up and down choose there */ if (fitting) Turnaround(dt); else rig.Tick(pad, dt); world.Tick(hero.Pos, dt); } if (story) { World.Ground(hero, robots); hero.Wet = world.now.name == "Hall" && hero.Pos.y < -.12f; hud.Small(rig.cam, robots, state == State.Play); } else { hero.Wet = hero.Pos.y < -.12f; }
         entrance.position = Vector3.MoveTowards(entrance.position, doorShut + Vector3.up * (door ? 6.1f : 0), dt * (door ? 2.4f : 9)); hud.Note(reading ? reading.title : "", reading ? reading.text : "", dt); if (state == State.Play) { Stats.Tick(pad, dt, Time.unscaledDeltaTime); if (story) Stats.Room(world.now.name, Time.unscaledDeltaTime, this); }
         hud.Tick(hero, mason, mason.awake && !mason.Gone, state == State.Play, Line(dt), dt, toastT > 0 && Threat && !mason.awake);
     }
@@ -123,7 +140,10 @@ public class Game : MonoBehaviour
     void Around(Pad pad, float dt)
     {
         near = null; busy = false; if (Threat) foreach (var s in spots) if (s.kind == "clock" && s.isActiveAndEnabled && Vector3.Distance(s.transform.position, hero.Pos) < 1.4f) busy = true; float b = 99; var look = rig.transform.forward; look.y = 0; if (!hero.Busy && !hero.Dead) foreach (var s in spots) if (s.kind != "wake" && s.isActiveAndEnabled && s.Near(hero.Pos, look, out float d) && (d -= s.kind == "clock" ? .5f : 0) < b && (s.kind != "clock" && s.kind != "hatch" || !Threat)) { b = d; near = s; }
-        if (reading && Vector3.Distance(reading.transform.position, hero.Pos) > 3.2f) reading = null; if (pad.use && near && !hero.CanUnbolt) Use(near);
+        if (reading && Vector3.Distance(reading.transform.position, hero.Pos) > 3.2f) reading = null; lying = null; float c = 99; if (!hero.Busy && !hero.Dead) foreach (var x in Piece.All) if (x && x.Near(hero.Pos, out float e) && e < c) { c = e; lying = x; } if (lying && near && near.kind != "clock" && Vector3.Distance(near.transform.position, hero.Pos) < c) lying = null; if (!lying) held = -1;
+        // A tap takes a piece along, holding the button puts it on right away, as long as nobody is fighting
+        if (lying && !hero.CanUnbolt) { near = null; if (pad.use) held = 0; else if (held >= 0) { if (pad.useHeld) { held += dt; if (held > .5f && !Threat) { Take(lying, true); return; } } else { Take(lying, false); return; } } }
+        if (pad.use && near && !hero.CanUnbolt) Use(near);
         if (lost && lost.Reached(hero.Pos) && !hero.Dead) { int n = Save.Now.pile; Save.Now.pile = 0; var at = lost.transform.position + Vector3.up * .3f; lost = Pile.Put(lost, at, 0); Sound.At("bolts", at, .8f); Say($"{n} bolts, back where they belong.", 4); Stats.Journey("took back " + n, this); Pay(n, at); }
         // Whoever passes the canteen with enough bolts for a level hears about the clock once
         if (!told && world.now.name == "Canteen" && Save.Now.bolts >= Traits.Cost(Traits.Total) && Save.Now.place == 0) { told = true; Say("Clock in here to buy a level with your bolts.", 7); }
@@ -153,13 +173,43 @@ public class Game : MonoBehaviour
     const string Who = "Who goes up?"; bool woman; Light mirror;
     Menu.Page WhoPage()
     {
-        void See(bool w) { woman = w; hero.Be(w); } Menu.Row One(string n, bool w) => new Menu.Row { label = n, hint = "Only the look and the voice differ. You can change it any time in the settings.", on = () => See(w), act = () => { See(w); Fresh(); } };
-        See(true); return new Menu.Page { title = Who, rows = new[] { One("Woman", true), One("Man", false), new Menu.Row { label = "Back", act = menu.Back } }, veil = .06f };
+        void See(bool w) { woman = w; Gear.Worn = Gear.Start(); hero.Be(w); } Menu.Row One(string n, bool w) => new Menu.Row { label = n, hint = "Only the look and the voice differ. You can change it any time in the settings.", on = () => See(w), act = () => { See(w); Fresh(); } };
+        See(true); return new Menu.Page { title = Who, rows = new[] { One("Woman", true), One("Man", false), new Menu.Row { label = "Back", act = () => { Gear.Worn = Save.Now.worn; hero.Dress(); menu.Back(); } } }, veil = .06f };
     }
     void Mirror(float dt)
     {
         var at = Of("wake").transform; var f = at.forward; if (!mirror) { mirror = new GameObject("mirror light").AddComponent<Light>(); mirror.type = LightType.Point; mirror.color = new Color(1, .86f, .68f); mirror.intensity = 2.6f; mirror.range = 6; }
         mirror.enabled = true; hero.Place(at.position + Vector3.up * .03f, at.eulerAngles.y - 14); var eye = at.position + f * 3.1f + Vector3.up * 1.25f; mirror.transform.position = at.position + f * 2 + at.right * 1.1f + Vector3.up * 2.1f; rig.Portrait(eye, Quaternion.LookRotation(-f) * Quaternion.Euler(3, -15, 0)); world.Tick(hero.Pos, dt);
+    }
+
+    /// Changing armor at a punch clock: the list on the left, the hero turning on the right, back first.
+    void Fitting(bool on)
+    {
+        fitting = on; if (on) { fitT = 0; hud.Clock(-1, null, null, 0, 0, "", ""); hud.Veil(0); menu.Show(ArmorPage(), () => Fitting(false)); Mouse(true); return; }
+        menu.Hide(); Mouse(false); if (mirror) mirror.enabled = false; Pad.Eat(); since = .31f; float y = at.transform.eulerAngles.y; hero.Place(at.transform.position + Vector3.up * .03f, y); rig.yaw = y + 30; rig.Snap(); Save.Write();
+    }
+    void Turnaround(float dt)
+    {
+        fitT += dt; var f = at.transform.forward; var p = at.transform.position; if (!mirror) { mirror = new GameObject("mirror light").AddComponent<Light>(); mirror.type = LightType.Point; mirror.color = new Color(1, .86f, .68f); } mirror.enabled = true; mirror.intensity = 2.2f; mirror.range = 6;
+        hero.Place(p + Vector3.up * .03f, at.transform.eulerAngles.y + Mathf.Max(0, fitT - 2) * 26); var from = p + Vector3.up * 1.2f; float d = Physics.SphereCast(from, .22f, -f, out var hit, 3.3f, 1 << 6) ? Mathf.Max(1.6f, hit.distance) : 3.3f; var eye = from - f * d; mirror.transform.position = p - f * Mathf.Min(2, d * .7f) + Vector3.Cross(Vector3.up, f) * .9f + Vector3.up * 2.2f; rig.Portrait(eye, Quaternion.LookRotation(f) * Quaternion.Euler(3, -20.5f, 0)); rig.cam.fieldOfView = Mathf.Lerp(62, 40, Mathf.InverseLerp(1.6f, 3.1f, d));
+    }
+    Menu.Page ArmorPage()
+    {
+        var page = new Menu.Page { title = "Armor", veil = 0, wide = 1120 }; var worn = Save.Now.worn; string G(string s) => $"<color=#8FC9B6>{s}</color>"; string Dim(string s, bool on) => on ? s : $"<color=#70756F>{s}</color>";
+        // Always the same five lines, so the rows below stay where they are
+        void Tell(int i)
+        {
+            int w = Gear.Weight, c = Gear.Carry, cut = Mathf.RoundToInt((1 - Gear.Take) * 1000); string line = $"Weight {w} of {c}: " + (Gear.Heavy ? "heavy. Costlier rolls, slower sprint." : "light enough to move as usual.") + "\n" + (cut > 0 ? $"Blows do {cut / 10f:0.#}% less to you." : "Blows do their full damage.") + "\n";
+            int set = i < Gear.Places ? worn[i] : Main(); if (set == Gear.None) line += Dim("Nothing worn here.", false) + "\n\n"; else if (set == Gear.Breaker) line += G("Breaker") + $"   {Gear.Count(set)} of 3 worn\nPipe and scrap from the lab. Light, and nothing more.\n"; else line += G($"{Gear.Names[set]}, {Gear.Trait(set)}") + $"   {Gear.Count(set)} of 4 worn\n" + Dim("Two:  " + Gear.Says(set, 2), Gear.Two(set)) + "\n" + Dim("Four:  " + Gear.Says(set, 4), Gear.Four(set)); page.text = line;
+            if (i < Gear.Places) { int have = 0; for (int s = 0; s < Gear.Sets; s++) if (Gear.Exists(s, i) && Gear.Has(s, i)) have++; page.rows[i].hint = have == 0 ? "You have nothing for this yet. Pull a robot's bolt." : set == Gear.None ? "" : Gear.Title(set, i); }
+        }
+        int Main() { int best = Gear.None, n = 0; for (int s = 0; s < Gear.Sets; s++) if (Gear.Count(s) > n) { n = Gear.Count(s); best = s; } return best; }
+        void Done(int i) { hero.Dress(); hero.Rest(); Sound.At("clank", hero.Pos, .35f, .9f); Tell(i); }
+        void Next(int i, int d) { int s = worn[i]; do { s += d; if (s >= Gear.Sets) s = Gear.None; if (s < Gear.None) s = Gear.Sets - 1; } while (s != Gear.None && !(Gear.Exists(s, i) && Gear.Has(s, i))); worn[i] = s; Done(i); }
+        // Everything the hero has of one robot, all at once
+        void Whole(int d) { int s = Main(); if (s == Gear.None) s = d > 0 ? -1 : Gear.Sets; for (int k = 0; k < Gear.Sets; k++) { s = (s + d + Gear.Sets) % Gear.Sets; if (Gear.Owned(s) > 0) break; } for (int i = 0; i < Gear.Places; i++) if (Gear.Exists(s, i) && Gear.Has(s, i)) worn[i] = s; else if (s == Gear.Breaker && i == 0) worn[i] = Gear.None; Done(Gear.Places); }
+        var rows = new System.Collections.Generic.List<Menu.Row>(); for (int k = 0; k < Gear.Places; k++) { int i = k; rows.Add(new Menu.Row { label = Gear.PlaceNames[i], value = () => worn[i] == Gear.None ? "Nothing" : Gear.Names[worn[i]], step = d => Next(i, d), on = () => Tell(i) }); }
+        rows.Add(new Menu.Row { label = "Whole set", hint = "Puts on everything you have of one robot", value = () => { int m = Main(); return m == Gear.None ? "Nothing" : Gear.Count(m) == Gear.Size(m) ? Gear.Names[m] : "Mixed"; }, step = Whole, on = () => Tell(Gear.Places) }); rows.Add(new Menu.Row { label = "Back to the clock", act = menu.Back, on = () => Tell(Gear.Places) }); page.rows = rows.ToArray(); Tell(0); return page;
     }
 
     void Fresh() { Save.Keep(); Save.Fresh(); Save.Now.woman = woman; Save.Write(); Enter(Mode.Story); opening = 0; Stats.Journey("start", this); Go(); }
@@ -209,14 +259,14 @@ public class Game : MonoBehaviour
     string Line(float dt)
     {
         if (state == State.Won && since > 16) return $"{K("T", "Y")}  Fight again        {K("Esc", "Start")}  Menu";
-        if (state != State.Play) return ""; if (urgent && toastT > 0) return toast; if (near && !hero.CanUnbolt && !hero.Busy) { string u = K("E", "A"); if (near.kind == "note") return reading == near ? $"{u}  Put it back" : $"{u}  Read"; return near.kind == "hatch" ? $"{u}  Put the wrench on the bolt" : near.kind == "bolt" ? $"{u}  Take the city bolt" : near.kind == "clock" ? $"{u}  Clock in" : $"{u}  Radio"; } if (hero.CanUnbolt) return $"{K("E", "A")}  Put the wrench on the bolt"; if (hero.foe.Loose) return "It has buckled. Get in front of it."; if (toastT > 0) return toast; if (busy) return "Not while a robot is after you";
+        if (state != State.Play) return ""; if (urgent && toastT > 0) return toast; if (lying && !hero.CanUnbolt && !hero.Busy) return $"{K("E", "A")}  Take the {Gear.Title(lying.set, lying.place)}" + (Threat ? "" : $"        Hold {K("E", "A")}  Put it on"); if (near && !hero.CanUnbolt && !hero.Busy) { string u = K("E", "A"); if (near.kind == "note") return reading == near ? $"{u}  Put it back" : $"{u}  Read"; return near.kind == "hatch" ? $"{u}  Put the wrench on the bolt" : near.kind == "bolt" ? $"{u}  Take the city bolt" : near.kind == "clock" ? $"{u}  Clock in" : $"{u}  Radio"; } if (hero.CanUnbolt) return $"{K("E", "A")}  Put the wrench on the bolt"; if (hero.foe.Loose) return "It has buckled. Get in front of it."; if (toastT > 0) return toast; if (busy) return "Not while a robot is after you";
         if (!Options.Hints) return ""; if (hero.health < 50 && hero.flasks == 3 && !hero.Drinking && !hero.Dead) return $"{K("R", "X")}  Drink a tonic";
         if (hero.foe.awake && !hero.locked && !hero.foe.Ending && (lockHint -= dt) > 0) return $"{K("Q", "Right stick")}  Lock on"; return "";
     }
     string K(string key, string pad) => $"<color=#8FC9B6>{(usingPad ? pad : key)}</color>";
     string Controls()
     {
-        string R(string key, string pad, string what) => $"{K(key, pad)}  {what}\n"; return R("WASD", "Left stick", "Move") + R("Shift", "Hold B", "Sprint") + R("Space", "B", "Roll") + R("Left mouse", "RB", "Light swing") + R("F", "RT", "Heavy swing, hold to charge") + R("Right mouse", "LB", "Block, just before a hit: perfect block") + R("Q", "Right stick click", "Lock on") + R("R", "X", "Drink a tonic") + R("E", "A", "Use things, pull a bolt, read") + R("Mouse wheel", "D-pad", "Camera closer or further away") + R("C", "Left trigger", "The jolt, once Intellect has a level")
+        string R(string key, string pad, string what) => $"{K(key, pad)}  {what}\n"; return R("WASD", "Left stick", "Move") + R("Shift", "Hold B", "Sprint") + R("Space", "B", "Roll") + R("Left mouse", "RB", "Light swing") + R("F", "RT", "Heavy swing, hold to charge") + R("Right mouse", "LB", "Block, just before a hit: perfect block") + R("Q", "Right stick click", "Lock on") + R("R", "X", "Drink a tonic") + R("E", "A", "Use things, pull a bolt, read. Hold: put armor on") + R("Mouse wheel", "D-pad", "Camera closer or further away") + R("C", "Left trigger", "The jolt, once Intellect has a level")
             + "\nRoll or block at the last moment, then swing: the counter.\nA perfect block sends a courier's canister back.";
     }
 
