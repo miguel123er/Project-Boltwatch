@@ -130,24 +130,25 @@ def head(who, P, w, rng):
     out += [(o, ['head']) for o in hair(who, h + V(0, -.012, .152), rng)]; return out
 
 
-def model(rig, arm, P, who):
-    """Builds one hero on the given skeleton and returns the joined mesh."""
+def model(rig, arm, P, who, split=False):
+    """Builds one hero on the given skeleton and returns the joined mesh. split: a dict of meshes instead, for armour (armour.py):
+    what a torso piece takes away (braces, tails) or a leg piece (trousers), and what it puts there (tails_out, tucked)."""
     w = WHO[who]; rng = random.Random(11 if who == 'man' else 23); objs = []; o = lambda b: P[b][1]; tip = lambda b, k=1.0: P[b][1] + P[b][0][:, 1] * P[b][2] * k; torso = ['pelvis', 'spine', 'chest', 'neck', 'clavicle.L', 'clavicle.R']
     def add(ob, bones): supple(ob, arm, P, bones) if len(bones) > 1 else rigid(ob, arm, bones[0]); objs.append(ob); return ob
     zs, ws, ds = (np.array(k) for k in zip(*w['torso']))
     # ---- Trousers: wide, gathered over the boots
     LEG = [(.20, .050, .050), (.235, .058, .060), (.262, .078, .080), (.30, .097, .098), (.36, .104, .105), (.42, .099, .101), (.475, .091, .098), (.54, .096, .103), (.64, .101, .108), (.74, .101, .113), (.82, .092, .112), (.90, .074, .100), (.98, .050, .070)]
-    lz, lx, ly = (np.array(k) for k in zip(*LEG)); H = w['hips']
+    lz, LX, LY = (np.array(k) for k in zip(*LEG)); H = w['hips']; TUCK = ((.235, .262, .30, .36, .42, .475), (.95, .74, .64, .66, .76, 1.0))
     FOLDS = [(.30, .6, .6, 2.0, -.016, .014, .012), (.335, 2.9, .3, 1.9, .018, .015, .013), (.375, .9, .3, 1.5, .026, .016, .014), (.415, -1.6, .2, 1.7, -.022, .016, .013), (.455, 1.9, 0, 1.3, -.030, .016, .012), (.500, .1, 0, 1.2, .034, .018, .012), (.545, -2.4, 0, 1.5, .030, .017, .012), (.60, 2.6, 0, 1.1, -.040, .020, .009), (.69, .9, 0, .9, .050, .022, .008), (.76, -.9, 0, 1.0, -.06, .024, .008), (.82, 2.2, 0, 1.0, .05, .024, .007)]
-    def leg(p, s):
-        k = -1 if s == 'L' else 1; z = p[:, 2]; hp, kn, an = o(f'thigh.{s}'), o(f'shin.{s}'), o(f'foot.{s}'); cz = [an[2], kn[2], hp[2]]; cx = np.interp(z, cz, [an[0], kn[0], hp[0]]) + k * .010; cy = np.interp(z, cz, [an[1] - .012, kn[1] - .004, hp[1]])
+    def leg(p, s, tuck=False):
+        k = -1 if s == 'L' else 1; z = p[:, 2]; lx, ly = (LX, LY) if not tuck else (np.interp(lz, TUCK[0], TUCK[1]) * LX, np.interp(lz, TUCK[0], TUCK[1]) * LY); hp, kn, an = o(f'thigh.{s}'), o(f'shin.{s}'), o(f'foot.{s}'); cz = [an[2], kn[2], hp[2]]; cx = np.interp(z, cz, [an[0], kn[0], hp[0]]) + k * .010; cy = np.interp(z, cz, [an[1] - .012, kn[1] - .004, hp[1]])
         x, y = (p[:, 0] - cx) * k, p[:, 1] - cy; a = np.arctan2(x, y); rx_, ry_ = np.interp(z, lz, lx) * H, np.interp(z, lz, ly) * H; r = np.hypot(x / rx_, y / ry_); d = (r - 1) * np.minimum(rx_, ry_)
-        for z0, a0, _, wd, tl, sz, dp in FOLDS: d = d + crease(a, z, a0 * k + (.4 if k < 0 else 0), z0 + (.012 if k < 0 else 0), wd, tl, sz, dp)
+        for z0, a0, _, wd, tl, sz, dp in FOLDS[4 * tuck:]: d = d + crease(a, z, a0 * k + (.4 if k < 0 else 0), z0 + (.012 if k < 0 else 0), wd, tl, sz, dp)
         return np.maximum(d, .215 - z)
-    def trousers(p):
+    def trousers(p, tuck=False):
         d = ellipsoid(p, o('pelvis') + U * .01, (.148, .112, .13))
-        return np.maximum(smin(.035, d, leg(p, 'L'), leg(p, 'R')), p[:, 2] - 1.0)
-    add(lighten(sdf_mesh('Trousers', trousers, (-.30, -.26, .19), (.30, .26, 1.03), 'hero_canvas', .0078), .22), ['pelvis', 'thigh.L', 'shin.L', 'thigh.R', 'shin.R'])
+        return np.maximum(smin(.035, d, leg(p, 'L', tuck), leg(p, 'R', tuck)), p[:, 2] - 1.0)
+    for tuck in (False, True)[:1 + split]: add(lighten(sdf_mesh('Tucked' if tuck else 'Trousers', lambda p: trousers(p, tuck), (-.30, -.26, .19), (.30, .26, 1.03), 'hero_canvas', .0078), .22), ['pelvis', 'thigh.L', 'shin.L', 'thigh.R', 'shin.R'])
     def shell(field, p, at, R, half, lift, deep=.02):
         """A plate of cloth or leather lying on a surface: the part of its skin inside a turned box."""
         q = (p - at) @ R; e = np.maximum(np.abs(q[:, 0]) - half[0], np.abs(q[:, 2]) - half[1]); d = field(p); return smax(.003, np.maximum(d - lift, -d - deep), np.maximum(e, -q[:, 1] - .09))
@@ -232,10 +233,10 @@ def model(rig, arm, P, who):
     for side_, wid, end, seed in ((-.024, .030, .86, 4), (.032, .038, 1.14, 9)):
         r = random.Random(seed); teeth = [r.uniform(0, .05) * (i % 2) + r.uniform(0, .02) for i in range(12)]; C = np.array(T) + V(side_ + .034, -.010 if side_ > 0 else -.002, 0); L_ = np.cumsum([0] + [np.linalg.norm(C[i + 1] - C[i]) for i in range(5)])
         if end > 1: C = np.vstack([C, C[-1] + (C[-1] - C[-2]) * .9]); L_ = np.append(L_, L_[-1] + np.linalg.norm(C[-1] - C[-2]))
-        def strip(p, C=C, L_=L_, wid=wid, end=end, teeth=teeth):
-            z = p[:, 2]; s = np.interp(-z, -C[:, 2], L_); cx, cy = np.interp(-z, -C[:, 2], C[:, 0]), np.interp(-z, -C[:, 2], C[:, 1]); x = p[:, 0] - cx - .004 * np.sin(s * 22); wd = wid * (.72 + .5 * np.clip(s / .3, 0, 1)); y = p[:, 1] - cy - .010 * np.sin(s * 19 + x * 30) - .006 * np.cos(x / wid * 2.4)
+        def strip(p, out=0, C=C, L_=L_, wid=wid, end=end, teeth=teeth):
+            z = p[:, 2]; s = np.interp(-z, -C[:, 2], L_); cx, cy = np.interp(-z, -C[:, 2], C[:, 0]), np.interp(-z, -C[:, 2], C[:, 1]) - out * np.interp(z, (.95, 1.13, 1.33, 1.41), (.6, 1, 1, 0)); x = p[:, 0] - cx - .004 * np.sin(s * 22); wd = wid * (.72 + .5 * np.clip(s / .3, 0, 1)); y = p[:, 1] - cy - .010 * np.sin(s * 19 + x * 30) - .006 * np.cos(x / wid * 2.4)
             stop = L_[5] * end - np.interp(x / wd, np.linspace(-1, 1, 12), teeth); return np.maximum(np.maximum(np.abs(x) - wd, np.abs(y) - .0062), s - stop)
-        add(lighten(sdf_mesh('Tail', strip, (-.05, -.36, .80), (.24, -.02, 1.46), 'hero_scarf', .0062), .30), ['tail1', 'tail2', 'tail3', 'tail4'])
+        for out in (0, .045)[:1 + split]: add(lighten(sdf_mesh('Outtail' if out else 'Tail', lambda p: strip(p, out), (-.05, -.40 if out else -.36, .80), (.24, -.02, 1.46), 'hero_scarf', .0062), .30), ['tail1', 'tail2', 'tail3', 'tail4'])
     # ---- Gloves closed around a grip, boots
     S = rig.solve(rig.stance); W = S['weapon'][0][:, 1]
     for s, k in (('L', -1), ('R', 1)):
@@ -259,7 +260,11 @@ def model(rig, arm, P, who):
             d = np.maximum(e, np.maximum(z + .052, -.0885 - z)); notch = np.maximum(np.abs(((y + .012) / .034 + .5) % 1 - .5) * .034 - .0065, np.maximum(z + .074, .030 - np.abs(x))); return smax(.003, d, -np.maximum(notch, .0 - 1))
         add(lighten(sdf_mesh(f'Sole{s}', sole, an - V(.08, .11, .10), an + V(.08, .20, -.03), 'hero_patch', .0055), .5), [f'foot.{s}'])
     for ob, bones in head(who, P, w, rng): add(ob, bones)
-    return join(objs, 'Man' if who == 'man' else 'Woman')
+    name = 'Man' if who == 'man' else 'Woman'
+    if not split: return join(objs, name)
+    own = {'Brace': 'braces', 'Clasp': 'braces', 'Trousers': 'trousers', 'Tucked': 'tucked', 'Tail': 'tails', 'Outtail': 'tails_out'}; parts = {}
+    for ob in objs: parts.setdefault(own.get(ob.name.split('.')[0], 'body'), []).append(ob)
+    return {k: join(v, f'{name}_{k}') for k, v in parts.items()}
 
 
 def shade(o, strength=5.5, soft_=2):

@@ -413,6 +413,11 @@ def paint(seed, colours, under='2f261e 43362a 57483a'):
     f = fbm(seed + 2, 13, 3) * .72 + fbm(seed + 3, 4, 2) * .28 + (np.tile(BAYER, (N // 4, N // 4)) - .5) * .02; img = ramp(.55 + .34 * (fbm(seed, 4, 3) - .5) + .10 * (noise(seed + 5, 64)[:1].repeat(N, 0) - .5), colours); img = blend(img, ramp(fbm(seed + 6, 8, 3), under), f > .665); return grime(img, seed + 8, .50)
 
 
+def chipped(seed, colours, under, edge, keep=.63, cells=24):
+    """Plating of old robots: paint in small flakes with a pale broken rim, rust under it. Fine enough for pieces the size of a hand."""
+    f = fbm(seed + 2, cells, 2) * .62 + fbm(seed + 3, 9, 2) * .38 + (np.tile(BAYER, (N // 4, N // 4)) - .5) * .02; img = ramp(.5 + .62 * (fbm(seed, 10, 3) - .5) + .16 * (noise(seed + 5, 64) - .5), colours); img = blend(img, np.broadcast_to(hexes(edge)[0], img.shape), f > keep - .030); return blend(img, ramp(fbm(seed + 6, 16, 2), under), f > keep)
+
+
 def oak():
     """Old oak boards: grain from top to bottom, gone grey and black where the rain runs."""
     img = ramp(.5 + .60 * (noise(801, 64)[:1].repeat(N, 0) - .5) + .42 * (fbm(802, 5, 3) - .5), '2a221b 3a2f25 4c3e31 5d4e3e 6d5d4b', .5); return blend(img, np.broadcast_to(hexes('17120e')[0], img.shape), (noise(804, 32)[:1].repeat(N, 0) > .80) & (fbm(805, 4, 3) > .48))
@@ -474,3 +479,5 @@ def poster(i):
 
 
 poster(0); poster(1); save('bark', bark()); save('neck', shaft()); save('porcelain', porcelain()); save('carton', carton())
+# ---- Armour (armour.py)
+save('armour_teal', chipped(910, '35484a 465b59 566e69 678078', '33211a 4a2e21 633d29', '8c8a72', .56)); save('armour_cream', chipped(920, '6b6350 7c735c 8f856b a0967b', '3a2a20 54392a 6b4a34', 'b3a98d', .60)); save('armour_steel', chipped(930, '45423f 57534e 69645d 7b756c', '3f2a20 55382a', '8d867b', .62))
