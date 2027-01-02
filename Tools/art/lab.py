@@ -449,28 +449,51 @@ def handrail(pts, s, arches, gap=.24, r=.030):
         for k in (.33, .67): m = at(y0 + (y1 - y0) * k); keep(rod('br', m - Ua * r, m - Ua * .09, .010, 'steel_rust', seg=6)); keep(rod('br', m - Ua * .085, m + [s * .14, 0, -.085], .012, 'steel_rust', seg=6)); keep(lathe('pl', [(.040, 0), (.040, .02)], m + [s * .115, 0, -.085], Xa * -s, 'steel_rust', 10))
 
 
-def roots(at, L, n=5, spread=.35, up=.5, over=None):
-    """Roots that have found the joint in the vault: brown, thin as a finger, never straight, with finer ones branching off."""
+def vaulting():
+    """Every vault and dome built so far, as one surface to look for a ceiling with."""
+    V, F = [], []
+    for o in H.parts:
+        if o.name.split('.')[0] in ('v', 'dome', 'core', 'cell'): b = len(V); V += [v.co for v in o.data.vertices]; F += [[i + b for i in f.vertices] for f in o.data.polygons]
+    tree_ = BVHTree.FromPolygons(V, F) if F else None
+    def meet(a, b):
+        """Where the way from a to b first meets it, or None."""
+        if tree_ is None: return None
+        a, b = np.array(a, float), np.array(b, float); d = b - a; hit = tree_.ray_cast(Vector(ROT @ a), Vector(ROT @ unit(d)), float(np.linalg.norm(d)))[0]; return None if hit is None else ROT.T @ np.array(hit)
+    return meet
+
+
+def roots(at, L, n=5, spread=.35, up=.5, over=None, rim=None):
+    """Roots that have found the joint in the vault: brown, thin as a finger, never straight, with finer ones branching off.
+    Each one comes out of its own hole in the stone, and nothing branches before that."""
+    meet = vaulting(); lump = np.random.default_rng(int(abs(at[0] * 131 + at[1] * 17)) + n)
     def wander(p, d, l, r, k):
-        for j in range(k): d = unit(d + craft.normal(0, .26, 3) * [1, 1, .25] + Ua * -.10); q = p + d * l / k; r1 = r * (1 - .72 * (j + 1) / k); keep(rod('root', p, q + d * .008, max(r * (1 - .72 * j / k), .004), 'leather', max(r1, .003), 6, density=32)); p = q; yield p, d, r1
-    starts = []
+        way = []
+        for j in range(k): d = unit(d + craft.normal(0, .26, 3) * [1, 1, .25] + Ua * -.10); q = p + d * l / k; r1 = r * (1 - .72 * (j + 1) / k); way.append((p, q + d * .008, max(r * (1 - .72 * j / k), .004), max(r1, .003), d, q, r1)); p = q
+        return way
+    def grown(way): [keep(rod('root', p, q, a, 'leather', b, 6, density=32)) for p, q, a, b, *_ in way]
     for _ in range(n):
         q = np.array(at, float) + [rng.normal(0, spread), rng.normal(0, spread), 0]; d = np.array([rng.normal(0, .10), rng.normal(0, .10), -1]); l = L * rng.uniform(.45, 1); rng.normal(0, .25); rng.normal(0, .25)
         if over is not None: q[1] = over[int(np.argmin([abs(y - q[1]) for y in over]))]      # only where there is something to hang from
-        starts.append(q)
-        for p, d_, r in list(wander(q + Ua * up, d, l + up, craft.uniform(.016, .030), 7))[2:6]:
-            if craft.random() < .6: list(wander(p, unit(d_ + craft.normal(0, .7, 3) * [1, 1, .2]), l * craft.uniform(.15, .35), r * .6, 3))
-    # the joint they came through: earth and broken mortar pushed out around them
-    V, F = [], []; lump = np.random.default_rng(int(abs(at[0] * 131 + at[1] * 17)) + n)
-    for o in H.parts:
-        if o.name.split('.')[0] in ('v', 'dome', 'core', 'cell'): b = len(V); V += [v.co for v in o.data.vertices]; F += [[i + b for i in f.vertices] for f in o.data.polygons]
-    if not F: return
-    tree_ = BVHTree.FromPolygons(V, F)
-    for q in starts:
-        hit = tree_.ray_cast(Vector(ROT @ (q - Ua * 1.0)), Vector((0, 0, 1)), 4)[0]
-        if hit is None: continue
-        h_ = ROT.T @ np.array(hit)
-        for k in range(5): w_ = lump.uniform(.07, .17); part((w_, w_ * lump.uniform(.6, 1), w_ * .7), h_ + [lump.normal(0, .07), lump.normal(0, .07), lump.uniform(-.01, .03)], ('wall_core', 'wall_core', 'limestone_plain')[k % 3], lump.uniform(0, 360), lump.normal(0, 25), lump.normal(0, 25), .022)
+        if rim is not None: w_ = (q - at) * [1, 1, 0]; q = at + unit(w_ if np.linalg.norm(w_) > .01 else Xa) * rim      # around a cap, never through it
+        top = q + Ua * up; roof = meet(q - Ua, q + Ua * 3)
+        if roof is not None and roof[2] > top[2] - .10: top = roof + Ua * .12
+        way = wander(top, d, l + up, craft.uniform(.016, .030), 7); out = next(((i, h) for i in range(6, -1, -1) for h in [meet(way[i][5], way[i][0])] if h is not None), None)
+        free = over is not None and out is None          # over the beams of a broken ceiling; any other that never breaks through stays in the stone
+        if out or free: grown(way)
+        for i, (_, _, _, _, d_, p, r) in list(enumerate(way))[2:6]:
+            if craft.random() < .6:
+                side = wander(p, unit(d_ + craft.normal(0, .7, 3) * [1, 1, .2]), l * craft.uniform(.15, .35), r * .6, 3)
+                if free or out and i >= out[0]: grown(side)
+        # the hole it came through: earth and broken mortar pushed out around it
+        if out is None: continue
+        for k in range(5): w_ = lump.uniform(.07, .15); a_ = k * 1.257 + lump.uniform(0, .6); part((w_, w_ * lump.uniform(.6, 1), w_ * .7), out[1] + [cos(a_) * .055, sin(a_) * .055, lump.uniform(-.01, .03)], ('wall_core', 'wall_core', 'limestone_plain')[k % 3], lump.uniform(0, 360), lump.normal(0, 25), lump.normal(0, 25), .022)
+
+
+def console_(k, top):
+    """Two iron brackets under a punch clock and the pipe its wire comes through, from above."""
+    for s in (-1, 1):
+        x = s * .23; part((.055, .035, .36), k + [x, -.006, .755], 'steel_rust', bev=.006); part((.055, .27, .035), k + [x, -.135, .910], 'steel_rust', bev=.006); keep(rod('brace', k + [x, -.25, .90], k + [x, -.02, .62], .014, 'steel_rust', seg=6)); [keep(lathe('bolt', [(.014, 0), (.014, .010), (.009, .013)], k + [x, -.022, z_], -Fa, 'steel_rust', 6)) for z_ in (.66, .82)]
+    keep(rod('pipe', k + [.16, -.045, 2.20], k + [.16, -.045, top], .018, 'steel_rust', seg=8)); [part((.09, .03, .025), k + [.16, -.02, z_], 'steel_rust', bev=.004) for z_ in np.arange(2.5, top, .6)]
 
 
 def patch(x0, x1, y0, y1, n, crack=.4, size=(1.0, 2.0)):
@@ -555,7 +578,7 @@ def home():
     for i in range(8):
         wall_marks(corner[i - 1], corner[i], -aim(45 * i, 0), Z + .2, Z + 2.9, 3, .5)
     for a in (22.5, 112, 200, 292): roots(at(a, .45, 0, 3.7), 2.6, 5, .28); [card(f'ivy{j % 2}', at(a, .30, rng.normal(0, .35), 3.35), aim(a + 90, 0), -Ua, 1.1, rng.uniform(1.1, 2.4), -aim(a, 0) * .15) for j in range(3)]
-    roots(top - Ua * .1, 1.3, 9, .5)
+    roots(top - Ua * .1, 1.3, 9, .5, rim=.95)
     for k, s_, d_ in ((112, -.2, 1.5), (247, .2, 1.3)):      # buckets under the drips
         prop('bucket', at(k, d_, s_))
     for s_ in (-1, 1): prop('pot', at(90, .42, s_ * 1.25))          # seedlings on both sides of the door, and what the garden still gives
@@ -613,8 +636,14 @@ def gallery():
         filled(G(.36, 0, .275), w_, 'mango' if x > 0 else 'orange', 9); prop('bucket', G(-.5, .05, .275))
         part((.30, .22, .012), G(.1, -.22, .897), 'rag', w_ + 20, bev=0)
     crate(P3(3.80, GY1 - 3.4), 12, .8, .6); filled(P3(3.80, GY1 - 3.4, .605), 20, 'melon', 2); prop('keg', P3(3.98, GY1 - 4.25)); prop('keg', P3(3.94, GY1 - 4.85)); prop('pot', P3(-4.55, GY0 + 9.44)); prop('pot', P3(-4.5, GY0 + 9.95), scale=.8)
-    for n_, (x, y_) in enumerate(((-2.2, GY0 + 7.6), (-1.7, GY0 + 7.9))):
-        last = P3(x, y_, GH + 2.3); keep(rod('cable', last + Ua * .7, last, .028, 'pupil', seg=7, cap=.2)); [(keep(rod('cable', last, q, .028, 'pupil', seg=7, cap=.2)), last := q) for q in [P3(x + .5 * sin(j * .5) * (1 - n_ * 1.6), y_ + .1 * j * (-1) ** n_, GH + 2.3 - j * (.32 - .09 * n_)) for j in range(1, 10)]]
+    # a junction box on the vault with its lid gone, the pipe that leads to it, and the two cables torn out of it
+    meet = vaulting(); by_ = GY0 + 7.75; ceil = lambda x: meet(P3(x, by_, 1.0), P3(x, by_, 9)) - Ua * .035; bx_ = ceil(-1.95); pipe = [P3(-GX + .03, by_, GH - .02)] + [ceil(x) for x in np.linspace(-GX + .12, -2.05, 9)]; nb = unit(np.cross(Fa, ceil(-1.8) - ceil(-2.1))); nb = -nb if nb[2] > 0 else nb
+    for a, b in zip(pipe, pipe[1:]): keep(rod('pipe', a, b, .026, 'steel_rust', seg=8)); keep(ball('el', b, .029, 'steel_rust', seg=8))
+    for i in (2, 4, 6, 8): part((.05, .13, .05), pipe[i] + Ua * .012, 'steel_rust', bev=.008)
+    keep(lathe('box', [(.03, -.03), (.15, -.03), (.15, .09), (.135, .10), (.125, .09), (.125, .01), (.0, .01)], bx_, nb, 'steel_rust', 20)); hang = P3(bx_[0] + .17, by_, 0) * [1, 1, 0] + Ua * (bx_[2] - .17); keep(lathe('lid', [(0, 0), (.15, 0), (.155, .012), (.15, .024), (0, .024)], hang, unit(np.array([.9, .1, .35])), 'steel_rust', 20)); keep(rod('chain', bx_ + nb * .08 + Xa * .14, hang + Ua * .14, .006, 'steel_rust', seg=6))
+    for n_ in range(2):
+        last = bx_ + Xa * (.05 - .10 * n_) + Ua * .0; x = last[0]; y_ = last[1]; top_ = last[2]
+        for q in [np.array([x + .42 * sin(j * .42) * (1 - n_ * 1.7), y_ + .09 * j * (-1) ** n_, top_ - j * (.30 - .09 * n_)]) for j in range(1, 10)]: keep(rod('cable', last, q, .028, 'pupil', seg=7, cap=.2)); last = q
         if not n_: info['lamps'].append(dict(at=[float(v) for v in last], colour=[1, .74, .42], power=0, reach=5, kind='spark', tube=''))
     # the end wall: a bench of instruments under a big dead clock face
     console(P3(-1.35, GY0 + .55), 180); console(P3(1.0, GY0 + .55), 180, False); keep(lathe('clock', [(.60, 0), (.86, .0), (.86, .10), (.74, .15)], P3(0, GY0 + .02, 4.4), Fa, 'patina', 36)); keep(lathe('face', [(.1, .0), (.72, .0), (.72, .16), (.1, .165)], P3(0, GY0 + .02, 4.4), Fa, 'eyewhite', 36))
@@ -677,7 +706,7 @@ def canteen():
         if n == 2: prop('plate', t + [.10, -.14, .785]); prop('banana', t + [.10, -.14, .80], 30); prop('bottle', t + [-.06, .30, .785])
     lockers(P3(KX - .28, -35.2), 90, 2); filled(P3(KX - .42, -31.95), 90, 'bottle', 11); prop('keg', P3(-KX + .42, -34.25)); prop('keg', P3(-KX + .46, -34.88)); prop('bucket', P3(-2.55, KY0 + .5))
     # the punch clock, where you clock in
-    k = P3(1.95, KY1 - .03); col((.70, .33, 1.35), k + [0, -.14, 1.45], name='COL_metal'); col((.52, .12, 1.1), k + [.72, -.05, 1.5], name='COL_metal'); part((.62, .28, .95), k + [0, -.13, 1.45], 'porcelain', bev=.07); part((.70, .33, .09), k + [0, -.14, .97], 'patina', bev=.03); keep(lathe('cf', [(.20, 0), (.31, 0), (.31, .17), (.27, .21)], k + [0, -.14, 2.08], -Fa, 'patina', 32)); keep(lathe('cf', [(.05, .05), (.255, .05), (.255, .218), (.05, .222)], k + [0, -.14, 2.08], -Fa, 'eyewhite', 32))
+    k = P3(1.95, KY1 - .03); console_(k, 3.98); col((.70, .33, 1.35), k + [0, -.14, 1.45], name='COL_metal'); col((.52, .12, 1.1), k + [.72, -.05, 1.5], name='COL_metal'); part((.62, .28, .95), k + [0, -.13, 1.45], 'porcelain', bev=.07); part((.70, .33, .09), k + [0, -.14, .97], 'patina', bev=.03); keep(lathe('cf', [(.20, 0), (.31, 0), (.31, .17), (.27, .21)], k + [0, -.14, 2.08], -Fa, 'patina', 32)); keep(lathe('cf', [(.05, .05), (.255, .05), (.255, .218), (.05, .222)], k + [0, -.14, 2.08], -Fa, 'eyewhite', 32))
     for a, l in ((300, .13), (60, .20)): keep(rod('hand', k + [0, -.372, 2.08], k + [-l * sin(rad(a)), -.372, 2.08 + l * cos(rad(a))], .010, 'pupil', seg=6))
     part((.26, .05, .05), k + [0, -.27, 1.62], 'pupil', bev=.01); part((.14, .16, .09), k + [.20, -.30, 1.35], 'rust', bev=.03); keep(ball('gl', k + [-.21, -.275, 1.75], .028, 'lamp_warm', seg=12)); part((.13, .012, .24), k + [0, -.285, 1.70], 'eyewhite', bev=0)
     for s in (1,):                          # the cards hang on the free side, not in the arch

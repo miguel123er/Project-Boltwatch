@@ -1,5 +1,14 @@
 # Changelog
 
+## Boltwatch 0.9.1 (January 2, 2027)
+
+Five small things that still looked wrong in the pictures of 0.9. Nothing else changed.
+
+- Tram stop: no awning hangs across the punch clock any more, and both punch clocks sit on iron brackets, with a pipe for their wire.
+- Gallery: the two torn cables hang out of an open junction box, and a pipe along the vault leads to it.
+- The cathedral has a steep gable with a round window between its towers, and open belfries, so no square hole shows against the sky.
+- Lab, every room: each root comes out of its own hole in the stone.
+
 ## Boltwatch 0.9 (January 2, 2027)
 
 Every object from the lab to the harbor was checked against how the real thing is built: what holds it up, how big it is, which way it slopes. The fights are unchanged.
