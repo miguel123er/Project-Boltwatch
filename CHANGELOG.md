@@ -7,6 +7,7 @@
 - It fights in time: the mace goes up on one beat and lands on the next. A run of attacks ends in the finale, counted one, two, three and landing on four. A perfect block on it, or a roll and hits while it is spent, makes it buckle.
 - Three stages, each ended by a bolt: a slow march; a faster one, its works open, with its two drummers; a broken one without its hat that now and then loses a beat, with dark eyes and sparks as the warning.
 - Its own line at the foot of the screen with four lights that count the bar, so the beat can be read without sound.
+- The march is played by the fight itself: one short piece on every beat the Marshal keeps, so the tune stops and stumbles with it, and grows fuller with every stage.
 - Robots can be told to stand by: the rest of the square keeps out of the fight unless it had already seen the hero.
 
 **The square**
