@@ -8,6 +8,9 @@
 - Bosses are harder to stagger: hits, jolts and perfect blocks strain the Mason 20% less, the Grand Marshal 35% less, the Stevedore and the Bellringer 40% less.
 - Armor is a rarer find: a pulled bolt has a 15% chance of a piece, and 5% more for every pull without one. The Drummer gives one piece at a time.
 - The scarf comes off as soon as any armor is on.
+- The bells lying in the cathedral's yard and on its altar ring when hit.
+- The fruit in the stands is rotten: brown, soft spots, mould, and it bursts brown.
+- The stacks of stone in the Mason's hall break under the Mason's rammer.
 
 ## Boltwatch 0.12 (January 2, 2027)
 

@@ -33,7 +33,7 @@ public class Breakable : MonoBehaviour
         float top = Foot.y + Tall; foreach (var o in All) if (o != this && !o.Broken && Mathf.Abs(o.Foot.y - top) < .12f) { var d = o.Foot - Foot; d.y = 0; if (d.magnitude < Radius) o.Fall(); }
         if (Broken) return; if (body) body.enabled = false; foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = false; Props.Drop(k, transform, at => { transform.position = at; Break(at + Random.insideUnitSphere * .2f, .7f); });
     }
-    static Color Juice(string n) => n == "melon" ? new Color(.62f, .18f, .13f) : n == "papaya" ? new Color(.70f, .32f, .14f) : n == "coconut" || n == "banana" ? new Color(.74f, .70f, .55f) : new Color(.76f, .50f, .18f);
+    static Color Juice(string n) => n == "melon" ? new Color(.34f, .13f, .09f) : n == "papaya" ? new Color(.38f, .20f, .10f) : n == "coconut" || n == "banana" ? new Color(.42f, .37f, .26f) : new Color(.42f, .28f, .12f);
 
     /// Everything a line sweeps through between two moments.
     public static int Sweep(Vector3 a0, Vector3 b0, Vector3 a1, Vector3 b1, float r, Vector3 from, float force, System.Predicate<Breakable> only = null)

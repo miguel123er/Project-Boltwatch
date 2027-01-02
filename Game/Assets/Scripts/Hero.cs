@@ -301,6 +301,10 @@ public class Hero : Actor
         if (prey && !prey.Broken && Open(chest, prey.Foot + Vector3.up * prey.Tall * .5f)) { if (t > (cur.active[0] + cur.active[1]) * .5f) { prey.Break(Pos, Kind == "heavy" ? 3.4f : 2.4f); rig.Shake(.07f); } return; }
         if (!Solid(chest, tip, out var hit) && !Solid(lastB, tip, out hit)) return; rang = true; knocks++; knocked = hit.collider.name;
         bool fight = landed || Hunted || prey; Breakable.Burst(hit.point, .42f, 1.6f); string n = hit.collider.name; bool heavy = Kind == "heavy"; var was = Random.state;
+        // The Mason's rammer goes through the stacks of stone it was made for
+        if (n == "Stack edge" && Arms.Now.key == "rammer") { var stack = Stack.Near(hit.collider.transform.position, .5f); if (stack) { stack.Break(transform.forward); rig.Shake(.35f); return; } }
+        // A bell rings, whoever strikes it: the small one high and short
+        if (n.Contains("bell")) { bool small = n.Contains("smallbell"); Sound.At("bell_hit", hit.point, heavy ? 1 : .8f, small ? 1.9f : .8f); Sound.At("bell_toll", hit.point, heavy ? .8f : .55f, small ? 2.6f : 1.25f); }
         if (n.Contains("wood")) { Sound.At("knock_wood", hit.point, heavy ? 1 : .8f, Random.Range(.92f, 1.08f)); FX.Bits(hit.point, new Color(.42f, .33f, .23f), heavy ? 9 : 5, 2, .035f); } else if (n.Contains("metal")) { Sound.At("knock_metal", hit.point, heavy ? 1 : .8f, Random.Range(.92f, 1.08f)); FX.Sparks(hit.point, heavy ? 20 : 12); } else { Sound.At("knock_stone", hit.point, heavy ? 1 : .8f, Random.Range(.92f, 1.08f)); FX.Sparks(hit.point, heavy ? 12 : 7); FX.Chips(hit.point, heavy ? 8 : 4); FX.Puff(hit.point, FX.Dust, 3, .5f); }
         if (!fight)
         {
