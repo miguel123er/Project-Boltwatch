@@ -62,7 +62,7 @@ public class Hero : Actor
     {
         bool two = Arms.Now.both && Arms.Now.moves != "", busy = act == Act.Unbolt || act == Act.Heal || act == Act.Jolt; int n = busy ? -1 : two ? Arms.Held : Offs.InHand ? Arms.All.Length + Offs.Held : -1;
         if (n != shownLeft) { shownLeft = n; for (int i = 0; i < lefts.Length; i++) foreach (var r in lefts[i]) r.enabled = i == n; trail2.Clear(); }
-        string m = two ? Arms.Now.moves : Offs.InHand ? Offs.Now.moves : ""; bool own = cur != null && m != "" && cur.name.StartsWith(m + "_"); float to = n >= 0 && !own && (act == Act.Move || act == Act.Attack || act == Act.Charge || act == Act.Block) ? 1 : 0;
+        string m = two ? Arms.Now.moves : Offs.InHand ? Offs.Now.moves : ""; bool own = cur != null && m != "" && cur.name.StartsWith(m + "_"); float to = n >= 0 && !own && (act == Act.Move || act == Act.Attack || act == Act.Charge || act == Act.Block || act == Act.Roll && !two && t > .42f) ? 1 : 0; // Out of a roll the shield comes up, not upside down at the floor
         if (anim.layerCount < 2) return; if (m != "" && m != leftRest) { leftRest = m; anim.CrossFadeInFixedTime(m + "_rest", leftArm > .1f ? .12f : 0, 1); } leftArm = Mathf.MoveTowards(leftArm, to, Time.deltaTime * 10); anim.SetLayerWeight(1, leftArm);
     }
     void Wield(int n) { if (held == null || n == shown) return; shown = n; for (int i = 0; i < held.Length; i++) foreach (var r in held[i]) r.enabled = i == n; var w = Arms.All[n]; trail.Reach(w.root * .7f, w.tip + .04f); trail2.Reach(w.root * .7f, w.tip + .04f); trail.Clear(); }
