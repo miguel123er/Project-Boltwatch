@@ -405,7 +405,7 @@ def paint(seed, colours, under='2f261e 43362a 57483a'):
 
 def oak():
     """Old oak boards: grain from top to bottom, gone grey and black where the rain runs."""
-    img = ramp(.5 + .60 * (noise(801, 64)[:1].repeat(N, 0) - .5) + .42 * (fbm(802, 5, 3) - .5), '1f1914 2d251d 3d3228 4d4033 5c4e3f', .5); return blend(img, np.broadcast_to(hexes('17120e')[0], img.shape), (noise(804, 32)[:1].repeat(N, 0) > .80) & (fbm(805, 4, 3) > .48))
+    img = ramp(.5 + .60 * (noise(801, 64)[:1].repeat(N, 0) - .5) + .42 * (fbm(802, 5, 3) - .5), '2a221b 3a2f25 4c3e31 5d4e3e 6d5d4b', .5); return blend(img, np.broadcast_to(hexes('17120e')[0], img.shape), (noise(804, 32)[:1].repeat(N, 0) > .80) & (fbm(805, 4, 3) > .48))
 
 
 def leaves():
@@ -420,7 +420,7 @@ def leaves():
     save('leaves', im)
 
 
-save('oak', oak()); save('paint_rose', paint(830, '6b4740 7a544b 866056 906a5f')); save('paint_cream', paint(840, '7d745c 8d8369 9a9076 a49b82')); save('paint_mint', paint(850, '435f55 4f6e63 5c7b6f 68877a')); save('paint_red', paint(860, '4d2723 5b2e29 683730 723f37')); leaves()
+save('oak', oak()); save('paint_rose', paint(830, '6b4740 7a544b 866056 906a5f')); save('paint_cream', paint(840, '7d745c 8d8369 9a9076 a49b82')); save('paint_mint', paint(850, '435f55 4f6e63 5c7b6f 68877a')); save('paint_red', paint(860, '5a2d28 6a3630 794038 85493f')); leaves()
 
 
 def porcelain():

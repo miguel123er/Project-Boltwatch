@@ -387,9 +387,11 @@ def wall_lamp(at, yaw, lit='lamp', light=True, power=1.5, reach=6.5, kind='', tu
     if light: lamp(c - o * .75, colour, power, reach, kind, tube)
 
 
-def pendant(at, drop, power=1.6, reach=6, lit=True):
+def pendant(at, drop, power=1.6, reach=6, lit=True, up=None):
     """Hanging enamel shade over a warm bulb."""
-    a = np.array(at, float); keep(rod('w', a + Ua * .8, a - Ua * drop, .012, 'pupil', seg=6)); keep(lathe('socket', [(.036, -.11), (.036, .03), (.020, .07)], a - Ua * drop, Ua, 'brass', 10)); b = a - Ua * drop; keep(lathe('shade', [(.03, .05), (.08, .02), (.13, -.06), (.30, -.20), (.34, -.24), (.32, -.245), (.12, -.10), (.04, -.04)], b, Ua, 'porcelain', 24)); keep(ball('bulb', b - Ua * .17, .075, 'lamp_warm' if lit else 'lamp_dead', seg=14))
+    a = np.array(at, float)
+    if up is not None: keep(lathe('rose', [(.02, -.075), (.05, -.06), (.095, -.02), (.11, .0), (.11, .10)], a + Ua * up, Ua, 'brass', 16))      # a cap where the cord goes into the ceiling
+    keep(rod('w', a + Ua * .8, a - Ua * drop, .012, 'pupil', seg=6)); keep(lathe('socket', [(.036, -.11), (.036, .03), (.020, .07)], a - Ua * drop, Ua, 'brass', 10)); b = a - Ua * drop; keep(lathe('shade', [(.03, .05), (.08, .02), (.13, -.06), (.30, -.20), (.34, -.24), (.32, -.245), (.12, -.10), (.04, -.04)], b, Ua, 'porcelain', 24)); keep(ball('bulb', b - Ua * .17, .075, 'lamp_warm' if lit else 'lamp_dead', seg=14))
     if lit: lamp(b - Ua * .45, WARM, power, reach)
 
 
@@ -480,7 +482,7 @@ def home():
     for a in (40, 120, 200, 275, 330): cup(t + aim(a, 0) * .46 + Ua * .785)
     prop('teapot', t + [.20, .12, .785], 200); prop('plate', t + [-.20, .20, .785]); heaped(t + [-.20, .20, .795], 'mango', 4, .062)
     note(t + [-.08, -.10, .785], 40, "We drew lots, and you still asked to go. Take the wrench. Once that bolt is out the hatch won't shut again, so we'll be in the inner rooms with the door barred. Get the antenna up. Then tell us what color it really is.", 'All of us')
-    pendant(P3(cx + 2.35, cy + 1.95, 3.9), 1.5, 1.15, 5.5); pendant(P3(cx - 2.9, cy - 1.7, 3.8), 1.3, lit=False)
+    pendant(P3(cx + 2.35, cy + 1.95, 3.9), 1.5, 1.15, 5.5, up=.44); pendant(P3(cx - 2.9, cy - 1.7, 3.8), 1.3, lit=False, up=.42)
     bulbs = [P3(cx, cy, 2.95) + aim(a, 0) * (CR - .25) for a in (292, 337, 22.5, 67.5)]
     for a, b in zip(bulbs, bulbs[1:]):      # a string of bulbs over beds and books
         f = lambda u: a + (b - a) * u - Ua * .45 * 4 * u * (1 - u); [keep(rod('w', f(i / 8), f((i + 1) / 8), .010, 'pupil', seg=5, cap=.2)) for i in range(8)]; [keep(ball('b', f(u) - Ua * .05, .035, 'lamp_warm' if rng.random() < .4 else 'lamp_dead', seg=10)) for u in (.2, .4, .6, .8)]
@@ -557,7 +559,7 @@ def gallery():
     # fallen stones and roots under the break in the vault, out of the walking line
     bx, by = 1.9, GY0 + L * .66
     for dx, dy, s, z in ((1.5, .5, .8, 0), (2.0, -.5, .65, 0), (1.35, 1.3, .5, 0), (1.9, .25, .5, .42)): sz = np.array([s, s * .72, s * .62]); stone(sz, P3(bx + dx, by + dy, z + sz[2] / 2 - .04), 'limestone_plain', rng.uniform(0, 180), rng.normal(0, 6), rng.normal(0, 6), .07); col(sz, P3(bx + dx, by + dy, z + sz[2] / 2))
-    roots(P3(bx + .2, by, GH + 2.3), 2.0, 9, .6, 1.3); [card(f'ivy{j % 2}', P3(bx + rng.normal(0, .6), by + rng.normal(0, .7), GH + 2.3), aim(rng.uniform(0, 180), 0), -Ua, 1.5, rng.uniform(1.4, 2.6)) for j in range(6)]; lamp(P3(bx, by, 5.0), PALE, 3.0, 9, 'shaft')
+    roots(P3(bx + .2, by, GH + 2.3), 2.0, 9, .6, 1.3); [card(f'ivy{j % 2}', P3(bx + rng.normal(0, .6), by + rng.normal(0, .7), GH + 2.95), aim(rng.uniform(0, 180), 0), -Ua, 1.5, rng.uniform(1.4, 2.6)) for j in range(6)]; lamp(P3(bx, by, 5.0), PALE, 3.0, 9, 'shaft')
     for dx, dy in ((1.0, .9), (2.4, 1.1), (.9, -1.0), (2.5, -1.3)): fern_at(P3(bx + dx, by + dy), rng.uniform(.7, 1.1), rng)
     moss_pad(P3(bx + 1.6, by - .9), .6, 6, .45); moss_pad(P3(bx + .9, by + .4), .4, 5, .45)
     for s in (-1, 1):
@@ -620,7 +622,7 @@ def canteen():
         for i in range(4):
             for j in range(3): part((.11, .04, .17), k + [s * .72 + (j - 1) * .15, -.10, 1.12 + i * .25], 'eyewhite' if rng.random() < .8 else 'rag', roll=rng.uniform(-3, 3), bev=0)
     spot('clock', k + [0, -1.15, 0], 0, name='Canteen')
-    pendant(P3(-1.9, -32.1, KH + 1.25), .95, 1.25, 5.5); pendant(P3(1.9, -33.6, KH + 1.25), 1.0, lit=False); pendant(P3(1.9, -30.2, KH + 1.25), 1.0, 1.25, 5.5); note(P3(1.9, -33.72, .785), 0, 'Stair 2 is open again. New steps, swept, all in one night. Whoever did it left no name in the book, and nobody here put in the order.', 'Canteen book')
+    pendant(P3(-1.9, -32.1, KH + 1.25), .95, 1.25, 5.5, up=.12); pendant(P3(1.9, -33.6, KH + 1.25), 1.0, lit=False, up=.12); pendant(P3(1.9, -30.2, KH + 1.25), 1.0, 1.25, 5.5, up=.12); note(P3(1.9, -33.72, .785), 0, 'Stair 2 is open again. New steps, swept, all in one night. Whoever did it left no name in the book, and nobody here put in the order.', 'Canteen book')
     fern_at(P3(KX - .35, -29.0), .6, rng); wall_marks((KX, KY0), (KX, KY1), (-1, 0, 0), Z + .3, Z + 2.5, 7, .45); wall_marks((-KX, KY0), (-KX, KY1), (1, 0, 0), Z + .3, Z + 2.5, 6, .45); wall_marks((-KX, KY0), (-1.3, KY0), (0, 1, 0), Z + .4, Z + 3.0, 3, .4); wall_marks((-KX, KY1), (-1.4, KY1), (0, -1, 0), Z + .4, Z + 3.0, 4, .5)
     patch(-3.3, 3.5, KY0 + .6, KY1 - .6, 12, .45, (.9, 1.8))
     under = []
