@@ -291,7 +291,7 @@ public static class Build
             foreach (var p in data.props) Place(things, p, rooms.First(q => q.name == p.room).root.transform, up); Debug.Log($"PROPS {called} {data.props.Length}");
             foreach (var q in data.spots)
             {
-                var g = new GameObject("Spot " + q.kind); g.transform.SetPositionAndRotation(V3(q.at), Quaternion.Euler(0, q.yaw, 0)); var s = g.AddComponent<Spot>(); s.kind = q.kind; s.title = q.name; s.text = q.text; g.transform.SetParent(lab.transform, true); if (q.kind == "hatch" || q.kind == "bolt" || q.kind == "float") { s.thing = Part(lab, q.name); if (q.kind == "hatch") { s.thing.layer = Solid; s.thing.AddComponent<BoxCollider>(); } } if (q.kind == "note" && !string.IsNullOrEmpty(q.thing)) s.thing = Part(lab, q.thing); if (q.kind == "clock") s.reach = 1.5f; if (q.kind == "note" || q.kind == "radio") s.reach = 1.9f; spots.Add(s);
+                var g = new GameObject("Spot " + q.kind); g.transform.SetPositionAndRotation(V3(q.at), Quaternion.Euler(0, q.yaw, 0)); var s = g.AddComponent<Spot>(); s.kind = q.kind; s.title = q.name; s.text = q.text; g.transform.SetParent(lab.transform, true); if (q.kind == "hatch" || q.kind == "bolt" || q.kind == "float") { s.thing = Part(lab, q.kind == "float" ? q.thing : q.name); if (q.kind == "hatch") { s.thing.layer = Solid; s.thing.AddComponent<BoxCollider>(); } } if (q.kind == "note" && !string.IsNullOrEmpty(q.thing)) s.thing = Part(lab, q.thing); if (q.kind == "clock") s.reach = 1.5f; if (q.kind == "note" || q.kind == "radio") s.reach = 1.9f; spots.Add(s);
             }
             if (up)
             {
