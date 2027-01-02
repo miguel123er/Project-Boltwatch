@@ -54,10 +54,12 @@ def iron_rail(pts, h=1.0, side=None):
     """An iron handrail on posts that follows a stair. Solid."""
     pts = [np.array(p, float) for p in pts]
     for a, b in zip(pts, pts[1:]):
-        d = b - a; l = np.linalg.norm(d); n = max(1, round(l / 1.1)); yaw = math.degrees(math.atan2(d[0], d[1])); pit = math.degrees(math.asin(d[2] / l))
+        d = b - a; l = np.linalg.norm(d); n = max(1, round(l / 1.1)); yaw = math.degrees(math.atan2(d[0], d[1]))
         for z in (h, h * .52): keep(_rod('rail', a + Ua * z, b + Ua * z, .026, 'steel_rust', seg=8, density=32))
         for i in range(n + 1): p = a + d * i / n; keep(_rod('post', p - Ua * .05, p + Ua * (h + .02), .024, 'steel_rust', seg=7, density=32)); keep(ball('knob', p + Ua * (h + .04), .042, 'patina', seg=8))
-        col((.10, l, h + .1), (a + b) / 2 + Ua * (h + .1) / 2, yaw, pit, name='COL_metal')
+        # upright at both ends and as steep as the stair: a turned box leaned the wrong way and left both ends open
+        run = math.hypot(d[0], d[1]); o = col((.10, run + .06, h + .1), (a + b) / 2 + Ua * (h + .1) / 2, yaw, name='COL_metal'); flat = np.array([d[0], d[1], 0]) / run; mid = (a + b) / 2
+        for v in o.data.vertices: v.co.z += float((ROT.T @ np.array(v.co) - mid) @ flat) * d[2] / run
 
 
 def washing(a, b, n=4):
@@ -163,7 +165,7 @@ def lane():
     front((-9, 96), (-4, 96), S + 3, 2, c, 'plaster_sand', 2.5, h0=3.7, h=3.1, doors=(1,), bites=((1.0, .9, 1.9),)); front((-14.6, 96), (-9, 96), S + 4.0, 2, c, 'plaster_rose', 2.8, h0=4.0, h=2.6, bites=((3.9, 1.3, 1.9),)); front((-20, 96), (-14.6, 96), S + LH, 2, c, 'plaster_sea', 2.7, shop=(0,), h0=3.7, h=2.8, bites=((2.2, 1.5, 2.1),)); stone((5.7, .5, 1.3), (-11.8, 95.90, S + 3.45), 'limestone_wall', bev=.03, cut=3); col((5.7, .5, 1.3), (-11.8, 95.90, S + 3.45)); sheet((-4, 96), (-4, 97.6), S + 2.9, S + 9.8, (10, 97, 9), 'plaster_sand')
     front((-20, 87), (-20, 96), S + LH, 2, (-25, 92), 'plaster_sea', 3.0, h0=3.7, h=2.8, doors=(2,), bites=((4.4, 1.8, 2.0),)); roof(-20, -12.4, 87, 95.8, 11.2, 2.4, 8); roof(-12.4, -4.1, 87, 95.8, 9.9, 2.6, 9, .30)
     # two flying arches between the hill and the houses keep both standing
-    for x, z in ((-6.1, 3), (-16.6, LH)):
+    for x, z in ((-6.1, 3), (-14.72, LH)):      # the second one stands between two houses, clear of the ringers' door
         rib_arch(X3(x, 96.25, z + 3.7), X3(x, 99.75, z + 3.7), 1.15, .46); stone((.50, 3.7, .24), X3(x, 98, z + 5.15), 'limestone_trim', bev=.05, cut=2); [stone((.56, .36, 3.8), X3(x, y, z + 1.85), 'limestone_plain', bev=.05, cut=2) for y in (96.2, 99.8)]; [stone((.72, .50, .26), X3(x, y, z + 3.62), 'limestone_trim', bev=.05) for y in (96.24, 99.76)]; [col((.56, .36, 3.8), X3(x, y, z + 1.9)) for y in (96.2, 99.8)]; [card(f'ivy{own.integers(2)}', X3(x + .1 * k, 97.0 + .8 * k, z + 5.0), Fa, -Ua, 1.3, own.uniform(.9, 1.7)) for k in range(3)]
     washing(X3(-11.4, 96.0, 8.2), X3(-11.0, 100.0, 8.7)); washing(X3(-13.6, 96.0, 8.6), X3(-13.9, 100.0, 8.9), 3)
     # the ledge: a stone railing over the drop, broken at its southern end and closed there with iron
@@ -174,7 +176,7 @@ def lane():
     for y, k in ((96.2, 'pot'), (101.4, 'pot')): prop(k, X3(-26.3, y, LH))
     bench(X3(-26.15, 98.8, LH), 270); prop('bottle', X3(-26.2, 99.2, LH + .49)); filled(X3(-19.2 + .1, 96.75, LH), 4, 'orange', 11); prop('keg', X3(-18.2, 96.75, LH)); prop('vase', X3(-8.5, 99.5, 3)) ; prop('pot', X3(-4.5, 96.6, 3)); filled(X3(-20.6, 94.6, LH), 86, 'bottle', 12); prop('box', X3(-20.6, 95.5, LH), 80)
     L.note(X3(-26.05, 98.35, LH + .497), 90, 'You can see the whole harbor from this bench. On windy nights the big bell moves by itself. The ringers say it only does that when it has been left alone too long.', 'On the bench over the harbor', 0)
-    lantern(X3(-9.0, 99.97, 6.1), 180, False); lantern(X3(-14.4, 96.03, 8.0), 0, True, 2.2, 9); lantern(X3(-20.03, 94.6, 8.3), 270, True, 2.2, 10); cable(X3(-10.3, 100.0, 8.6), X3(-9.6, 98.9, 5.6), .25, 8); sparks(X3(-9.6, 98.9, 5.6)); cable(X3(-20.01, 97.3, 8.9), X3(-20.01, 108, 8.6), .7, 9, .016)
+    lantern(X3(-9.0, 99.97, 6.1), 180, False); lantern(X3(-13.95, 96.03, 8.0), 0, True, 2.2, 9); lantern(X3(-20.03, 94.6, 8.3), 270, True, 2.2, 10); cable(X3(-10.3, 100.0, 8.6), X3(-9.6, 98.9, 5.6), .25, 8); sparks(X3(-9.6, 98.9, 5.6)); cable(X3(-20.01, 97.3, 8.9), X3(-20.01, 108, 8.6), .7, 9, .016)
     palm(X3(-25.8, 104.2, LH), 5.0, (-1.3, .5)); worn(-26.3, -20.5, 93.2, 108, S + LH, 22, .5); worn(-19.4, -15, 96.5, 99.4, S + LH, 5, .5, (1.0, 1.8)); heave(-26, -21, 93.6, 106, S + LH, 14); weeds(-26.5, -26.2, 93.4, 108, S + LH, 9, (.4, .9)); weeds(-20.5, -20.25, 97, 108, S + LH, 6, (.4, .9)); weeds(-12, -4.5, 99.4, 99.7, S + 3.0, 2, (.4, .7)); heap((-21.0, 103.9), .9, 7, S + LH, against=((90, 1.1),))
     finish('Lane', (-28, 91, 2), (-7, 99.9, 30))
 
