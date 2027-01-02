@@ -2,11 +2,12 @@
 
 ## Boltwatch 0.12, not out yet
 
-**The first boss weapon**
+**Boss weapons**
 - The Mason leaves its rammer behind: a block of city limestone on a broken shaft. A tap takes it along, holding the button takes it in hand. In an older game it lies where the Mason fell.
 - X, or right on the D-pad, changes the weapon. Its name stands under the tonics once there are two.
 - One blow does 1.6 times what the wrench does and brings a robot 1.8 times closer to buckling. It is slower and takes 1.45 times the stamina. With less than Strength 2 it is slower still.
 - A heavy swing ends in the ground and shakes everyone close by.
+- The Grand Marshal leaves its mace: longer than the wrench and as quick, at full speed from Dexterity 2. Right when a swing ends there is a tap and a glint. One press then, and the next swing is in time: up to three in a row, each 20% stronger, and the Marshal's march plays along. Pressing over and over is never in time.
 - Bolts are still pulled with the wrench.
 
 **The Grand Marshal**

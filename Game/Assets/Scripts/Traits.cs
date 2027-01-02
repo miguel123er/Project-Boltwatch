@@ -34,7 +34,7 @@ public static class Traits
         {
             case 0: return $"Your swings hit {8 * n}% harder and buckle robots {6 * n}% sooner. Heavy weapons need it to swing at full speed.";
             case 1: return $"{10 * n} more stamina, and a blocked hit costs {7 * n}% less of it.";
-            case 2: return $"Sprint {3.5f * n:0.#}% faster, roll for {1.6f * n:0.#} less stamina, and {15 * n}% more time to counter.";
+            case 2: return $"Sprint {3.5f * n:0.#}% faster, roll for {1.6f * n:0.#} less stamina, and {15 * n}% more time to counter. Long weapons need it to swing at full speed.";
             default: return $"The jolt: hits charge the coil on your wrench, and it fills slowly by itself. A full one shocks everything within {3.1f + .25f * n:0.0} m.";
         }
     }
