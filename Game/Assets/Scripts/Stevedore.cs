@@ -166,7 +166,7 @@ public class Stevedore : Small
     string Pick(float dist)
     {
         string a;
-        if (hugT > 1 && dist < 3.6f) { hugT = 0; a = "slam"; }
+        if (hugT > 1 && dist < 3.6f && (before != "slam" || Roll() < .3f)) { hugT = 0; a = "slam"; }
         else if (rope == Rope.Gone) a = "slam";
         else if (stage == 3 && dist < 7 && before != "carousel" && Roll() < .34f) a = "carousel";
         else if (dist > 6.5f) a = stage >= 2 && Roll() < .5f ? "haul" : "drop";
