@@ -6,7 +6,7 @@ using UnityEngine;
 [DefaultExecutionOrder(100)]
 public class Outfit : MonoBehaviour
 {
-    [Serializable] public class Part { public string name; public bool woman; public int set = -1, place; public SkinnedMeshRenderer skin; [NonSerialized] public Renderer behind; }
+    [Serializable] public class Part { public string name; public bool woman; public int set = -1, place; public SkinnedMeshRenderer skin; [NonSerialized] public SkinnedMeshRenderer behind; [NonSerialized] public Mesh full, bare; }
     public Part[] parts; public Transform chest, pelvis; public Transform[] arms, thighs, caps, fronts, backs;      // left, right
     /// How each of them stands when the hero stands as modelled: chest, pelvis, then the pairs in the order above.
     public Quaternion[] rest;
@@ -24,15 +24,22 @@ public class Outfit : MonoBehaviour
         var mine = new Dictionary<Material, Material>();
         foreach (var p in parts)
         {
-            var r = p.skin; var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) { if (ms[i].name.StartsWith("armour_pane")) continue; if (!mine.TryGetValue(ms[i], out var m)) { m = new Material(ms[i]) { renderQueue = 2460 }; m.SetFloat("_Mark", 7); mine[ms[i]] = m; } ms[i] = m; } r.sharedMaterials = ms;
+            var r = p.skin; var ms = r.sharedMaterials; Bare(p, ms); for (int i = 0; i < ms.Length; i++) { if (ms[i].name.StartsWith("armour_pane")) continue; if (!mine.TryGetValue(ms[i], out var m)) { m = new Material(ms[i]) { renderQueue = 2460 }; m.SetFloat("_Mark", 7); mine[ms[i]] = m; } ms[i] = m; } r.sharedMaterials = ms;
             var c = new GameObject("behind").AddComponent<SkinnedMeshRenderer>(); c.transform.SetParent(r.transform, false); c.sharedMesh = r.sharedMesh; c.bones = r.bones; c.rootBone = r.rootBone; c.updateWhenOffscreen = true; c.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; var all = new Material[ms.Length]; for (int i = 0; i < all.Length; i++) all[i] = FX.Behind; c.sharedMaterials = all; c.enabled = false; p.behind = c;
         }
     }
 
+    /// The scarf around the neck is part of the plain body. A copy of the body without it is shown as soon as any armor is on.
+    static void Bare(Part p, Material[] ms)
+    {
+        p.full = p.skin.sharedMesh; if (p.set >= 0 || p.name != "body") return;
+        for (int i = 0; i < ms.Length && i < p.full.subMeshCount; i++) if (ms[i].name.StartsWith("hero_scarf")) { if (!p.bare) { p.bare = Instantiate(p.full); p.bare.name = p.full.name + " without scarf"; } p.bare.SetTriangles(new int[0], i, false); }
+    }
+
     public void Show(bool woman, int[] worn)
     {
-        var off = new HashSet<string>(); var on = new HashSet<string>(); for (int i = 0; i < Gear.Places; i++) if (worn[i] >= 0) { var s = Swap(worn[i], i); foreach (var x in s.off.Split(' ')) off.Add(x); foreach (var x in s.on.Split(' ')) on.Add(x); }
-        foreach (var p in parts) { bool v = p.woman == woman && (p.set >= 0 ? worn[p.place] == p.set : !off.Contains(p.name) && (!Other(p.name) || on.Contains(p.name))); p.skin.enabled = v; if (p.behind) p.behind.enabled = v; }
+        bool armored = Array.Exists(worn, w => w >= 0); var off = new HashSet<string>(); var on = new HashSet<string>(); for (int i = 0; i < Gear.Places; i++) if (worn[i] >= 0) { var s = Swap(worn[i], i); foreach (var x in s.off.Split(' ')) off.Add(x); foreach (var x in s.on.Split(' ')) on.Add(x); }
+        foreach (var p in parts) { bool v = !(armored && p.name.StartsWith("tails")) && p.woman == woman && (p.set >= 0 ? worn[p.place] == p.set : !off.Contains(p.name) && (!Other(p.name) || on.Contains(p.name))); p.skin.enabled = v; if (p.bare) p.skin.sharedMesh = armored ? p.bare : p.full; if (p.behind) { p.behind.enabled = v; p.behind.sharedMesh = p.skin.sharedMesh; } }
     }
 
     void LateUpdate()
