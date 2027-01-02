@@ -5,7 +5,7 @@ using UnityEngine;
 public class Sound : MonoBehaviour
 {
     static Sound me; readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>(); AudioSource[] pool; int next;
-    AudioSource air, hum, dread, first, second; float dreadTo, firstTo, secondTo, fade = .5f, duck = 1, duckTo = 1;
+    AudioSource hum, dread, first, second; float dreadTo, firstTo, secondTo, fade = .5f, duck = 1, duckTo = 1;
     AudioSource ui, theme; float themeTo; static readonly List<AudioSource> radios = new List<AudioSource>();
     public static bool Mute;
 
@@ -13,7 +13,7 @@ public class Sound : MonoBehaviour
     {
         me = this; foreach (var c in Resources.LoadAll<AudioClip>("Audio")) clips[c.name] = c; AudioListener.volume = Mute ? 0 : Options.Master;
         pool = new AudioSource[28]; for (int i = 0; i < pool.Length; i++) { pool[i] = Source("voice", 1); pool[i].minDistance = 3; pool[i].maxDistance = 40; pool[i].dopplerLevel = 0; }
-        air = Loop("air", 0, .35f); hum = Loop("static", 1, .30f); hum.transform.position = speaker; hum.minDistance = 2; hum.maxDistance = 22; dread = Loop("dread", 0, 0); gale = Loop("wind", 0, 0); far = Source("far", 0);
+        gameObject.AddComponent<Ambience>(); hum = Loop("static", 1, .30f); hum.transform.position = speaker; hum.minDistance = 2; hum.maxDistance = 22; dread = Loop("dread", 0, 0); gale = Loop("wind", 0, 0); far = Source("far", 0);
         ui = Source("menu", 0); ui.ignoreListenerPause = true; theme = Loop("jazz", 0, 0); radios.Clear(); if (theme.clip) { var old = theme.gameObject.AddComponent<AudioLowPassFilter>(); old.cutoffFrequency = 1900; }      // an old speaker somewhere in the city
         first = Loop("fight_a", 0, 0, false); second = Loop("fight_b", 0, 0, false); Mood("dread");
     }
@@ -31,10 +31,11 @@ public class Sound : MonoBehaviour
         if (!me || !me.clips.TryGetValue(n, out var c)) { if (me) Debug.LogWarning("Missing sound " + n); return; }
         var s = me.pool[me.next = (me.next + 1) % me.pool.Length]; s.transform.position = p; s.clip = c; s.volume = vol * Options.Effects; s.pitch = pitch; if (delay > 0) s.PlayDelayed(delay); else s.Play();
     }
-    /// dread: before the fight. fight: first stage. fury: second stage, on top of the first. quiet: nothing but the room.
+    public static AudioClip Clip(string n) { if (me && me.clips.TryGetValue(n, out var c)) return c; Debug.LogWarning("Missing sound " + n); return null; }
+    /// dread: before the fight. fight: first stage. fury: second stage, on top of the first. quiet and lab: no music, only the area itself (see Ambience).
     public static void Mood(string m)
     {
-        if (!me) return; bool fight = m == "fight" || m == "fury"; me.themeTo = m == "title" ? .42f : 0; me.dreadTo = m == "dread" ? .55f : m == "lab" ? .30f : 0; me.firstTo = fight ? .60f : 0; me.secondTo = m == "fury" ? .68f : 0; me.fade = m == "quiet" ? .45f : fight ? .9f : .18f; if (fight) me.duckTo = 1;
+        if (!me) return; bool fight = m == "fight" || m == "fury"; me.themeTo = m == "title" ? .42f : 0; me.dreadTo = m == "dread" ? .55f : 0; me.firstTo = fight ? .60f : 0; me.secondTo = m == "fury" ? .68f : 0; me.fade = m == "quiet" ? .45f : fight ? .9f : .18f; if (fight) me.duckTo = 1;
         if (fight && !me.first.isPlaying) { double at = AudioSettings.dspTime + .08; me.first.PlayScheduled(at); me.second.PlayScheduled(at); }     // the two layers start on the same sample and stay together
     }
     AudioSource gale; float galeTo, galeNow; public static void Wind(float v) { if (me) me.galeTo = v; }
@@ -45,7 +46,7 @@ public class Sound : MonoBehaviour
     void Update()
     {
         if (!dread || AudioListener.pause) return; float d = Mathf.Min(Time.unscaledDeltaTime, .05f); duck = Mathf.MoveTowards(duck, duckTo, d * 1.6f); a = Mathf.MoveTowards(a, firstTo, d * fade); b = Mathf.MoveTowards(b, secondTo, d * fade);
-        float mu = Options.Music, fx = Options.Effects; first.volume = a * duck * mu; second.volume = b * duck * mu; dreadNow = Mathf.MoveTowards(dreadNow, dreadTo, d * .3f); dread.volume = dreadNow * mu; themeNow = Mathf.MoveTowards(themeNow, themeTo, d * .25f); theme.volume = themeNow * mu; air.volume = .35f * fx; galeNow = Mathf.MoveTowards(galeNow, galeTo, d * .25f); gale.volume = galeNow * fx; hum.volume = .30f * fx; foreach (var r in radios) if (r) r.volume = .55f * mu; if (firstTo == 0 && a == 0 && b == 0 && first.isPlaying) { first.Stop(); second.Stop(); }
+        float mu = Options.Music, fx = Options.Effects; first.volume = a * duck * mu; second.volume = b * duck * mu; dreadNow = Mathf.MoveTowards(dreadNow, dreadTo, d * .3f); dread.volume = dreadNow * mu; themeNow = Mathf.MoveTowards(themeNow, themeTo, d * .25f); theme.volume = themeNow * mu; galeNow = Mathf.MoveTowards(galeNow, galeTo, d * .25f); gale.volume = galeNow * fx; hum.volume = .30f * fx; foreach (var r in radios) if (r) r.volume = .55f * mu; if (firstTo == 0 && a == 0 && b == 0 && first.isPlaying) { first.Stop(); second.Stop(); }
     }
     float a, b, dreadNow, themeNow;
 }
