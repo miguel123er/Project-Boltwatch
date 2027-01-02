@@ -90,6 +90,12 @@ public static class Build
         return c;
     }
 
+    /// The Stevedore, boss of Harbor Works: stands in the middle of its quay, facing the mole the hero comes over. half is half the quay's size, east-west and north-south.
+    static Small Stevedore(Vector3 at, float yaw, Vector2 half)
+    {
+        var p = Spawn<Stevedore>("Stevedore", at + Vector3.up * .03f, yaw, .9f, 2.8f, Controller("Stevedore"), 1100); p.half = half; foreach (var n in new[] { "Guard", "Visor", "Hook" }) if (!p.GetComponentsInChildren<Renderer>().Any(r => r.name == n)) throw new Exception("The Stevedore's " + n + " is missing"); return p;
+    }
+
     static T Spawn<T>(string who, Vector3 at, float yaw, float radius, float height, RuntimeAnimatorController rc, float health) where T : Actor
     {
         var g = new GameObject(who); g.SetActive(false); g.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); var cc = g.AddComponent<CharacterController>(); cc.radius = radius; cc.height = height; cc.center = Vector3.up * (height / 2 + .02f); cc.stepOffset = .45f; cc.slopeLimit = 60; cc.skinWidth = .03f; cc.minMoveDistance = 0;

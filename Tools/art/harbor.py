@@ -367,7 +367,7 @@ def yard():
     for y in (45.6, 54.4): rails((x0 + 1, y), (x1 - 1, y))
     worn(x0 + 1, x1 - 1, y0 + 1, y1 - 1, QUAY, 60, .5, (1.5, 3.2)); weeds(x0 + .5, x1 - .5, y0 + .5, y0 + .9, QUAY, 14, (.3, .8)); weeds(x0 + .5, x1 - .5, y1 - .9, y1 - .5, QUAY, 14, (.3, .8)); heave(x0 + 3, x1 - 3, y0 + 3, y1 - 3, QUAY, 16)
     finish('Yard', (x0 - .6, y0 - .5, -2), (x1 - .05, y1 + .5, 30))
-    n0 = len(H.parts); portal_base((-97, 50, QUAY), 4.4, 4.4, 8.5, .42, False); L.loose('CraneBase', n0); n0 = len(H.parts); tip = crane_top((-97, 50, QUAY), 60, 8.5, 17, 11, True, 9.0); L.loose('CraneTop', n0)
+
 
 
 # ------------------------------------------------------------------ the far side of the water
@@ -378,6 +378,8 @@ def far():
     for x, y, yaw, l in ((-132, 92, 62, 30), (-128, 22, 110, 26)): G = turn((x, y, 0), yaw); stone((l, 6, 6.0), G(0, 0, .8), 'rust', yaw, 0, 7, .5, taper=.8, cut=2); part((6, 4.4, 5), G(-l * .28, 0, 5.4), 'plaster_sand', yaw, 0, 7, bev=.2, density=32); keep(rrod('m', G(l * .2, 0, 3), G(l * .2 + 1.6, 0, 15), .18, 'leather', seg=6, density=32)); keep(rlathe('f', [(1.0, 0), (.9, 5)], G(-l * .2, 0, 6), unit(np.array([.1, .05, 1])), 'rust', 12, 32))
     for x, y, yaw in ((-90, 128, 200), (-112, 126, 160)): stone((26, 8, 3.2), (x, y + 2, .0), 'wall_core', bev=.3, cut=2); portal_base((x, y, 1.6), 3.6, 3.0, 8, .4, False); crane_top((x, y, 1.6), yaw, 8, 15, 10, hook=7)
     for x, y, w, d, h, m in ((-58, 101, 13, 12, 16, 'plaster_sand'), (-72, 112, 12, 14, 12, 'plaster_sea'), (-52, 27, 20, 14, 15, 'limestone_wall'), (-70, 22, 13, 12, 11, 'plaster_sand'), (-80, 10, 16, 12, 18, 'plaster_sea')): stone((w, d, h + 3), (x, y, QUAY + h / 2 - 1.5), m, bev=.25, cut=2); stone((w + .6, d + .6, .6), (x, y, QUAY + h), bev=.15); [part((1.0, .2, 1.5), (x - w / 2 + 1.6 + i * 2.5, y + (d / 2 if y < 50 else -d / 2), QUAY + 5 + j * 3.2), 'pupil', bev=.02, density=32) for i in range(int((w - 1) / 2.5)) for j in range(int((h - 6) / 3.2)) if dock.random() < .85]; stone((w + 2, d + 2, 2.4), (x, y, QUAY - 1.25), 'limestone_wall', bev=.1)
+    # the big crane everybody sees from the street: on a pier head of its own behind the yard, out of the boss's way
+    c = (-124, 50, QUAY); stone((14, 15, 4.6), (-124, 50, QUAY - 2.3), 'wall_core', bev=.25, cut=3); n0 = len(H.parts); portal_base(c, 5.0, 5.0, 10, .46, False); L.loose('CraneBase', n0); n0 = len(H.parts); crane_top(c, 118, 10, 18, 13, True, 9.0); L.loose('CraneTop', n0)
     finish('Sea', (-175, 100, -3), (-120, 130, 60))
 
 
@@ -402,7 +404,9 @@ def build():
         # aboard: one at work aft, a marksman on the forward deck
         F('Polisher', BX + 1.0, 78.4, 10, 'Ship', DECK_), F('Courier', BX - 1.9, 54.6, 0, 'Ship', DECK_, 1.5),
         # the south wharf: the last group before the clock
-        F('Drummer', -54.2, 47.4, -60, 'Wharf'), F('Polisher', -56.4, 49.0, -80, 'Wharf'), F('Polisher', -52.6, 41.0, 20, 'Wharf')]
+        F('Drummer', -54.2, 47.4, -60, 'Wharf'), F('Polisher', -56.4, 49.0, -80, 'Wharf'), F('Polisher', -52.6, 41.0, 20, 'Wharf'),
+        # the boss in the middle of its quay (Stevedore.cs), facing the mole
+        F('Stevedore', -97, 50, 90, 'Yard')]
     info['route'] = [[-30, 58.5, STREET], [-45, 58.6, STREET], [-51, 58.6, Z_], [-52, 65.5, Z_], [-52, 70, Z_], [-52.6, 77, Z_], [-54.6, 83, Z_], [-55, 90.3, Z_], [-64, 88.8, Z_], [-66.6, 87.6, Z_], [-66.6, 81, DECK_], [-69.5, 72, DECK_], [-69.5, 62, DECK_], [-68.9, 59.4, DECK_], [-65.2, 53.6, DECK_], [-64.5, 50.4, DECK_], [-57.5, 50.4, Z_], [-51, 42, Z_], [-46, 41, Z_], [-49.0, 41, Z_], [-48.4, 46.2, Z_], [-44.6, 48, Z_], [-44.6, 51.4, STREET - .2]]
     return L.rooms + H.pieces, None
 
