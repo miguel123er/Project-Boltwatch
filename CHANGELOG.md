@@ -10,6 +10,13 @@
 - The Grand Marshal leaves its mace: longer than the wrench and as quick, at full speed from Dexterity 2. Right when a swing ends there is a tap and a glint. One press then, and the next swing is in time: up to three in a row, each 20% stronger, and the Marshal's march plays along. Pressing over and over is never in time.
 - Bolts are still pulled with the wrench.
 
+**Two sticks, a shield and a rivet gun**
+- The Drummer's sticks, one in each hand: every swing hits twice, and a charged heavy swing is a drum roll of six blows. Each blow is lighter than the wrench's. At full speed from Dexterity 2. The first Drummer whose bolt is pulled after the Mason has fallen leaves them.
+- The Mason's trowel, a shield for the left hand: a blocked hit costs half the stamina and no health, and it covers more of the front. A perfect block has to be timed more closely than without it. It can also shove a robot off balance. It lies near the Mason's rammer.
+- The Courier's riveter, a gun for the left hand: four rivets, one more for every two points of Intellect. A hit spoils a Courier's aim, and rivets are weaker beyond ten metres. Hits with the weapon load it again, and so does the punch clock. The first Courier whose bolt is pulled after the Mason has fallen leaves it.
+- G, or left on the D-pad, changes what the left hand holds. V, or pressing the left stick, uses it. The rammer and the sticks need both hands.
+- With something in the left hand, swings are 10% weaker.
+
 **The Grand Marshal**
 - The four lights that count the Grand Marshal's beat are larger and stay lit for the first third of each beat.
 

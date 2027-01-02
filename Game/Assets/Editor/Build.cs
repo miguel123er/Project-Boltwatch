@@ -15,7 +15,7 @@ using UnityEngine.Rendering.Universal;
 /// 1) Unity -batchmode -quit -executeMethod Build.Setup    2) Unity -batchmode -quit -executeMethod Build.All -buildOut folder
 public static class Build
 {
-    const string Gen = "Assets/Generated/", World = "Assets/Art/World/Hall.fbx", Below = "Assets/Art/World/Lab.fbx", Above = "Assets/Art/World/Square.fbx", Who = "Assets/Art/Characters/", Can = "Assets/Art/World/Canister.fbx", Bits = "Assets/Art/World/Props.fbx", Armour = "Assets/Art/Armour/Armour.fbx", Icons = "Assets/Art/Armour/Icons/", Weapons = "Assets/Art/Armour/Arms.fbx";
+    const string Gen = "Assets/Generated/", World = "Assets/Art/World/Hall.fbx", Below = "Assets/Art/World/Lab.fbx", Above = "Assets/Art/World/Square.fbx", Who = "Assets/Art/Characters/", Can = "Assets/Art/World/Canister.fbx", Bits = "Assets/Art/World/Props.fbx", Armour = "Assets/Art/Armour/Armour.fbx", Icons = "Assets/Art/Armour/Icons/", Weapons = "Assets/Art/Armour/Arms.fbx", Kit = "Assets/Art/Characters/Kit.fbx";
     const int Solid = 6;
 
     public static void Setup()
@@ -67,15 +67,15 @@ public static class Build
     const string Fitted = "Assets/Packs/";
     static TextAsset Timing(string who)
     {
-        var ours = AssetDatabase.LoadAssetAtPath<TextAsset>(Who + who + "Clips.json"); var theirs = AssetDatabase.LoadAssetAtPath<TextAsset>(Fitted + who + "/clips.json"); if (!theirs) return ours;
-        var all = ClipSet.Load(ours).clips.ToDictionary(k => k.name); foreach (var k in ClipSet.Load(theirs).clips) all[k.name] = k;
+        var ours = AssetDatabase.LoadAssetAtPath<TextAsset>(Who + who + "Clips.json"); var theirs = AssetDatabase.LoadAssetAtPath<TextAsset>(Fitted + who + "/clips.json"); var more = who == "Hero" ? AssetDatabase.LoadAssetAtPath<TextAsset>(Who + "KitClips.json") : null; if (who == "Hero" && !more) throw new Exception("No timing for sticks, trowel and riveter"); if (!theirs && !more) return ours;
+        var all = ClipSet.Load(ours).clips.ToDictionary(k => k.name); if (more) foreach (var k in ClipSet.Load(more).clips) all[k.name] = k; if (theirs) foreach (var k in ClipSet.Load(theirs).clips) all[k.name] = k;
         var path = Gen + who + "Timing.json"; System.IO.File.WriteAllText(path, JsonUtility.ToJson(new ClipSet { clips = all.Values.ToArray() }, true)); AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport); return AssetDatabase.LoadAssetAtPath<TextAsset>(path);
     }
 
     static RuntimeAnimatorController Controller(string who)
     {
         var path = Gen + who + ".controller"; AssetDatabase.DeleteAsset(path); var c = AnimatorController.CreateAnimatorControllerAtPath(path); foreach (var n in new[] { "X", "Z", "Speed", "Pace" }) c.AddParameter(new AnimatorControllerParameter { name = n, type = AnimatorControllerParameterType.Float, defaultFloat = n == "Pace" ? 1 : 0 });
-        var clips = AssetDatabase.LoadAllAssetsAtPath(Who + who + ".fbx").OfType<AnimationClip>().Where(a => !a.name.StartsWith("__")).ToDictionary(a => a.name); var data = ClipSet.Load(Timing(who)); int fitted = 0;
+        var clips = AssetDatabase.LoadAllAssetsAtPath(Who + who + ".fbx").Concat(who == "Hero" ? AssetDatabase.LoadAllAssetsAtPath(Kit) : new UnityEngine.Object[0]).OfType<AnimationClip>().Where(a => !a.name.StartsWith("__")).ToDictionary(a => a.name); var data = ClipSet.Load(Timing(who)); int fitted = 0;
         foreach (var k in data.clips) { var a = AssetDatabase.LoadAssetAtPath<AnimationClip>(Fitted + who + "/" + k.name + ".anim"); if (a) { clips[k.name] = a; fitted++; } } Debug.Log($"FITTED {who} {fitted} of {data.clips.Length} movements from the pack"); var sm = c.layers[0].stateMachine;
         foreach (var k in data.clips) { if (!clips.TryGetValue(k.name, out var a)) throw new Exception(who + " has no animation " + k.name); if (Mathf.Abs(a.length - k.length) > .04f) Debug.LogWarning($"CLIP LENGTH {who} {k.name}: animation {a.length:0.000}, timing {k.length:0.000}"); var s = sm.AddState(k.name); s.motion = a; s.writeDefaultValues = true; }
         float V(string n) => data[n].speed;
@@ -85,9 +85,19 @@ public static class Build
             var m = Tree("Move", BlendTreeType.Simple1D); m.blendParameter = "Speed"; m.AddChild(clips["idle"], 0); m.AddChild(clips["walk"], V("walk")); m.AddChild(clips["run"], V("run")); m.AddChild(clips["sprint"], V("sprint"));
             var f = Tree("Strafe", BlendTreeType.FreeformCartesian2D); f.blendParameter = "X"; f.blendParameterY = "Z"; f.AddChild(clips["idle"], Vector2.zero);
             foreach (var g in new[] { "walk", "jog" }) { f.AddChild(clips[g], new Vector2(0, V(g))); f.AddChild(clips[g + "_back"], new Vector2(0, -V(g + "_back"))); f.AddChild(clips[g + "_left"], new Vector2(-V(g + "_left"), 0)); f.AddChild(clips[g + "_right"], new Vector2(V(g + "_right"), 0)); foreach (var (d, x, z) in new[] { ("_fl", -1, 1), ("_fr", 1, 1), ("_bl", -1, -1), ("_br", 1, -1) }) if (clips.ContainsKey(g + d)) f.AddChild(clips[g + d], new Vector2(x, z) * (.7071f * V(g + d))); } sm.defaultState = sm.states.First(s => s.state.name == "Move").state;
+            LeftArm(c, path, clips);
         }
         else { var f = Tree("Walk", BlendTreeType.FreeformCartesian2D); f.blendParameter = "X"; f.blendParameterY = "Z"; f.AddChild(clips["idle"], Vector2.zero); f.AddChild(clips["walk"], new Vector2(0, V("walk"))); f.AddChild(clips["walk_back"], new Vector2(0, -V("walk_back"))); f.AddChild(clips["walk_left"], new Vector2(-V("walk_left"), 0)); f.AddChild(clips["walk_right"], new Vector2(V("walk_right"), 0)); sm.defaultState = sm.states.First(s => s.state.name == "work").state; }
         return c;
+    }
+
+    /// A second layer that moves nothing but the left arm, and what it holds, over whatever the rest of the body is doing. Hero.cs turns it up and down.
+    static void LeftArm(AnimatorController c, string path, Dictionary<string, AnimationClip> clips)
+    {
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>(Kit).transform; var all = model.GetComponentsInChildren<Transform>(true); var mask = new AvatarMask { name = "Left arm", transformCount = all.Length }; int on = 0;
+        for (int i = 0; i < all.Length; i++) { bool arm = false; for (var t = all[i]; t; t = t.parent) if (t.name == "clavicle.L") arm = true; mask.SetTransformPath(i, AnimationUtility.CalculateTransformPath(all[i], model)); mask.SetTransformActive(i, arm); if (arm) on++; } if (on != 5) throw new Exception("The left arm has " + on + " bones instead of 5");
+        var sm = new AnimatorStateMachine { name = "Left arm", hideFlags = HideFlags.HideInHierarchy }; AssetDatabase.AddObjectToAsset(mask, path); AssetDatabase.AddObjectToAsset(sm, path); foreach (var n in new[] { "duo_rest", "tro_rest", "riv_rest" }) { var s = sm.AddState(n); s.motion = clips[n]; s.writeDefaultValues = true; } sm.defaultState = sm.states[0].state;
+        c.AddLayer(new AnimatorControllerLayer { name = "Left arm", stateMachine = sm, avatarMask = mask, blendingMode = AnimatorLayerBlendingMode.Override, defaultWeight = 0 });
     }
 
     static T Spawn<T>(string who, Vector3 at, float yaw, float radius, float height, RuntimeAnimatorController rc, float health) where T : Actor
@@ -133,19 +143,32 @@ public static class Build
     /// The weapons bosses leave go into the same hand as the wrench, and each gets a copy that lies on the ground.
     static void Hang(Hero hero)
     {
-        var view = hero.anim.gameObject; var src = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Weapons)); src.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); var shop = UnityEngine.Object.FindFirstObjectByType<Wardrobe>(); shop.arms = new Wardrobe.Bit[Arms.All.Length]; for (int i = 0; i < shop.arms.Length; i++) shop.arms[i] = new Wardrobe.Bit();
+        var view = hero.anim.gameObject; var shop = UnityEngine.Object.FindFirstObjectByType<Wardrobe>(); Wardrobe.Bit[] Empty(int n) { var l = new Wardrobe.Bit[n]; for (int i = 0; i < n; i++) l[i] = new Wardrobe.Bit(); return l; } shop.arms = Empty(Arms.All.Length); shop.offs = Empty(Offs.All.Length);
         var bones = new Dictionary<string, Transform>(); foreach (var t in view.GetComponentsInChildren<Transform>(true)) bones[t.name] = t;
-        foreach (var s in src.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        foreach (var file in new[] { Weapons, Kit })
         {
-            int n = Array.FindIndex(Arms.All, a => a.key == s.name); if (n < 1) throw new Exception("No weapon called " + s.name); var g = new GameObject(s.name); g.transform.SetParent(view.transform, false); var r = g.AddComponent<SkinnedMeshRenderer>(); r.sharedMesh = s.sharedMesh; r.bones = s.bones.Select(b => bones[b.name]).ToArray(); r.rootBone = bones["weapon"]; r.updateWhenOffscreen = true; r.quality = SkinQuality.Bone4;
-            r.sharedMaterials = s.sharedMaterials.Select(m => { if (!m) throw new Exception("No paint on " + s.name); return Skin.Contains(m.name) ? AssetDatabase.LoadAssetAtPath<Material>(Gen + m.name + "_worn.mat") : m; }).ToArray();
-            // Lying down: its length along the floor, leaning so that head and butt both touch it
-            int w = Array.FindIndex(s.bones, b => b.name == "weapon"); var x = s.transform.localToWorldMatrix; var bone = x * s.sharedMesh.bindposes[w].inverse; Vector3 o = bone.GetColumn(3); var back = Quaternion.Inverse(Quaternion.LookRotation(bone.GetColumn(2), bone.GetColumn(1))); var lie = Quaternion.Euler(90, 0, 0) * back;
-            var v = s.sharedMesh.vertices.Select(q => lie * (x.MultiplyPoint3x4(q) - o)).ToArray(); float far = v.Max(q => q.z), near = v.Min(q => q.z); Vector3 head = v.Where(q => q.z > far - .3f).OrderBy(q => q.y).First(), butt = v.Where(q => q.z < near + .15f).OrderBy(q => q.y).First(); var lean = Quaternion.FromToRotation(head - butt, Vector3.ProjectOnPlane(head - butt, Vector3.up)); for (int i = 0; i < v.Length; i++) v[i] = lean * v[i];
-            var b0 = new Bounds(v[0], Vector3.zero); foreach (var q in v) b0.Encapsulate(q); var at = new Vector3(b0.center.x, b0.min.y, b0.center.z); var mesh = new Mesh { name = s.name + " lying", indexFormat = IndexFormat.UInt32, vertices = v.Select(q => q - at).ToArray(), normals = s.sharedMesh.normals.Select(q => lean * lie * x.MultiplyVector(q).normalized).ToArray(), uv = s.sharedMesh.uv, colors32 = s.sharedMesh.colors32, subMeshCount = s.sharedMesh.subMeshCount }; for (int i = 0; i < mesh.subMeshCount; i++) mesh.SetTriangles(s.sharedMesh.GetTriangles(i), i); mesh.RecalculateBounds(); AssetDatabase.AddObjectToAsset(mesh, Gen + "Wardrobe.asset");
-            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(Icons + Arms.All[n].icon + ".png"); if (!icon) throw new Exception("No picture of " + Arms.All[n].name); shop.arms[n] = new Wardrobe.Bit { mesh = mesh, mats = r.sharedMaterials, icon = icon }; Debug.Log($"WEAPON {s.name}: {far - near:0.00} m long, {-near:0.00} behind the hand, its bone {Vector3.Distance(o, view.transform.InverseTransformPoint(bones["weapon"].position)):0.000} from the hero's in the pose it was made in");
+            var src = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(file)); src.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            // The left palm gets a bone of its own, the way Tools/art/kit.py made it. Its movements find it by its path
+            var palm = src.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "offhand"); if (palm && !bones.ContainsKey("offhand"))
+            {
+                var b = new GameObject("offhand").transform; b.SetParent(bones[palm.parent.name], false); b.localPosition = palm.localPosition; b.localRotation = palm.localRotation; b.localScale = palm.localScale; bones["offhand"] = b;
+                string mine = AnimationUtility.CalculateTransformPath(b, view.transform), made = AnimationUtility.CalculateTransformPath(palm, src.transform); if (mine != made) throw new Exception($"The left palm is at {mine}, its movements look for {made}");
+            }
+            foreach (var s in src.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                bool second = s.name.EndsWith("_left"); int n = Array.FindIndex(Arms.All, a => a.key == (second ? s.name.Substring(0, s.name.Length - 5) : s.name)), o = Array.FindIndex(Offs.All, a => a.key == s.name); if (n < 1 && o < 1) throw new Exception("No weapon called " + s.name); string hand = second || o > 0 ? "offhand" : "weapon";
+                var g = new GameObject(s.name); g.transform.SetParent(view.transform, false); var r = g.AddComponent<SkinnedMeshRenderer>(); r.sharedMesh = s.sharedMesh; r.bones = s.bones.Select(b => bones[b.name]).ToArray(); r.rootBone = bones[hand]; r.updateWhenOffscreen = true; r.quality = SkinQuality.Bone4;
+                r.sharedMaterials = s.sharedMaterials.Select(m => { if (!m) throw new Exception("No paint on " + s.name); return Skin.Contains(m.name) ? AssetDatabase.LoadAssetAtPath<Material>(Gen + m.name + "_worn.mat") : m; }).ToArray(); if (second) continue;
+                // Lying down: its length along the floor, leaning so that head and butt both touch it. The gun lies on its side
+                int w = Array.FindIndex(s.bones, b => b.name == hand); var x = s.transform.localToWorldMatrix; var bone = x * s.sharedMesh.bindposes[w].inverse; Vector3 mid = bone.GetColumn(3); var back = Quaternion.Inverse(Quaternion.LookRotation(bone.GetColumn(2), bone.GetColumn(1))); var lie = Quaternion.Euler(0, 0, o == Offs.Riveter ? 90 : 0) * Quaternion.Euler(90, 0, 0) * back;
+                var v = s.sharedMesh.vertices.Select(q => lie * (x.MultiplyPoint3x4(q) - mid)).ToArray(); var nn = s.sharedMesh.normals.Select(q => lie * x.MultiplyVector(q).normalized).ToArray(); float far = v.Max(q => q.z), near = v.Min(q => q.z), reach = Mathf.Min(.3f, (far - near) * .4f); Vector3 head = v.Where(q => q.z > far - reach).OrderBy(q => q.y).First(), butt = v.Where(q => q.z < near + reach * .5f).OrderBy(q => q.y).First(); var lean = Quaternion.FromToRotation(head - butt, Vector3.ProjectOnPlane(head - butt, Vector3.up)); for (int i = 0; i < v.Length; i++) { v[i] = lean * v[i]; nn[i] = lean * nn[i]; }
+                var uv = s.sharedMesh.uv; var paint = s.sharedMesh.colors32; int one = v.Length, copies = Arms.All[Mathf.Max(0, n)].moves == "duo" ? 2 : 1; if (copies == 2) { var turn = Quaternion.Euler(0, 17, 0); var aside = new Vector3(.17f, 0, .03f); v = v.Concat(v.Select(q => turn * q + aside)).ToArray(); nn = nn.Concat(nn.Select(q => turn * q)).ToArray(); uv = uv.Concat(uv).ToArray(); paint = paint.Concat(paint).ToArray(); }      // a pair lies side by side
+                var b0 = new Bounds(v[0], Vector3.zero); foreach (var q in v) b0.Encapsulate(q); var at = new Vector3(b0.center.x, b0.min.y, b0.center.z); var mesh = new Mesh { name = s.name + " lying", indexFormat = IndexFormat.UInt32, vertices = v.Select(q => q - at).ToArray(), normals = nn, uv = uv, colors32 = paint, subMeshCount = s.sharedMesh.subMeshCount }; for (int i = 0; i < mesh.subMeshCount; i++) { var t = s.sharedMesh.GetTriangles(i); mesh.SetTriangles(copies == 2 ? t.Concat(t.Select(k => k + one)).ToArray() : t, i); } mesh.RecalculateBounds(); AssetDatabase.AddObjectToAsset(mesh, Gen + "Wardrobe.asset");
+                string pic = o > 0 ? Offs.All[o].icon : Arms.All[n].icon; var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(Icons + pic + ".png"); if (!icon) throw new Exception("No picture " + pic); var bit = new Wardrobe.Bit { mesh = mesh, mats = r.sharedMaterials, icon = icon }; if (o > 0) shop.offs[o] = bit; else shop.arms[n] = bit; Debug.Log($"WEAPON {s.name}: {far - near:0.00} m long, {-near:0.00} behind the hand, its bone {Vector3.Distance(mid, view.transform.InverseTransformPoint(bones[hand].position)):0.000} from the hero's in the pose it was made in");
+            }
+            UnityEngine.Object.DestroyImmediate(src);
         }
-        for (int i = 1; i < Arms.All.Length; i++) if (!shop.arms[i].mesh) throw new Exception("Missing weapon: " + Arms.All[i].name); if (!view.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r => r.name == Arms.All[0].key)) throw new Exception("The hero has lost the wrench"); UnityEngine.Object.DestroyImmediate(src); AssetDatabase.SaveAssets();
+        if (!bones.ContainsKey("offhand")) throw new Exception("The hero has no left palm"); for (int i = 1; i < Arms.All.Length; i++) if (!shop.arms[i].mesh) throw new Exception("Missing weapon: " + Arms.All[i].name); for (int i = 1; i < Offs.All.Length; i++) if (!shop.offs[i].mesh) throw new Exception("Missing for the left hand: " + Offs.All[i].name); var has = view.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r => r.name).ToArray(); if (!has.Contains(Arms.All[0].key)) throw new Exception("The hero has lost the wrench"); foreach (var a in Arms.All) if (a.moves != "" && !has.Contains(a.key + "_left")) throw new Exception("Only one of the " + a.name); AssetDatabase.SaveAssets();
     }
 
     static Material Effect(string name, Texture2D tex, Color c, bool add, bool shaft = false) { var m = new Material(Shader.Find("Boltwatch/Glow")) { name = name }; if (tex) m.SetTexture("_MainTex", tex); m.SetColor("_Color", c); m.SetFloat("_Dst", add ? 1 : 10); m.SetFloat("_Shaft", shaft ? 1 : 0); return Save(m, name + ".mat"); }
@@ -281,7 +304,7 @@ public static class Build
 
     static void Scene()
     {
-        AssetDatabase.DeleteAsset(Gen + "Fight.unity"); var mats = Materials(); foreach (var p in new[] { World, Who + "Hero.fbx", Who + "Mason.fbx", Who + "Polisher.fbx", Who + "Courier.fbx", Who + "Drummer.fbx", Who + "Scuff.fbx", Who + "Marshal.fbx", Can, Below, Above, Bits, Armour, Weapons }) Remap(p, mats);
+        AssetDatabase.DeleteAsset(Gen + "Fight.unity"); var mats = Materials(); foreach (var p in new[] { World, Who + "Hero.fbx", Who + "Mason.fbx", Who + "Polisher.fbx", Who + "Courier.fbx", Who + "Drummer.fbx", Who + "Scuff.fbx", Who + "Marshal.fbx", Kit, Can, Below, Above, Bits, Armour, Weapons }) Remap(p, mats);
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var baked = new Dictionary<Material, Material>();
         var hall = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(World)); PrefabUtility.UnpackPrefabInstance(hall, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); Transform gate = null;
         Paint(hall, baked, new GameObject("Hall solid").transform); Bed(); gate = Part(hall, "Gate").transform; gate.gameObject.layer = Solid; gate.gameObject.AddComponent<BoxCollider>(); var entrance = Part(hall, "Entrance"); entrance.layer = Solid; entrance.AddComponent<BoxCollider>(); var root = hall.transform;
