@@ -286,7 +286,7 @@ def cathedral():
     g0 = z + 5.0; keep(place(H.slab([(-3.1, 0), (-2.72, 0), (0, 3.15), (2.72, 0), (3.1, 0), (0, 3.95)], -.28, .28, 'limestone_trim', .03, 32), (2, 115.28, g0), 0)) ; [stone((.62, .9, 5.0), (2 + s * 3.02, 115.5, z + 2.5), 'limestone_wall', bev=.06, cut=3) for s in (-1, 1)]; [col((.62, .9, 5.0), (2 + s * 3.02, 115.5, z + 2.5)) for s in (-1, 1)]; [keep(_lathe('pinnacle', [(.36, 0), (.36, .8), (.46, .9), (.04, 2.6)], (2 + s * 3.02, 115.35, z + 5.0), Ua, 'limestone_plain', 6, 32)) for s in (-1, 1)]; keep(_lathe('cross', [(.13, 0), (.10, .5), (.22, .62), (.05, 1.0)], (2, 115.28, g0 + 3.85), Ua, 'limestone_plain', 8, 32))
     stone((6.4, 2.0, .24), (2, 115.1, z + .03), 'limestone_trim', bev=.03, cut=4); col((6.4, 2.0, .24), (2, 115.1, z + .03)); stone((3.4, 1.4, .24), (2, 116.5, z + .03), 'limestone_plain', bev=.02, cut=2); col((3.4, 1.4, .24), (2, 116.5, z + .03)); [stone((.5, .36, .20), (x, 114.3, z + .03), 'limestone_plain', a, bev=.05) for x, a in ((-.6, 14), (4.9, -20))]
     # its doors, shut. Both are objects of their own, for the day somebody opens them
-    for n, s in ((0, -1), (1, 1)): k = len(H.parts); L.leaf((2 + s * 1.58, 116.62, z + .15), 0, 1.58, 5.45, 2.55, s, t=.08); cols[-1].name = f'COL_cathedraldoor{n}'; loose(f'CathedralDoor_{n}', k)
+    for n, s in ((0, -1), (1, 1)): k = len(H.parts); L.leaf((2 + s * 1.57, 116.62, z + .15), 0, 1.60, 5.45, 2.55, s, t=.08); cols[-1].name = f'COL_cathedraldoor{n}'; loose(f'CathedralDoor_{n}', k)
     [_part((.10, 1.0, 2.9), (2 + s * .22, 115.9, z + 1.0), 'steel_rust') for s in ()]
     for i in range(5): keep(_rod('chain', (2 - .5 + .2 * i, 116.50, z + 1.25 - .06 * (i % 2)), (2 - .3 + .2 * i, 116.50, z + 1.25 - .06 * ((i + 1) % 2)), .028, 'rust', seg=6))
     # what stands behind it: the sides of the nave, the aisles and the flying buttresses
@@ -367,7 +367,7 @@ def nave():
     # the choir: two steps at the far end, the altar, and a small bell on it that never was hung
     stone((15, 2.9, .2), (2, 149.1, z + .08), 'limestone_trim', bev=.03, cut=8); col((15, 2.9, .2), (2, 149.1, z + .08)); stone((9, 1.9, .2), (2, 149.6, z + .27), 'limestone_plain', bev=.03, cut=6); col((9, 1.9, .2), (2, 149.6, z + .27)); part((2.6, .9, .95), (2, 149.7, z + .84), 'limestone_plain', bev=.05); part((2.9, 1.1, .16), (2, 149.7, z + 1.38), 'limestone_trim', bev=.04); col((2.9, 1.1, 1.1), (2, 149.7, z + .9)); b = np.array([2.1, 149.7, z + 1.46]); keep(_lathe('bell', [(.02, .62), (.13, .60), (.20, .50), (.24, .28), (.33, .03), (.34, 0), (.02, .01)], b, Ua, 'brass', 20, 32))
     for x, h in ((.95, .26), (1.15, .17), (3.0, .22), (3.2, .30)): keep(_rod('candle', (x, 149.65, z + 1.46), (x, 149.65, z + 1.46 + h), .03, 'eyewhite', seg=8)); keep(ball('flame', (x, 149.65, z + 1.50 + h), .024, 'lamp_warm', seg=8))
-    lamp((2.0, 149.0, z + 2.4), WARM, 2.2, 8)
+    lamp((2.0, 148.6, z + 2.4), WARM, 4.0, 11)
     # the organ over the entrance, half of its pipes gone; the loft stands on four brackets
     _part((11.4, 1.5, .30), (2, 121.8, z + 9.2), 'oak', bev=.04, density=32); [_part((.26, 1.3, 1.0), (x, 121.7, z + 8.6), 'limestone_trim', bev=.05, density=32, taper=.9) for x in (-3.2, .2, 3.8, 7.2)]; _part((10.6, .7, 1.2), (2, 121.5, z + 9.9), 'oak', bev=.04, density=32)
     for i in range(21):
@@ -384,7 +384,7 @@ def nave():
     for x, y, a in ((-10.9, 122.1, 0), (14.9, 122.1, 0)):          # two stands with the candles of those who came to listen
         G = turn((x, y, z), a); keep(_lathe('stand', [(.30, 0), (.30, .04), (.05, .10), (.04, .95), (.34, 1.02), (.36, 1.08), (.02, 1.06)], G(0, 0, 0), Ua, 'steel_rust', 16)); col((.5, .5, 1.1), G(0, 0, .55), name='COL_metal')
         for k in range(7): t = k * .9; q = G(.24 * math.cos(t), .24 * math.sin(t), 1.07); h = own.uniform(.06, .24); keep(_rod('candle', q, q + Ua * h, .024, 'eyewhite', seg=7)); (k % 2 == 0) and keep(ball('flame', q + Ua * (h + .04), .02, 'lamp_warm', seg=7))
-        lamp(G(0, .3, 1.6), WARM, 1.9, 7)
+        lamp(G(0, .3, 1.6), WARM, 3.0, 9)
     prop('vase', (-12.3, 122.3, z)); prop('vase', (16.3, 122.3, z)); [prop('pot', (x, y, z)) for x, y in ((-12.3, 133.6), (16.4, 129.0), (16.4, 146.6), (-12.3, 146.4))]; prop('box', (16.2, 137.2, z), 8); prop('box', (16.25, 137.2, z + .34), -6); prop('keg', (-12.2, 137.0, z))
     lamp((2, 138, z + 11.5), PALE, 5.5, 15); lamp((2, 132, z + 6.0), PALE, 2.0, 11); lamp((9, 124.5, z + 11), PALE, 1.8, 8); lamp((2, 119, z + 3.6), PALE, 1.0, 5)
     decals.append(flat('seal_decal', (2, 135, z + .016), (0, 0, 1), 5.0, 5.0)); H.spots.append((np.array([2, 135, z]), 6)); worn(-8.6, 12.6, 123.4, 146.6, z, 46, .55, (1.4, 3.0)); worn(-12.4, -10.9, 122, 147, z, 9, .5, (1, 1.6)); worn(14.9, 16.4, 122, 147, z, 9, .5, (1, 1.6)); weeds(-8.9, -8.5, 123, 147, z, 12, (.3, .8)); weeds(12.5, 12.9, 123, 147, z, 12, (.3, .8)); weeds(-1, 5, 136, 141, z, 9, (.2, .45)); weeds(-6, 10, 147.0, 147.5, z, 12, (.3, .7)); [wall_marks(p, q, n, z + .4, z + 7, 7) for p, q, n in (((x0, y0), (x0, y1), Xa), ((x1, y0), (x1, y1), -Xa))]
@@ -393,6 +393,11 @@ def nave():
 
 
 # ------------------------------------------------------------------ the city round the hill. These towers were part of the square's skyline
+def flat_ground(x0, x1, y0, y1):
+    """Far ground in a few large faces, lost in the haze."""
+    keep(face_to(grid('far', lambda u, v: (np.array([x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, S - .06]), ((x1 - x0) * u, (y1 - y0) * v)), 6, 6, 'setts'), ((x0 + x1) / 2, (y0 + y1) / 2, 50)))
+
+
 def beyond(towers):
     H.parts.extend(BEHIND)
     for x, y, w, d, h, m in towers: stone((w, d, h), (x, y, S + h / 2 - 2), m, bev=.2, cut=3); [_part((.9, .2, 1.5), (x - w / 2 + 1.4 + i * 2.4, y - d / 2, S + 5 + j * 3.2), 'pupil', bev=.02, density=32) for i in range(int((w - 1) / 2.4)) for j in range(int((h - 8) / 3.2)) if own.random() < .8]; [stone((own.uniform(1.2, 3.2), own.uniform(1.5, d * .7), own.uniform(.8, 3.0)), (x + w * u, y, S + h - 1.9), 'wall_core' if i % 2 else m, own.normal(0, 4), 0, 0, .1) for i, u in enumerate((-.38, -.1, .3))]
@@ -401,7 +406,7 @@ def beyond(towers):
     for i, (x0, x1, y0, y1, h) in enumerate(((-38, -30.5, 86, 94, 1.0), (-37, -31, 97, 106, 2.2), (-39, -31.5, 109, 117, .6), (-37, -30, 120, 129, 2.8), (21, 29, 101, 110, 5.0), (22, 30, 113, 122, 6.4), (33, 41, 96, 106, 3.0))):
         m = ('plaster_sand', 'plaster_rose', 'plaster_sea')[i % 3]; stone((x1 - x0, y1 - y0, h + 3), ((x0 + x1) / 2, (y0 + y1) / 2, S + (h - 3) / 2), m, bev=.1, cut=2); roof(x0, x1, y0, y1, h, 2.3, 40 + i, .30, 'xy'[i % 2])
         for k in range(3): _part((.10, .8, 1.2), (x1 + .02 if x1 < 0 else x0 - .02, y0 + (y1 - y0) * (k + .5) / 3, S + h - 1.3), 'pupil', bev=.02, density=32)
-    ground(-60, -18.3, 125, 140, S - .05, 'setts'); ground(-18.3, 60, 125, 140, S - .05, 'setts')
+    ground(-42.2, 60, 125, 140, S - .05, 'setts'); [flat_ground(*b) for b in ((-42.2, 120, 140, 230), (60, 120, 20, 140))]
     finish('Hill', (-60, 400, 0), (60, 410, 60))
 
 

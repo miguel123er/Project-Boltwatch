@@ -8,7 +8,7 @@ DOORS=os.environ.get('DOORS','shut')
 for f in os.environ.get('MAPS','Hall,Lab,Square').split(','):
     had=set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=W+f+'.fbx')
     for o in set(bpy.data.objects)-had:
-        if o.type=='MESH' and o.name.startswith(('COL_','Lid','Solid')) : bpy.data.objects.remove(o)
+        if o.type=='MESH' and o.name.startswith(('COL_','Lid','Solid',*[a+b for b in os.environ.get('HIDE','').split(',') if b for a in ('Room_','Decals_','Growth_')])) : bpy.data.objects.remove(o)
 PLAIN=None
 import re
 src=open(A+'Editor/Build.cs').read(); pl={m[0]:tuple(float(x.strip().rstrip('f')) for x in m[1].split(',')[:3]) for m in re.findall(r'\{ "(\w+)", new Color\(([^)]*)\)',src)}

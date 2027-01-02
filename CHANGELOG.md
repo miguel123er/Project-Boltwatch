@@ -26,8 +26,9 @@
 - New area behind the northern gate of Centennial Square, where the cathedral stands that can be seen from everywhere. A stepped street leads up to the foot of its hill, a narrow lane under two stone arches on to a ledge high over the harbor, and through the ringers' house to the cathedral's yard. The whole square lies below it.
 - The gate opens once the boss of Harbor Works is down.
 - An iron lift stands between the yard and the street gate. It waits upstairs. Whoever has come up on foot and rides it down once can call it from both ends from then on.
-- A new punch clock on the upper ledge. From there to the cathedral's doors nobody has to fight. The doors are still shut.
+- A new punch clock on the upper ledge. From there to the cathedral's doors nobody has to fight.
 - Two hidden city bolts and four notes.
+- The inside of the cathedral: piers and aisles, a vault that has come down in the middle, an organ with half its pipes, and candles that still burn. Its ringer waits there.
 - Each part of the way up has its own light and sound: the higher, the more wind, and the big bell is close now.
 - The game remembers any number of punch clocks, and Continue names the last one.
 
