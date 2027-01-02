@@ -1,0 +1,35 @@
+using System;
+using UnityEngine;
+
+/// One weapon. Everything is measured against the pipe wrench, which is exactly the one of the first fight.
+public class Arm
+{
+    public string key, name, icon = "", says = ""; public int set = Gear.None;      // the mesh, and the boss it comes from
+    public float damage = 1, strain = 1, cost = 1, pace = 1, stop = 1, pitch = 1;      // for every swing: what it does, what stamina it takes, how fast it is, how long it bites, how it sounds
+    public int need;                                                                   // Strength it takes to swing it at its own pace
+    public float root = .30f, tip = .86f, thick = .19f, trail = .74f;                  // the part that hits, in metres from the hand
+    public float quake;                                                                // how far the ground shakes where a heavy swing lands
+}
+
+/// What the hero can hold: the wrench, and what bosses leave behind. Pulling a bolt is always done with the wrench.
+public static class Arms
+{
+    public static readonly Arm[] All =
+    {
+        new Arm { key = "Wrench", name = "Pipe wrench" },
+        // Like the big hammers of the genre: one blow does what two of the wrench do, and everything around it takes longer and costs more
+        new Arm { key = "rammer", name = "Mason's rammer", icon = "arm_rammer", set = Gear.Mason, damage = 1.6f, strain = 1.8f, cost = 1.45f, pace = .78f, stop = 1.35f, pitch = .8f, need = 2, root = .36f, tip = 1.00f, thick = .27f, trail = .90f, quake = 2.3f, says = "Slow, and hits like a wall. A heavy swing shakes everyone close by." },
+    };
+    const float Short = .09f;                                                          // pace lost for every level of Strength that is missing
+
+    public static int Held; public static Arm Now => All[Held];
+    public static float Pace => Now.pace - Short * Mathf.Max(0, Now.need - Traits.Fitted[0]);
+    public static bool Has(int i) => i == 0 || i > 0 && i < All.Length && (Save.Now.arms & 1 << i) != 0;
+    public static int Count { get { int n = 0; for (int i = 0; i < All.Length; i++) if (Has(i)) n++; return n; } }
+    /// The weapon a boss leaves.
+    public static int Of(int set) => Array.FindIndex(All, a => a.set == set && set != Gear.None);
+    public static int Next { get { int i = Held; do i = (i + 1) % All.Length; while (!Has(i)); return i; } }
+    public static void Hold(int i) { Held = Has(i) ? i : 0; Save.Now.arm = Held; }
+    /// A swing in the statistics: the wrench keeps its old names.
+    public static string Tag(string swing) => Held == 0 ? swing : Now.key + " " + swing;
+}

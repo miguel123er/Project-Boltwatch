@@ -15,12 +15,12 @@ using UnityEngine.Rendering.Universal;
 /// 1) Unity -batchmode -quit -executeMethod Build.Setup    2) Unity -batchmode -quit -executeMethod Build.All -buildOut folder
 public static class Build
 {
-    const string Gen = "Assets/Generated/", World = "Assets/Art/World/Hall.fbx", Below = "Assets/Art/World/Lab.fbx", Above = "Assets/Art/World/Square.fbx", Who = "Assets/Art/Characters/", Can = "Assets/Art/World/Canister.fbx", Bits = "Assets/Art/World/Props.fbx", Armour = "Assets/Art/Armour/Armour.fbx", Icons = "Assets/Art/Armour/Icons/";
+    const string Gen = "Assets/Generated/", World = "Assets/Art/World/Hall.fbx", Below = "Assets/Art/World/Lab.fbx", Above = "Assets/Art/World/Square.fbx", Who = "Assets/Art/Characters/", Can = "Assets/Art/World/Canister.fbx", Bits = "Assets/Art/World/Props.fbx", Armour = "Assets/Art/Armour/Armour.fbx", Icons = "Assets/Art/Armour/Icons/", Weapons = "Assets/Art/Armour/Arms.fbx";
     const int Solid = 6;
 
     public static void Setup()
     {
-        PlayerSettings.companyName = "Miguel"; PlayerSettings.productName = "Boltwatch"; PlayerSettings.bundleVersion = "0.11"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;
+        PlayerSettings.companyName = "Miguel"; PlayerSettings.productName = "Boltwatch"; PlayerSettings.bundleVersion = "0.12"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         var o = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]); o.FindProperty("activeInputHandler").intValue = 1; o.ApplyModifiedPropertiesWithoutUndo();
         EditorSettings.serializationMode = SerializationMode.ForceText; Directory.CreateDirectory(Gen); Pipeline(); AssetDatabase.SaveAssets(); Debug.Log("SETUP DONE");
@@ -128,6 +128,24 @@ public static class Build
         Quaternion Q(string n) { var m = stand[n]; return Quaternion.LookRotation(m.GetColumn(2), m.GetColumn(1)); } Transform[] Two(string n) => new[] { Find(n + ".L"), Find(n + ".R") };
         fit.parts = parts.ToArray(); fit.chest = Find("chest"); fit.pelvis = Find("pelvis"); fit.arms = Two("upperarm"); fit.thighs = Two("thigh"); fit.caps = Two("pauldron"); fit.fronts = Two("fauld_f"); fit.backs = Two("fauld_b"); fit.rest = new[] { "chest", "pelvis", "upperarm.L", "upperarm.R", "thigh.L", "thigh.R", "pauldron.L", "pauldron.R", "fauld_f.L", "fauld_f.R", "fauld_b.L", "fauld_b.R" }.Select(Q).ToArray();
         for (int s = 0; s < Gear.Sets; s++) for (int p = 0; p < Gear.Places; p++) if (Gear.Exists(s, p) && !shop.bits[s * Gear.Places + p].mesh) throw new Exception("Missing armor: " + Gear.Title(s, p)); hero.outfit = fit; UnityEngine.Object.DestroyImmediate(src); AssetDatabase.SaveAssets(); Debug.Log($"CLOTHES {parts.Count} parts, skeleton off by {off:0.0000}");
+    }
+
+    /// The weapons bosses leave go into the same hand as the wrench, and each gets a copy that lies on the ground.
+    static void Hang(Hero hero)
+    {
+        var view = hero.anim.gameObject; var src = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Weapons)); src.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); var shop = UnityEngine.Object.FindFirstObjectByType<Wardrobe>(); shop.arms = new Wardrobe.Bit[Arms.All.Length]; for (int i = 0; i < shop.arms.Length; i++) shop.arms[i] = new Wardrobe.Bit();
+        var bones = new Dictionary<string, Transform>(); foreach (var t in view.GetComponentsInChildren<Transform>(true)) bones[t.name] = t;
+        foreach (var s in src.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            int n = Array.FindIndex(Arms.All, a => a.key == s.name); if (n < 1) throw new Exception("No weapon called " + s.name); var g = new GameObject(s.name); g.transform.SetParent(view.transform, false); var r = g.AddComponent<SkinnedMeshRenderer>(); r.sharedMesh = s.sharedMesh; r.bones = s.bones.Select(b => bones[b.name]).ToArray(); r.rootBone = bones["weapon"]; r.updateWhenOffscreen = true; r.quality = SkinQuality.Bone4;
+            r.sharedMaterials = s.sharedMaterials.Select(m => { if (!m) throw new Exception("No paint on " + s.name); return Skin.Contains(m.name) ? AssetDatabase.LoadAssetAtPath<Material>(Gen + m.name + "_worn.mat") : m; }).ToArray();
+            // Lying down: its length along the floor, leaning so that head and butt both touch it
+            int w = Array.FindIndex(s.bones, b => b.name == "weapon"); var x = s.transform.localToWorldMatrix; var bone = x * s.sharedMesh.bindposes[w].inverse; Vector3 o = bone.GetColumn(3); var back = Quaternion.Inverse(Quaternion.LookRotation(bone.GetColumn(2), bone.GetColumn(1))); var lie = Quaternion.Euler(90, 0, 0) * back;
+            var v = s.sharedMesh.vertices.Select(q => lie * (x.MultiplyPoint3x4(q) - o)).ToArray(); float far = v.Max(q => q.z), near = v.Min(q => q.z); Vector3 head = v.Where(q => q.z > far - .3f).OrderBy(q => q.y).First(), butt = v.Where(q => q.z < near + .15f).OrderBy(q => q.y).First(); var lean = Quaternion.FromToRotation(head - butt, Vector3.ProjectOnPlane(head - butt, Vector3.up)); for (int i = 0; i < v.Length; i++) v[i] = lean * v[i];
+            var b0 = new Bounds(v[0], Vector3.zero); foreach (var q in v) b0.Encapsulate(q); var at = new Vector3(b0.center.x, b0.min.y, b0.center.z); var mesh = new Mesh { name = s.name + " lying", indexFormat = IndexFormat.UInt32, vertices = v.Select(q => q - at).ToArray(), normals = s.sharedMesh.normals.Select(q => lean * lie * x.MultiplyVector(q).normalized).ToArray(), uv = s.sharedMesh.uv, colors32 = s.sharedMesh.colors32, subMeshCount = s.sharedMesh.subMeshCount }; for (int i = 0; i < mesh.subMeshCount; i++) mesh.SetTriangles(s.sharedMesh.GetTriangles(i), i); mesh.RecalculateBounds(); AssetDatabase.AddObjectToAsset(mesh, Gen + "Wardrobe.asset");
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(Icons + Arms.All[n].icon + ".png"); if (!icon) throw new Exception("No picture of " + Arms.All[n].name); shop.arms[n] = new Wardrobe.Bit { mesh = mesh, mats = r.sharedMaterials, icon = icon }; Debug.Log($"WEAPON {s.name}: {far - near:0.00} m long, {-near:0.00} behind the hand, its bone {Vector3.Distance(o, view.transform.InverseTransformPoint(bones["weapon"].position)):0.000} from the hero's in the pose it was made in");
+        }
+        for (int i = 1; i < Arms.All.Length; i++) if (!shop.arms[i].mesh) throw new Exception("Missing weapon: " + Arms.All[i].name); if (!view.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r => r.name == Arms.All[0].key)) throw new Exception("The hero has lost the wrench"); UnityEngine.Object.DestroyImmediate(src); AssetDatabase.SaveAssets();
     }
 
     static Material Effect(string name, Texture2D tex, Color c, bool add, bool shaft = false) { var m = new Material(Shader.Find("Boltwatch/Glow")) { name = name }; if (tex) m.SetTexture("_MainTex", tex); m.SetColor("_Color", c); m.SetFloat("_Dst", add ? 1 : 10); m.SetFloat("_Shaft", shaft ? 1 : 0); return Save(m, name + ".mat"); }
@@ -258,7 +276,7 @@ public static class Build
 
     static void Scene()
     {
-        AssetDatabase.DeleteAsset(Gen + "Fight.unity"); var mats = Materials(); foreach (var p in new[] { World, Who + "Hero.fbx", Who + "Mason.fbx", Who + "Polisher.fbx", Who + "Courier.fbx", Who + "Drummer.fbx", Who + "Scuff.fbx", Who + "Marshal.fbx", Can, Below, Above, Bits, Armour }) Remap(p, mats);
+        AssetDatabase.DeleteAsset(Gen + "Fight.unity"); var mats = Materials(); foreach (var p in new[] { World, Who + "Hero.fbx", Who + "Mason.fbx", Who + "Polisher.fbx", Who + "Courier.fbx", Who + "Drummer.fbx", Who + "Scuff.fbx", Who + "Marshal.fbx", Can, Below, Above, Bits, Armour, Weapons }) Remap(p, mats);
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var baked = new Dictionary<Material, Material>();
         var hall = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(World)); PrefabUtility.UnpackPrefabInstance(hall, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); Transform gate = null;
         Paint(hall, baked, new GameObject("Hall solid").transform); Bed(); gate = Part(hall, "Gate").transform; gate.gameObject.layer = Solid; gate.gameObject.AddComponent<BoxCollider>(); var entrance = Part(hall, "Entrance"); entrance.layer = Solid; entrance.AddComponent<BoxCollider>(); var root = hall.transform;
@@ -282,7 +300,7 @@ public static class Build
 
         var dot = new Texture2D(8, 8, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = "Puff" }; for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) { float d = new Vector2(x - 3.5f, y - 3.5f).magnitude; dot.SetPixel(x, y, new Color(1, 1, 1, d < 2.4f ? 1 : d < 3.4f ? .6f : d < 4.1f ? .25f : 0)); } dot.Apply(); Save(dot, "Puff.asset");
         var fx = new GameObject("Effects").AddComponent<FX>(); fx.soft = Effect("Soft", dot, new Color(1, 1, 1, .75f), false); fx.pixel = Effect("Pixel", null, Color.white, false); fx.behind = Save(new Material(Shader.Find("Boltwatch/Behind")), "Behind.mat");
-        var mason = Spawn<Mason>("Mason", Vector3.zero, 18, 1.1f, 3.0f, Controller("Mason"), 700); var hero = Spawn<Hero>("Hero", new Vector3(0, .03f, -8.9f), 0, .30f, 1.68f, Controller("Hero"), 100); Clothes(hero); mason.leash = new GameObject("Centre").transform; foreach (var r in mason.GetComponentsInChildren<Renderer>()) { if (r.name == "ChestPlate") mason.plate = r; if (r.name == "Emblem") mason.emblem = r; } if (!mason.plate || !mason.emblem) throw new Exception("Mason's chest plate or emblem is missing");
+        var mason = Spawn<Mason>("Mason", Vector3.zero, 18, 1.1f, 3.0f, Controller("Mason"), 700); var hero = Spawn<Hero>("Hero", new Vector3(0, .03f, -8.9f), 0, .30f, 1.68f, Controller("Hero"), 100); Clothes(hero); Hang(hero); mason.leash = new GameObject("Centre").transform; foreach (var r in mason.GetComponentsInChildren<Renderer>()) { if (r.name == "ChestPlate") mason.plate = r; if (r.name == "Emblem") mason.emblem = r; } if (!mason.plate || !mason.emblem) throw new Exception("Mason's chest plate or emblem is missing");
 
         var cam = new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>(); cam.nearClipPlane = .08f; cam.farClipPlane = 120; cam.allowHDR = true; cam.gameObject.AddComponent<AudioListener>(); cam.GetUniversalAdditionalCameraData().renderPostProcessing = true; cam.transform.position = new Vector3(0, 2, -11); var rig = cam.gameObject.AddComponent<Rig>(); rig.cam = cam;
         var prof = Save(ScriptableObject.CreateInstance<VolumeProfile>(), "Look.asset"); T Add<T>() where T : VolumeComponent { var c = prof.Add<T>(true); AssetDatabase.AddObjectToAsset(c, prof); return c; }

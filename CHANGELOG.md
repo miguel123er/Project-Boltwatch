@@ -1,7 +1,15 @@
 # Changelog
 
-## Next build, not out yet
+## Boltwatch 0.12, not out yet
 
+**The first boss weapon**
+- The Mason leaves its rammer behind: a block of city limestone on a broken shaft. A tap takes it along, holding the button takes it in hand. In an older game it lies where the Mason fell.
+- X, or right on the D-pad, changes the weapon. Its name stands under the tonics once there are two.
+- One blow does 1.6 times what the wrench does and brings a robot 1.8 times closer to buckling. It is slower and takes 1.45 times the stamina. With less than Strength 2 it is slower still.
+- A heavy swing ends in the ground and shakes everyone close by.
+- Bolts are still pulled with the wrench.
+
+**The Grand Marshal**
 - The four lights that count the Grand Marshal's beat are larger and stay lit for the first third of each beat.
 
 ## Boltwatch 0.11 (January 2, 2027)
