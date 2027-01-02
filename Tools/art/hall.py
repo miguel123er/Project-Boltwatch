@@ -19,7 +19,7 @@ def keep(o):
     """Parts wait outside the scene until they are joined: Blender slows down with every object in it."""
     for c in list(o.users_collection): c.objects.unlink(o)
     me = o.data
-    if len(me.materials) == 1 and me.materials[0].name.startswith(('paint_', 'oak')) and me.uv_layers:      # no two boards carry the same stains
+    if len(me.materials) == 1 and me.materials[0].name.startswith(('paint_', 'oak', 'porcelain', 'carton')) and me.uv_layers:      # no two boards carry the same stains
         d = shift.integers(0, 128, 2) / 128; a = np.zeros(len(me.loops) * 2, 'f'); me.uv_layers[0].data.foreach_get('uv', a); a.reshape(-1, 2)[:] += d; me.uv_layers[0].data.foreach_set('uv', a)
     parts.append(o); return o
 

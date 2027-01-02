@@ -423,6 +423,34 @@ def leaves():
 save('oak', oak()); save('paint_rose', paint(830, '6b4740 7a544b 866056 906a5f')); save('paint_cream', paint(840, '7d745c 8d8369 9a9076 a49b82')); save('paint_mint', paint(850, '435f55 4f6e63 5c7b6f 68877a')); save('paint_red', paint(860, '4d2723 5b2e29 683730 723f37')); leaves()
 
 
+def porcelain():
+    """Enamelled sheet metal of desks, lockers and lamp shades: ivory gone dull, and where it was knocked a small chip down to black iron, a rim of rust and a run of brown water under it."""
+    img = grime(ramp(.5 + .40 * (fbm(891, 4, 3) - .5) + .10 * (noise(892, 64)[:1].repeat(N, 0) - .5), '7b7763 8c8871 9c977f aaa58d', .45), 893, .44); r = np.random.default_rng(894); y, x = np.mgrid[0:N, 0:N]; rough = fbm(895, 24, 2)
+    for i in range(17):
+        cx, cy, k = r.integers(0, N), r.integers(0, N), r.choice((1.3, 1.8, 2.6, 4.2), p=(.35, .3, .25, .10)); dx, dy = (x - cx + N // 2) % N - N // 2, (y - cy + N // 2) % N - N // 2; d = np.hypot(dx * r.uniform(.8, 1.3), dy) + (rough - .5) * k * 2.2
+        L = k * r.uniform(3, 7); run = (np.abs(dx + .6 * np.sin(dy * .5)) < k * .55 * (1 - dy / L * .6)) & (dy > 0) & (dy < L) & ((dy / L) * .9 < np.tile(BAYER, (N // 4, N // 4)) + .25); img[run] = img[run] * .45 + hexes('6b4a30')[0] * .55
+        img[d < k + 1.0] = hexes('6e4a31')[0]; img[d < k] = hexes('3a2c24')[0]; img[d < k - 1.3] = hexes('211d1a')[0]
+    return img
+
+
+def carton():
+    """Brown board of packing boxes, damp at the bottom, with a strip of old paper tape."""
+    img = ramp(.5 + .36 * (fbm(901, 4, 3) - .5) + .12 * (noise(902, 64)[:, :1].repeat(N, 1) - .5), '49392a 5b4835 6d5842 7e6850', .5); return grime(img, 903, .55)
+
+
+def bark():
+    """Trunk of a royal palm: smooth and grey, with a ring wherever a leaf once sat."""
+    img = ramp(.5 + .46 * (fbm(871, 5, 3) - .5) + .30 * (noise(872, 40)[:1].repeat(N, 0) - .5), '37352f 45433b 545147 635f53 726d5f', .5); r = np.random.default_rng(873); y = 0
+    while y < N - 4:
+        k = (np.round(y + 1.4 * np.sin(np.arange(N) / N * 2 * np.pi * r.integers(1, 3) + r.uniform(0, 6)))).astype(int) % N; x = np.arange(N); img[k, x] = hexes('26241f')[0]; img[(k + 1) % N, x] = img[(k + 1) % N, x] * 1.16 + 5; y += int(r.integers(7, 12))
+    return np.clip(blend(img, ramp(fbm(874, 4, 3), '28301f 353f28 434d32', .5), fbm(875, 4, 3) > .60), 0, 255)
+
+
+def shaft():
+    """The smooth green neck between trunk and leaves."""
+    return ramp(.5 + .5 * (noise(881, 48)[:1].repeat(N, 0) - .5) + .4 * (fbm(882, 4, 3) - .5), '2a3a22 35492a 425833 50683d 5d7547', .5)
+
+
 def poster(i):
     """Printed for the hundredth birthday, pasted up in frames and rained on ever since. 48 by 64 pixels, for a sheet of 90 by 120 cm."""
     h, w = 64, 48; y, x = np.mgrid[0:h, 0:w]; im = np.zeros((h, w, 3)); c = lambda k: hexes(k)[0]
@@ -435,4 +463,4 @@ def poster(i):
     im = im * (.74 + .34 * fbm(870 + i, 4, 4, 64)[:h, :w])[..., None]; t = fbm(880 + i, 6, 3, 64)[:h, :w] + .10 * (y > 52) + .10 * (x > 42); im = blend(im, ramp(fbm(884, 7, 2, 64)[:h, :w], "4b4435 5d5543 6c6450"), t > .775); im[[0, h - 1]] = im[:, [0, w - 1]] = c('7d7353'); save(f'poster{i}', im)
 
 
-poster(0); poster(1)
+poster(0); poster(1); save('bark', bark()); save('neck', shaft()); save('porcelain', porcelain()); save('carton', carton())

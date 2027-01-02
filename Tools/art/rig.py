@@ -223,7 +223,8 @@ def bevel(o, width, segments=3, angle=35):
 
 
 def apply(o):
-    dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data = me
+    """Works the modifiers in. On a bench of its own, because a scene full of finished parts makes every new one slower."""
+    sc = bpy.data.scenes.get('bench') or bpy.data.scenes.new('bench'); sc.collection.objects.link(o); vl = sc.view_layers[0]; vl.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(vl.depsgraph)); o.modifiers.clear(); o.data = me; sc.collection.objects.unlink(o)
 
 
 def box(name, size, at, mat, R=np.eye(3), bev=0.03, density=64, taper=1.0, seg=3):
